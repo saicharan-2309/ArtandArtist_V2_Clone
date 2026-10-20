@@ -38,6 +38,13 @@ void main() {
         ).readAsBytes().then((b) => ByteData.sublistView(b)),
       );
     await serif.load();
+    final telugu = FontLoader('NotoSansTelugu')
+      ..addFont(
+        File('assets/fonts/NotoSansTelugu.ttf')
+            .readAsBytes()
+            .then((b) => ByteData.sublistView(b)),
+      );
+    await telugu.load();
 
     dir = await Directory.systemTemp.createTemp('artonym_test');
     Hive.init(dir.path);
@@ -71,6 +78,7 @@ void main() {
     '/event/ev-konark-crew',
     '/event/ev-kaaval-premiere',
     '/post/p1',
+    '/post/p-raghu-telugu',
     '/settings',
     '/settings/account',
     '/settings/notifications',

@@ -1333,6 +1333,15 @@ abstract final class Sample {
           'Rehearse until the actors forget the camera is there. Then shoot fast.',
     ),
     Post(
+      id: 'p-raghu-telugu',
+      authorId: 'raghu',
+      time: '6d',
+      likes: 21,
+      comments: 2,
+      project: 'Neela Akasham',
+      text: 'అరకులో వర్షం మధ్య చిత్రీకరణ. నీలి ఆకాశం కోసం మొదటి రోజు.',
+    ),
+    Post(
       id: 'p1',
       authorId: 'devika',
       time: '2d',

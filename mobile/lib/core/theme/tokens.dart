@@ -198,6 +198,9 @@ abstract final class AppText {
   static const family = 'PlusJakartaSans';
   static const serif = 'InstrumentSerif';
 
+  /// Used for any character Plus Jakarta Sans lacks (Telugu script).
+  static const fallback = ['NotoSansTelugu'];
+
   static const sectionTitle = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,

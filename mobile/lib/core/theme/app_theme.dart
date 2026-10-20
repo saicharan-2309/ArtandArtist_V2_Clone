@@ -7,6 +7,7 @@ abstract final class AppTheme {
     useMaterial3: true,
     brightness: b,
     fontFamily: AppText.family,
+    fontFamilyFallback: AppText.fallback,
     scaffoldBackgroundColor: p.bg,
     canvasColor: p.bg,
     colorScheme: ColorScheme.fromSeed(
