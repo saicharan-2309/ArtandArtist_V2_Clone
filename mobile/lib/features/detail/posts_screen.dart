@@ -11,6 +11,7 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/media_viewer.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/video_screen.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
@@ -265,7 +266,9 @@ class _MediaState extends State<_Media> {
             itemCount: p.media.length,
             onPageChanged: (i) => setState(() => _i = i),
             itemBuilder: (_, i) => GestureDetector(
-              onTap: () => openMediaViewer(context, items: p.media, index: i),
+              onTap: () => p.isVideo
+                  ? openVideo(context, title: p.text, poster: p.media.first)
+                  : openMediaViewer(context, items: p.media, index: i),
               child: AppPhoto(p.media[i]),
             ),
           ),

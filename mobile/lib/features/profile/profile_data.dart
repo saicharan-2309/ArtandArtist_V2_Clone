@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/app_photo.dart';
+
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/profiles.dart';
@@ -57,8 +59,16 @@ class _ViewerProfileNotifier extends Notifier<ViewerProfile> {
   @override
   ViewerProfile build() => const ViewerProfile();
 
-  void save({required Person person, required String bio}) =>
-      state = ViewerProfile(person: person, bio: bio);
+  void save({required Person person, required String bio}) {
+    state = ViewerProfile(person: person, bio: bio);
+    ref.read(viewerEditProvider.notifier).set(person);
+  }
+
+  void setPhoto(Media photo) {
+    final c = ref.read(catalogProvider);
+    final p = (state.person ?? c.viewer).copyWith(photo: photo);
+    save(person: p, bio: state.bio ?? Profiles.bios[p.id] ?? '');
+  }
 }
 
 final viewerProfileProvider =

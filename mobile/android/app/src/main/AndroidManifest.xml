@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Showreels and video posts stream over the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="artonym"
         android:name="${applicationName}"

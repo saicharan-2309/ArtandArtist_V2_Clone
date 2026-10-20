@@ -18,7 +18,11 @@ class Person {
     this.gear,
     this.isPrivate = false,
     this.openToWork = false,
+    this.chosenPhoto,
   });
+
+  /// A photo the person picked on this device; replaces the sample one.
+  final Media? chosenPhoto;
 
   final String id;
   final String name;
@@ -45,7 +49,9 @@ class Person {
     String? availableFrom,
     bool clearAvailableFrom = false,
     bool? openToWork,
+    Media? photo,
   }) => Person(
+    chosenPhoto: photo ?? chosenPhoto,
     id: id,
     name: name ?? this.name,
     role: role ?? this.role,
@@ -87,7 +93,8 @@ class Person {
     'zoya',
   };
 
-  Media? get photo => _withPhotos.contains(id) ? Media('people/$id') : null;
+  Media? get photo =>
+      chosenPhoto ?? (_withPhotos.contains(id) ? Media('people/$id') : null);
 
   String get initials => name.split(' ').take(2).map((w) => w[0]).join();
 }

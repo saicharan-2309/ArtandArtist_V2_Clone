@@ -4,7 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/form_bits.dart';
+import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../profile/edit_profile_screen.dart'
@@ -46,6 +48,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   final Set<String> _langs = {};
   bool _travel = true;
   bool _startNow = true;
+  Media? _photo;
 
   static const _testCode = '246810';
 
@@ -83,6 +86,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           person: base.copyWith(
             name: _name.text.trim().isEmpty ? base.name : _name.text.trim(),
             city: _city ?? base.city,
+            photo: _photo,
             languages: _langs.isEmpty
                 ? base.languages
                 : [
@@ -1053,30 +1057,34 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       children: [
         Row(
           children: [
-            Container(
-              width: 88,
-              height: 88,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.fillStrong,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                name.isEmpty ? 'Y' : name[0].toUpperCase(),
-                style: TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.text2,
+            if (_photo != null)
+              ClipOval(
+                child: SizedBox.square(dimension: 88, child: AppPhoto(_photo)),
+              )
+            else
+              Container(
+                width: 88,
+                height: 88,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.fillStrong,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  name.isEmpty ? 'Y' : name[0].toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text2,
+                  ),
                 ),
               ),
-            ),
             const SizedBox(width: 16),
             TextButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Photo upload arrives with media storage'),
-                ),
-              ),
+              onPressed: () async {
+                final m = await pickPhoto(context, title: 'Your photo');
+                if (m != null) setState(() => _photo = m);
+              },
               icon: Icon(LucideIcons.camera, size: 18, color: AppColors.text),
               label: Text(
                 'Add a photo (optional)',

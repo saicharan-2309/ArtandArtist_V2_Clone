@@ -10,6 +10,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
+import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
 import '../../data/profiles.dart';
@@ -267,11 +268,15 @@ class _NamePageState extends ConsumerState<_NamePage> {
         ref
             .read(viewerProfileProvider.notifier)
             .save(
-              person: _p.copyWith(
-                name: _name.text.trim().isEmpty ? _p.name : _name.text.trim(),
-                role: _role.text.trim(),
-                city: _city.text.trim(),
-              ),
+              person: ref
+                  .read(profilePersonProvider(_id))
+                  .copyWith(
+                    name: _name.text.trim().isEmpty
+                        ? _p.name
+                        : _name.text.trim(),
+                    role: _role.text.trim(),
+                    city: _city.text.trim(),
+                  ),
               bio: bio,
             );
       },
@@ -279,14 +284,20 @@ class _NamePageState extends ConsumerState<_NamePage> {
         Center(
           child: Column(
             children: [
-              Avatar(_p.photo, size: 96, initials: _p.initials),
+              Avatar(
+                ref.watch(profilePersonProvider(_id)).photo,
+                size: 96,
+                initials: _p.initials,
+              ),
               AppButton(
                 'Change photo',
                 variant: ButtonVariant.plain,
-                onTap: () => showToast(
-                  context,
-                  'Photo upload arrives with media storage',
-                ),
+                onTap: () async {
+                  final m = await pickPhoto(context, title: 'Profile photo');
+                  if (m != null) {
+                    ref.read(viewerProfileProvider.notifier).setPhoto(m);
+                  }
+                },
               ),
             ],
           ),
@@ -706,8 +717,14 @@ class _PortfolioPageState extends ConsumerState<_PortfolioPage> {
           'Add images',
           icon: LucideIcons.plus,
           variant: ButtonVariant.outline,
-          onTap: () =>
-              showToast(context, 'Image upload arrives with media storage'),
+          onTap: () async {
+            final picked = await pickPhotos(context);
+            if (picked.isNotEmpty) {
+              setState(
+                () => _items.addAll([for (final m in picked) WorkImage(m, '')]),
+              );
+            }
+          },
         ),
       ],
     );

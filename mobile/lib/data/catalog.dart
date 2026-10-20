@@ -4,11 +4,26 @@ import 'models.dart';
 import 'sample_data.dart';
 import 'user_content.dart';
 
+/// The viewer's edited person (name, city, photo …), set by the profile
+/// editor; null until they change something.
+class ViewerEdit extends Notifier<Person?> {
+  @override
+  Person? build() => null;
+  void set(Person p) => state = p;
+}
+
+final viewerEditProvider = NotifierProvider<ViewerEdit, Person?>(
+  ViewerEdit.new,
+);
+
 /// Read access to people, orgs, projects, opportunities and events.
 /// Backed by [Sample] for now; the same interface will sit over Supabase.
 class Catalog {
-  Catalog([this.mine = const UserContent()])
-    : _people = {for (final p in Sample.people) p.id: p},
+  Catalog([this.mine = const UserContent(), Person? viewerEdit])
+    : _people = {
+        for (final p in Sample.people)
+          p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
+      },
       _orgs = {
         for (final o in [...Sample.orgs, ...mine.orgs]) o.id: o,
       },
@@ -28,7 +43,7 @@ class Catalog {
   Org org(String id) => _orgs[id]!;
   Project project(String id) => _projects[id]!;
 
-  List<Person> get people => Sample.people;
+  List<Person> get people => _people.values.toList();
   List<Project> get projects => [...mine.projects, ...Sample.projects];
   List<Opportunity> get opportunities => [
     ...mine.opportunities,
@@ -84,5 +99,6 @@ class Catalog {
 }
 
 final catalogProvider = Provider<Catalog>(
-  (ref) => Catalog(ref.watch(userContentProvider)),
+  (ref) =>
+      Catalog(ref.watch(userContentProvider), ref.watch(viewerEditProvider)),
 );

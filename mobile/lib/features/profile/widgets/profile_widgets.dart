@@ -12,6 +12,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/section_head.dart';
 import '../../../core/widgets/stars.dart';
+import '../../../core/widgets/video_screen.dart';
 import '../../../data/catalog.dart';
 import '../../../data/models.dart';
 import '../../../data/profiles.dart';
@@ -468,17 +469,7 @@ class ReelCard extends StatelessWidget {
     return Pressable(
       scale: 0.98,
       semanticLabel: 'Play showreel, ${reel.title}, ${reel.duration}',
-      onTap: () => showAppSheet<void>(
-        context,
-        title: reel.title,
-        builder: (_) => Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Video playback arrives with media hosting. The link opens in your browser once it is connected.',
-            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
-          ),
-        ),
-      ),
+      onTap: () => openVideo(context, title: reel.title, poster: reel.cover),
       child: Container(
         height: 197,
         decoration: BoxDecoration(

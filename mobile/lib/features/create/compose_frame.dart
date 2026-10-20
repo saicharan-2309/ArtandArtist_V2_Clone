@@ -3,9 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/pressable.dart';
-import '../../data/sample_data.dart';
 
 /// Full-screen composer: close on the left, title, publish on the right.
 class ComposeFrame extends StatelessWidget {
@@ -141,55 +141,8 @@ class ComposeFrame extends StatelessWidget {
   }
 }
 
-/// Stills people can attach until uploads are connected.
-const sampleStills = [
-  'neela',
-  'coastline',
-  'backwaters',
-  'salt2',
-  'faultlines',
-  'paperboats',
-  'quiet',
-  'neonmonsoon',
-  'chai',
-  'journalist',
-  'homeloan',
-  'saltwater',
-];
-
-/// Grid of sample stills; returns the chosen one.
-Future<Media?> pickSampleStill(BuildContext context) => showAppSheet<Media>(
-  context,
-  title: 'Samples',
-  tall: true,
-  builder: (sheet) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        'Uploading from your phone arrives with media storage. Use a sample still for now.',
-        style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
-      ),
-      const SizedBox(height: 14),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 6,
-        crossAxisSpacing: 6,
-        children: [
-          for (final k in sampleStills)
-            GestureDetector(
-              onTap: () => Navigator.pop(sheet, Sample.media[k]),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.s),
-                child: AppPhoto(Sample.media[k]),
-              ),
-            ),
-        ],
-      ),
-    ],
-  ),
-);
+/// Gallery, camera or a sample still.
+Future<Media?> pickSampleStill(BuildContext context) => pickPhoto(context);
 
 /// Filled card that groups fields (`.cform-card`).
 class FieldCard extends StatelessWidget {
