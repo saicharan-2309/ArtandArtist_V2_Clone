@@ -154,8 +154,19 @@ class PageScaffold extends StatelessWidget {
   }
 }
 
-/// Floating snackbar used for confirmations ("Sent", "Saved").
-void showToast(BuildContext context, String text, {double above = 0}) {
+/// Floating toast used for confirmations ("Saved", "Sent"), with an
+/// optional action ("View", "Undo"). On tab screens it sits above the
+/// floating tab bar, as in the prototype.
+void showToast(
+  BuildContext context,
+  String text, {
+  double? above,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  final onTab = StatefulNavigationShell.maybeOf(context) != null;
+  final lift =
+      above ?? (onTab ? 92.0 + MediaQuery.paddingOf(context).bottom : 0);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -166,9 +177,12 @@ void showToast(BuildContext context, String text, {double above = 0}) {
           AppSpace.gutter,
           0,
           AppSpace.gutter,
-          16 + above,
+          16 + lift,
         ),
-        duration: const Duration(seconds: 2),
+        duration: Duration(seconds: actionLabel == null ? 2 : 4),
+        action: actionLabel == null
+            ? null
+            : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
       ),
     );
 }

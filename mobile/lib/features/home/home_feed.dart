@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/router/routes.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
@@ -56,12 +57,16 @@ class NetworkRow {
     required this.meta,
     required this.lead,
     this.shape = LeadShape.square,
+    this.path,
   });
 
   final String text;
   final String meta;
   final Media? lead;
   final LeadShape shape;
+
+  /// Where tapping the row goes.
+  final String? path;
 }
 
 class NetworkCard {
@@ -193,6 +198,7 @@ final homeFeedProvider = Provider<HomeFeed>((ref) {
                 text: post.text,
                 meta: c.person(post.authorId).name,
                 lead: post.media.first,
+                path: Paths.post(post.id),
               );
             })(),
         ],
@@ -206,6 +212,7 @@ final homeFeedProvider = Provider<HomeFeed>((ref) {
             meta: '2h',
             lead: c.person('meera').photo,
             shape: LeadShape.round,
+            path: Paths.project('monsoon'),
           ),
           NetworkRow(
             text:
@@ -213,16 +220,19 @@ final homeFeedProvider = Provider<HomeFeed>((ref) {
             meta: '5h',
             lead: c.person('sana').photo,
             shape: LeadShape.round,
+            path: Paths.project('faultlines'),
           ),
           NetworkRow(
             text: 'Nandini Rao added the project Kaaval',
             meta: '9h',
             lead: Sample.media['kaaval-1']!,
+            path: Paths.project('kaaval'),
           ),
           NetworkRow(
             text: 'Vikram Sen added a new showreel',
             meta: '2d',
             lead: Sample.media['vikramreel']!,
+            path: Paths.person('vikram'),
           ),
         ],
       ),
@@ -235,12 +245,14 @@ final homeFeedProvider = Provider<HomeFeed>((ref) {
             meta: '4h · Looking for crew',
             lead: c.person('arjun').photo,
             shape: LeadShape.round,
+            path: Paths.person('arjun'),
           ),
           NetworkRow(
             text: 'Rhea Kapoor is open to work from 5 Oct',
             meta: '1d · Open to work',
             lead: c.person('rhea').photo,
             shape: LeadShape.round,
+            path: Paths.person('rhea'),
           ),
         ],
       ),

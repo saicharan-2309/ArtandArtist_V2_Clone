@@ -9,6 +9,13 @@ abstract final class Sample {
   /// Fixed at launch so relative dates stay stable while the app runs.
   static final DateTime now = DateTime.now();
 
+  /// Films "out this week" open on the most recent Friday, as in the
+  /// prototype (`lx`).
+  static final DateTime lastFriday = () {
+    final d = DateTime(now.year, now.month, now.day);
+    return d.subtract(Duration(days: (d.weekday - DateTime.friday + 7) % 7));
+  }();
+
   static DateTime at(int days, int hour, [int minute = 0]) {
     final d = now.add(Duration(days: days));
     return DateTime(d.year, d.month, d.day, hour, minute);
@@ -334,6 +341,7 @@ abstract final class Sample {
         Credit('lakshmi', 'Amma', 'Cast'),
         Credit('sana', '1st AC', 'Camera'),
       ],
+      stills: const [Media('covers/neela'), Media('covers/neela')],
     ),
     Project(
       id: 'kaal',
@@ -343,6 +351,7 @@ abstract final class Sample {
       stage: 'Development',
       orgIds: const ['konark'],
       media: media['neela']!,
+      shared: false,
     ),
     Project(
       id: 'neeliraat',
@@ -365,6 +374,7 @@ abstract final class Sample {
         Credit('farhan', 'Sound Recordist', 'Sound'),
         Credit('lakshmi', 'Sister Mary', 'Cast'),
       ],
+      stills: const [Media('covers/salt-2'), Media('covers/salt-2')],
     ),
     Project(
       id: 'monsoon',
@@ -385,6 +395,7 @@ abstract final class Sample {
         Credit('meera', 'Editor', 'Post'),
         Credit('lakshmi', 'Annamma', 'Cast'),
       ],
+      stills: const [Media('covers/backwaters'), Media('covers/backwaters')],
     ),
     Project(
       id: 'backwaters',
@@ -395,6 +406,7 @@ abstract final class Sample {
       orgIds: const ['tidewater'],
       media: media['backwaters']!,
       logline: 'Four episodes on the families who still live on the water.',
+      stills: const [Media('covers/backwaters')],
     ),
     Project(
       id: 'kaaval',
@@ -404,7 +416,7 @@ abstract final class Sample {
       stage: 'Post-production',
       orgIds: const ['saffron'],
       media: media['kaaval-poster']!,
-      releaseDate: at(12, 0),
+      releaseDate: lastFriday.add(const Duration(days: 14)),
       logline: 'A night watchman guards a factory that closed ten years ago.',
       credits: const [
         Credit('kabir', 'Writer-Director', 'Direction'),
@@ -412,6 +424,11 @@ abstract final class Sample {
         Credit('nandini', 'Costume Designer', 'Costume'),
         Credit('sameer', 'Gaffer', 'Lighting'),
         Credit('rhea', 'Colourist', 'Post'),
+      ],
+      stills: const [
+        Media('covers/journalist'),
+        Media('covers/journalist'),
+        Media('covers/quiet-hours'),
       ],
     ),
     Project(
@@ -436,6 +453,7 @@ abstract final class Sample {
         Credit('tara', 'Inspector Rao (recurring)', 'Cast'),
         Credit('dev', 'ACP Khanna', 'Cast'),
       ],
+      stills: const [Media('covers/faultlines'), Media('covers/quiet-hours')],
     ),
     Project(
       id: 'dhoop',
@@ -445,13 +463,14 @@ abstract final class Sample {
       stage: 'Released',
       orgIds: const ['bluelotus'],
       media: media['saltwater']!,
-      releaseDate: at(-2, 0),
+      releaseDate: lastFriday,
       logline:
           'A retired lighthouse keeper teaches his granddaughter to swim before the sea takes the house.',
       credits: const [
         Credit('devika', 'Director', 'Direction'),
         Credit('farhan', 'Sound Designer', 'Sound'),
       ],
+      stills: const [Media('covers/salt-water'), Media('covers/coastline')],
     ),
     Project(
       id: 'ratri',
@@ -461,13 +480,14 @@ abstract final class Sample {
       stage: 'Released',
       orgIds: const ['saffron'],
       media: media['neonmonsoon']!,
-      releaseDate: at(-2, 0),
+      releaseDate: lastFriday,
       logline:
           'A wedding band plays one last night in the rain before their hall in Vijayawada is torn down.',
       credits: const [
         Credit('raghu', 'Camera Operator', 'Camera'),
         Credit('priya', 'Focus Puller', 'Camera'),
       ],
+      stills: const [Media('covers/neon-monsoon'), Media('covers/journalist')],
     ),
     Project(
       id: 'salt',
@@ -478,6 +498,7 @@ abstract final class Sample {
       ownerId: 'kiran',
       media: media['salt']!,
       logline: 'Official selection at two regional festivals.',
+      stills: const [Media('covers/salt-water')],
     ),
     Project(
       id: 'chairain',
@@ -488,6 +509,7 @@ abstract final class Sample {
       ownerId: 'kiran',
       media: media['chairain']!,
       logline: 'Independent release, 1.2M views.',
+      stills: const [Media('covers/morning-ritual')],
     ),
     Project(
       id: 'tworooms',
@@ -498,6 +520,7 @@ abstract final class Sample {
       ownerId: 'tara',
       media: media['tworooms']!,
       logline: '32 shows across Mumbai and Pune.',
+      stills: const [Media('covers/neon-monsoon')],
     ),
     Project(
       id: 'morningritual',

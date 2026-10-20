@@ -67,7 +67,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
     final org = c.org(widget.id);
     final following = ref.watch(followingProvider).contains(org.id);
     final projects = c.projects
-        .where((p) => p.orgIds.contains(org.id))
+        .where((p) => p.orgIds.contains(org.id) && (p.shared || widget.manage))
         .toList();
     final making = projects.where((p) => !p.isReleased).toList();
     final made = projects.where((p) => p.isReleased).toList();
@@ -132,7 +132,8 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           onSwitch: widget.manage
                               ? () => showIdentitySheet(context)
                               : null,
-                          nameSize: 32,
+                          nameSize: 35,
+                          nameWeight: FontWeight.w700,
                           mark: Column(
                             children: [
                               if (now != null) ...[
@@ -302,8 +303,12 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                         itemCount: made.length,
                                         separatorBuilder: (_, _) =>
                                             const SizedBox(width: 12),
-                                        itemBuilder: (_, i) =>
-                                            _MadePoster(made[i]),
+                                        itemBuilder: (_, i) => _MadePoster(
+                                          made[i],
+                                          line: made[i].orgIds.first != org.id
+                                              ? '${made[i].format} · with ${c.org(made[i].orgIds.first).name}'
+                                              : made[i].format,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -720,9 +725,10 @@ class _MakingCard extends ConsumerWidget {
 }
 
 class _MadePoster extends StatelessWidget {
-  const _MadePoster(this.p);
+  const _MadePoster(this.p, {required this.line});
 
   final Project p;
+  final String line;
 
   @override
   Widget build(BuildContext context) {
@@ -750,7 +756,7 @@ class _MadePoster extends StatelessWidget {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
             Text(
-              p.format,
+              line,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),

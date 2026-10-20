@@ -80,6 +80,7 @@ class HeroIdentity extends StatelessWidget {
     this.actions,
     this.mark,
     this.nameSize = 34,
+    this.nameWeight = FontWeight.w600,
     this.tagline,
     this.onSwitch,
     super.key,
@@ -102,6 +103,7 @@ class HeroIdentity extends StatelessWidget {
   final Widget? actions;
   final Widget? mark;
   final double nameSize;
+  final FontWeight nameWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +133,7 @@ class HeroIdentity extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: nameSize,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: nameWeight,
                   height: 1.06,
                   letterSpacing: -0.34,
                   color: Colors.white,
@@ -796,18 +798,26 @@ class CreditShelf extends ConsumerWidget {
             ),
           ),
         ),
-        SizedBox(
-          height: 300,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            itemCount: credits.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => CreditPosterCard(
-              credit: credits[i],
-              onTap: () => context.push(Paths.project(credits[i].project.id)),
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, box) {
+            // The prototype sizes posters at ~40% of the content width.
+            final w = (box.maxWidth * 0.402).clamp(120.0, 200.0);
+            return SizedBox(
+              height: w * 1.5 + 84,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                itemCount: credits.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => CreditPosterCard(
+                  credit: credits[i],
+                  width: w,
+                  onTap: () =>
+                      context.push(Paths.project(credits[i].project.id)),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -1247,7 +1257,10 @@ class ProfileReviewCard extends ConsumerWidget {
                     children: [
                       StarRating(review.stars, size: 12),
                       const SizedBox(width: 8),
-                      Text(DiscoverData.reviewAge(review), style: AppText.meta),
+                      Text(
+                        DiscoverData.reviewAge(review, p.releaseDate),
+                        style: AppText.meta,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),

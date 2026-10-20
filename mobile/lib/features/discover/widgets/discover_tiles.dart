@@ -13,6 +13,8 @@ import '../../../core/widgets/stars.dart';
 import '../../../data/catalog.dart';
 import '../../../data/models.dart';
 import '../../../data/sample_data.dart';
+import '../../detail/project_screen.dart';
+import '../../shared/report_sheet.dart';
 import '../discover_data.dart';
 
 TextStyle get _meta =>
@@ -522,10 +524,12 @@ class RailPost extends ConsumerWidget {
         ),
         child: post.isText
             ? Padding(
-                padding: const EdgeInsets.all(14),
+                // Like CSS overflow:hidden on the card: text may run into the
+                // bottom padding and is clipped at the card's edge.
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
                 child: Text(
                   post.text,
-                  overflow: TextOverflow.fade,
+                  overflow: TextOverflow.visible,
                   // Force CSS-like 1.2 line boxes; the serif face is taller than
                   // Flutter expects and would otherwise lose the last line.
                   strutStyle: const StrutStyle(
@@ -898,10 +902,18 @@ class RankRow extends ConsumerWidget {
 
 /// A written review with author, stars and age (`.rv-card`).
 class ReviewCard extends ConsumerStatefulWidget {
-  const ReviewCard({required this.review, required this.age, super.key});
+  const ReviewCard({
+    required this.review,
+    required this.age,
+    this.projectId,
+    super.key,
+  });
 
   final FilmReview review;
   final String age;
+
+  /// The film, so the viewer can edit their own review from the card.
+  final String? projectId;
 
   @override
   ConsumerState<ReviewCard> createState() => _ReviewCardState();
@@ -915,6 +927,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
     final r = widget.review;
     final who = ref.watch(catalogProvider).person(r.personId);
     final hidden = r.spoiler && !_showSpoiler;
+    final own = r.personId == Sample.viewerId;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -928,41 +941,65 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
         children: [
           Row(
             children: [
-              Avatar(who.photo, size: 36, initials: who.initials),
-              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      who.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        height: 1.4,
+                child: Pressable(
+                  scale: 0.99,
+                  onTap: () => context.push(Paths.person(who.id)),
+                  semanticLabel: who.name,
+                  child: Row(
+                    children: [
+                      Avatar(who.photo, size: 36, initials: who.initials),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              own ? 'You' : who.name,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                height: 1.4,
+                              ),
+                            ),
+                            Text(
+                              who.role,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _meta,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      who.role,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _meta,
-                    ),
-                  ],
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: "More options for ${who.name}'s review",
-                child: SizedBox.square(
-                  dimension: 40,
-                  child: Icon(
-                    LucideIcons.ellipsis,
-                    size: 18,
-                    color: AppColors.text2,
+                    ],
                   ),
                 ),
               ),
+              if (!own || widget.projectId != null)
+                Semantics(
+                  button: true,
+                  excludeSemantics: true,
+                  label: own
+                      ? 'Edit your review'
+                      : "More options for ${who.name}'s review",
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => own
+                        ? showRateSheet(context, widget.projectId!)
+                        : showReportSheet(
+                            context,
+                            subject: "${who.name}'s review",
+                          ),
+                    child: SizedBox.square(
+                      dimension: 40,
+                      child: Icon(
+                        own ? LucideIcons.pencil : LucideIcons.ellipsis,
+                        size: 18,
+                        color: AppColors.text2,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 8),

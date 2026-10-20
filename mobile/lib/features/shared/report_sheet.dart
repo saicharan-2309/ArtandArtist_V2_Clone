@@ -9,6 +9,7 @@ import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/save_button.dart';
 import '../../data/catalog.dart';
 import '../../data/saved.dart';
 import '../inbox/inbox_data.dart';
@@ -280,9 +281,8 @@ Future<void> showPartyMoreSheet(
           icon: LucideIcons.bookmark,
           label: saved ? 'Remove $name from saved' : 'Save $name',
           onTap: () {
-            ref.read(savedProvider.notifier).toggle(id);
             Navigator.pop(sheet);
-            showToast(context, saved ? 'Removed from saved' : 'Saved');
+            toggleSaved(context, ref, id);
           },
         ),
         GroupRow(

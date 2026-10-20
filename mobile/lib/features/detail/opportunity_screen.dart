@@ -12,6 +12,7 @@ import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/save_button.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
@@ -22,7 +23,6 @@ import '../../data/sample_data.dart';
 import '../house/identity_sheet.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
-import '../profile/widgets/profile_widgets.dart';
 import '../shared/report_sheet.dart';
 import 'detail_widgets.dart';
 
@@ -121,172 +121,176 @@ class OpportunityScreen extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       body: Stack(
         children: [
-          CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Stack(
-                  children: [
-                    SizedBox(
-                      height: 500,
-                      width: double.infinity,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const ColoredBox(color: Color(0xFF111111)),
-                          AppPhoto(o.media),
-                          Positioned(
-                            left: 20,
-                            bottom: 60,
-                            child: PlateLabel(kindLabel(o.kind)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      margin: const EdgeInsets.only(top: 460),
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpace.gutter,
-                        24,
-                        AppSpace.gutter,
-                        120 + media.padding.bottom,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.bg,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(28),
+          ScrollSolid(
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Stack(
+                    children: [
+                      SizedBox(
+                        height: 500,
+                        width: double.infinity,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            const ColoredBox(color: Color(0xFF111111)),
+                            AppPhoto(o.media),
+                            Positioned(
+                              left: 20,
+                              bottom: 60,
+                              child: PlateLabel(kindLabel(o.kind)),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.projectType,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text2,
-                            ),
+                      Container(
+                        margin: const EdgeInsets.only(top: 460),
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpace.gutter,
+                          24,
+                          AppSpace.gutter,
+                          120 + media.padding.bottom,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.bg,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(28),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            o.role,
-                            style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w600,
-                              height: 1.04,
-                              letterSpacing: -0.36,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Pressable(
-                            scale: 0.98,
-                            onTap: () => context.openParty(ref, ownerId),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    PartyAvatar(ownerId, size: 26),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      owner,
-                                      style: const TextStyle(fontSize: 17),
-                                    ),
-                                    if (isOrg) ...[
-                                      const SizedBox(width: 4),
-                                      const VerifiedBadge(),
-                                    ],
-                                  ],
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 34),
-                                  child: Text(
-                                    o.project,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      color: AppColors.text2,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          InfoGroup(
-                            rows: [
-                              InfoRow(
-                                icon: LucideIcons.mapPin,
-                                primary: o.city,
-                              ),
-                              InfoRow(
-                                icon: LucideIcons.calendar,
-                                primary: o.dates,
-                              ),
-                              if (o.language != null)
-                                InfoRow(
-                                  icon: LucideIcons.languages,
-                                  primary: o.language!,
-                                ),
-                            ],
-                          ),
-                          if (o.kind != OpportunityKind.collab && !mine) ...[
-                            const SizedBox(height: 14),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.only(top: 3),
-                                  child: Icon(
-                                    LucideIcons.users,
-                                    size: 14,
-                                    color: AppColors.text2,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    '$owner sees your profile and decides whether to message you',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      height: 1.4,
-                                      color: AppColors.text2,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (!mine && acting != 'self') ...[
-                            const SizedBox(height: 16),
-                            const ActingNotice(what: 'Interest is personal.'),
-                          ],
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 28),
-                            child: Divider(height: 1, color: AppColors.line),
-                          ),
-                          const DetailSectionTitle('About'),
-                          BodyText(o.about),
-                          if (o.lookingFor.isNotEmpty) Bullets(o.lookingFor),
-                          if (o.highlight != null) ...[
-                            const SizedBox(height: 16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              o.highlight!,
-                              style: AppText.meta.copyWith(fontSize: 15),
+                              o.projectType,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              o.role,
+                              style: const TextStyle(
+                                fontSize: 36,
+                                fontWeight: FontWeight.w600,
+                                height: 1.04,
+                                letterSpacing: -0.36,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Pressable(
+                              scale: 0.98,
+                              onTap: () => context.openParty(ref, ownerId),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      PartyAvatar(ownerId, size: 26),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        owner,
+                                        style: const TextStyle(fontSize: 17),
+                                      ),
+                                      if (isOrg) ...[
+                                        const SizedBox(width: 4),
+                                        const VerifiedBadge(),
+                                      ],
+                                    ],
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 34),
+                                    child: Text(
+                                      o.project,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        color: AppColors.text2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            InfoGroup(
+                              rows: [
+                                InfoRow(
+                                  icon: LucideIcons.mapPin,
+                                  primary: o.city,
+                                ),
+                                InfoRow(
+                                  icon: LucideIcons.calendar,
+                                  primary: o.dates,
+                                ),
+                                if (o.language != null &&
+                                    !o.projectType.toLowerCase().contains(
+                                      o.language!.toLowerCase(),
+                                    ))
+                                  InfoRow(
+                                    icon: LucideIcons.languages,
+                                    primary: o.language!,
+                                  ),
+                              ],
+                            ),
+                            if (o.kind != OpportunityKind.collab && !mine) ...[
+                              const SizedBox(height: 14),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: EdgeInsets.only(top: 3),
+                                    child: Icon(
+                                      LucideIcons.users,
+                                      size: 14,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '$owner sees your profile and decides whether to message you',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 1.4,
+                                        color: AppColors.text2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (!mine && acting != 'self') ...[
+                              const SizedBox(height: 16),
+                              const ActingNotice(what: 'Interest is personal.'),
+                            ],
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 28),
+                              child: Divider(height: 1, color: AppColors.line),
+                            ),
+                            const DetailSectionTitle('About'),
+                            BodyText(o.about),
+                            if (o.lookingFor.isNotEmpty) Bullets(o.lookingFor),
+                            if (o.highlight != null) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                o.highlight!,
+                                style: AppText.meta.copyWith(fontSize: 15),
+                              ),
+                            ],
+                            TrustNote(
+                              onReport: () =>
+                                  showReportSheet(context, subject: o.role),
                             ),
                           ],
-                          ..._project(context, ref, o),
-                          TrustNote(
-                            onReport: () =>
-                                showReportSheet(context, subject: o.role),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Positioned(
             top: media.padding.top + 8,
@@ -315,8 +319,7 @@ class OpportunityScreen extends ConsumerWidget {
                   saved ? Icons.bookmark : LucideIcons.bookmark,
                   label: saved ? 'Saved' : 'Save',
                   onTap: () {
-                    ref.read(savedProvider.notifier).toggle(o.id);
-                    showToast(context, saved ? 'Removed from saved' : 'Saved');
+                    toggleSaved(context, ref, o.id);
                   },
                 ),
               ],
@@ -338,29 +341,6 @@ class OpportunityScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// A link to the project page when it is one we know.
-  List<Widget> _project(BuildContext context, WidgetRef ref, Opportunity o) {
-    final p = ref
-        .watch(catalogProvider)
-        .projects
-        .where((p) => p.title == o.project)
-        .firstOrNull;
-    if (p == null) return const [];
-    return [
-      const SizedBox(height: 28),
-      const DetailSectionTitle('The project'),
-      ThumbRow(
-        media: p.media,
-        title: p.title,
-        lines: [
-          '${p.format} · ${p.stage}',
-          if (p.logline.isNotEmpty) p.logline,
-        ],
-        onTap: () => context.push(Paths.project(p.id)),
-      ),
-    ];
   }
 
   void _withdraw(BuildContext context, WidgetRef ref, Opportunity o) {
@@ -422,27 +402,65 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
   Widget build(BuildContext context) {
     final o = widget.o;
     final owner = ref.watch(catalogProvider).ownerName(o.orgId ?? o.authorId!);
-    final lineStyle = TextStyle(
-      fontSize: 15,
-      height: 1.45,
-      color: AppColors.text2,
-    );
+    final steps = [
+      ('$owner sees your profile', ', your verified credits and your work.'),
+      (
+        "If it's a fit, they message you.",
+        " You can't message them from here.",
+      ),
+      ('You can withdraw', ' any time before they message you.'),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final l in [
-          '$owner sees your profile, your verified credits and your work.',
-          "If it's a fit, they message you. You can't message them from here.",
-          'You can withdraw any time before they message you.',
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(l, style: lineStyle),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: AppColors.fill,
+            borderRadius: BorderRadius.circular(AppRadii.m),
           ),
-        const SizedBox(height: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, (lead, rest)) in steps.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 22,
+                        child: Text(
+                          '${i + 1}.',
+                          style: const TextStyle(fontSize: 15, height: 1.35),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: lead,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              TextSpan(text: rest),
+                            ],
+                          ),
+                          style: const TextStyle(fontSize: 15, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         Text(
           'Everything below is optional. Paste a link if you have one.',
-          style: AppText.meta,
+          style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.text2),
         ),
         const SizedBox(height: 16),
         for (final q in o.questions) ...[
@@ -451,17 +469,25 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
           const SizedBox(height: 14),
         ],
         const FieldLabel('Note'),
-        AppField(controller: _note, maxLines: 4, minLines: 2, maxLength: 280),
+        AppField(
+          controller: _note,
+          hint: "A line about why you're a fit",
+          maxLines: 4,
+          minLines: 2,
+          maxLength: 280,
+        ),
         const SizedBox(height: 12),
-        AppButton(
-          'Send interest',
-          size: ButtonSize.l,
-          expand: true,
-          onTap: () {
-            ref.read(interestsSentProvider.notifier).send(o.id, _note.text);
-            Navigator.pop(context);
-            showToast(widget.outer, 'Interest sent to $owner');
-          },
+        SizedBox(
+          width: double.infinity,
+          child: SignatureButton(
+            'Send interest',
+            height: 52,
+            onTap: () {
+              ref.read(interestsSentProvider.notifier).send(o.id, _note.text);
+              Navigator.pop(context);
+              showToast(widget.outer, 'Interest sent to $owner');
+            },
+          ),
         ),
       ],
     );

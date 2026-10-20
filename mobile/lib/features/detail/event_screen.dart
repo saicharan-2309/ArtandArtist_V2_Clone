@@ -14,6 +14,7 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/save_button.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
@@ -69,12 +70,12 @@ class EventScreen extends ConsumerWidget {
               Stack(
                 children: [
                   SizedBox(
-                    height: media.padding.top + 293,
+                    height: media.padding.top + 273,
                     width: double.infinity,
                     child: AppPhoto(e.media),
                   ),
                   Container(
-                    margin: EdgeInsets.only(top: media.padding.top + 261),
+                    margin: EdgeInsets.only(top: media.padding.top + 241),
                     padding: EdgeInsets.fromLTRB(
                       AppSpace.gutter,
                       30,
@@ -216,12 +217,12 @@ class EventScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 72),
                         const Text('About', style: AppText.sectionTitle),
                         const SizedBox(height: 12),
                         BodyText(e.summary),
                         if (_audience[e.id] != null) ...[
-                          const SizedBox(height: 36),
+                          const SizedBox(height: 64),
                           const Text(
                             'Who this is for',
                             style: AppText.sectionTitle,
@@ -233,14 +234,14 @@ class EventScreen extends ConsumerWidget {
                           ),
                         ],
                         if (e.speakerIds.isNotEmpty) ...[
-                          const SizedBox(height: 36),
+                          const SizedBox(height: 64),
                           const Text('Speaking', style: AppText.sectionTitle),
                           const SizedBox(height: 8),
                           for (final s in e.speakerIds)
                             _HostRow(id: s, following: null),
                         ],
                         if (e.projectId != null) ...[
-                          const SizedBox(height: 36),
+                          const SizedBox(height: 64),
                           const Text(
                             'The project',
                             style: AppText.sectionTitle,
@@ -278,18 +279,14 @@ class EventScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 64),
                         const Text('Hosted by', style: AppText.sectionTitle),
                         const SizedBox(height: 8),
                         _HostRow(id: e.hostId, following: following),
                         const SizedBox(height: 24),
                         Pressable(
                           onTap: () {
-                            ref.read(savedProvider.notifier).toggle(e.id);
-                            showToast(
-                              context,
-                              saved ? 'Removed from saved' : 'Saved for later',
-                            );
+                            toggleSaved(context, ref, e.id);
                           },
                           child: Row(
                             children: [
@@ -312,55 +309,55 @@ class EventScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
-          Positioned(
-            top: media.padding.top + 8,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                WhiteCircleBtn(
-                  LucideIcons.chevronLeft,
-                  label: 'Back',
-                  onTap: () => context.pop(),
-                ),
-                const Spacer(),
-                WhiteCircleBtn(
-                  LucideIcons.share,
-                  label: 'Share',
-                  onTap: () => showShareSheet(
-                    context,
-                    ref,
-                    label: e.title,
-                    path: Paths.event(e.id),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                WhiteCircleBtn(
-                  LucideIcons.ellipsis,
-                  label: 'More options',
-                  onTap: () => showAppSheet<void>(
-                    context,
-                    title: '',
-                    builder: (sheet) => Group(
+                  Positioned(
+                    top: media.padding.top + 8,
+                    left: 16,
+                    right: 16,
+                    child: Row(
                       children: [
-                        GroupRow(
-                          icon: LucideIcons.flag,
-                          label: 'Report event',
-                          onTap: () {
-                            Navigator.pop(sheet);
-                            showReportSheet(context, subject: e.title);
-                          },
+                        WhiteCircleBtn(
+                          LucideIcons.chevronLeft,
+                          label: 'Back',
+                          onTap: () => context.pop(),
+                        ),
+                        const Spacer(),
+                        WhiteCircleBtn(
+                          LucideIcons.share,
+                          label: 'Share',
+                          onTap: () => showShareSheet(
+                            context,
+                            ref,
+                            label: e.title,
+                            path: Paths.event(e.id),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        WhiteCircleBtn(
+                          LucideIcons.ellipsis,
+                          label: 'More options',
+                          onTap: () => showAppSheet<void>(
+                            context,
+                            title: '',
+                            builder: (sheet) => Group(
+                              children: [
+                                GroupRow(
+                                  icon: LucideIcons.flag,
+                                  label: 'Report event',
+                                  onTap: () {
+                                    Navigator.pop(sheet);
+                                    showReportSheet(context, subject: e.title);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

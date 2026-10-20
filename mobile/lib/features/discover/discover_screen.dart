@@ -7,11 +7,42 @@ import 'discover_data.dart';
 import 'widgets/discover_header.dart';
 import 'widgets/discover_views.dart';
 
-class DiscoverScreen extends ConsumerWidget {
-  const DiscoverScreen({super.key});
+class DiscoverScreen extends ConsumerStatefulWidget {
+  const DiscoverScreen({this.view, super.key});
+
+  /// Opens a chip directly, e.g. `/discover?view=posts`.
+  final String? view;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
+  @override
+  void didUpdateWidget(DiscoverScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.view != old.view) _apply();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _apply();
+  }
+
+  void _apply() {
+    final v = DiscoverView.values
+        .where((v) => v.name == widget.view)
+        .firstOrNull;
+    if (v != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(discoverViewProvider.notifier).set(v),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final view = ref.watch(discoverViewProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
 

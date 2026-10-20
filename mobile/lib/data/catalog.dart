@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'house.dart';
 import 'models.dart';
 import 'sample_data.dart';
 import 'user_content.dart';
@@ -19,20 +20,26 @@ final viewerEditProvider = NotifierProvider<ViewerEdit, Person?>(
 /// Read access to people, orgs, projects, opportunities and events.
 /// Backed by [Sample] for now; the same interface will sit over Supabase.
 class Catalog {
-  Catalog([this.mine = const UserContent(), Person? viewerEdit])
-    : _people = {
-        for (final p in Sample.people)
-          p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
-      },
-      _orgs = {
-        for (final o in [...Sample.orgs, ...mine.orgs]) o.id: o,
-      },
-      _projects = {
-        for (final p in [...mine.projects, ...Sample.projects]) p.id: p,
-      };
+  Catalog([
+    this.mine = const UserContent(),
+    Person? viewerEdit,
+    this.roleEdits = const {},
+  ]) : _people = {
+         for (final p in Sample.people)
+           p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
+       },
+       _orgs = {
+         for (final o in [...Sample.orgs, ...mine.orgs]) o.id: o,
+       },
+       _projects = {
+         for (final p in [...mine.projects, ...Sample.projects]) p.id: p,
+       };
 
   /// What the viewer created on this device, listed ahead of the samples.
   final UserContent mine;
+
+  /// A house's edits to its open roles (city, dates, about).
+  final Map<String, RoleEdit> roleEdits;
 
   final Map<String, Person> _people;
   final Map<String, Org> _orgs;
@@ -46,8 +53,11 @@ class Catalog {
   List<Person> get people => _people.values.toList();
   List<Project> get projects => [...mine.projects, ...Sample.projects];
   List<Opportunity> get opportunities => [
-    ...mine.opportunities,
-    ...Sample.opportunities,
+    for (final o in [...mine.opportunities, ...Sample.opportunities])
+      switch (roleEdits[o.id]) {
+        null => o,
+        final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),
+      },
   ];
   List<AppEvent> get events => [...mine.events, ...Sample.events];
   List<Post> get posts => [...mine.posts, ...Sample.posts];
@@ -99,6 +109,9 @@ class Catalog {
 }
 
 final catalogProvider = Provider<Catalog>(
-  (ref) =>
-      Catalog(ref.watch(userContentProvider), ref.watch(viewerEditProvider)),
+  (ref) => Catalog(
+    ref.watch(userContentProvider),
+    ref.watch(viewerEditProvider),
+    ref.watch(roleEditsProvider),
+  ),
 );

@@ -41,7 +41,10 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
           .reviews(p.id)
           .where((r) => !(mine != null && r.personId == Sample.viewerId)),
     ];
-    final list = [...all]
+    final own =
+        mine ?? all.where((r) => r.personId == Sample.viewerId).firstOrNull;
+    // The prototype lists written reviews only; the viewer's sits on top.
+    final list = [...all.where((r) => r != own && r.text.isNotEmpty)]
       ..sort(
         (a, b) => _highest
             ? b.stars.compareTo(a.stars)
@@ -68,7 +71,7 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
         ),
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadii.l),
               border: Border.all(color: AppColors.line),
@@ -101,8 +104,8 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
                   child: Column(
                     children: [
                       for (var i = 0; i < 5; i++)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
+                        SizedBox(
+                          height: 18,
                           child: Row(
                             children: [
                               SizedBox(
@@ -130,9 +133,15 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          if (p.isReleased)
+          if (own != null)
+            ReviewCard(
+              review: own,
+              age: DiscoverData.reviewAge(own, p.releaseDate),
+              projectId: p.id,
+            )
+          else if (p.isReleased)
             AppButton(
-              mine == null ? 'Rate and review' : 'Edit your review',
+              'Rate and review',
               size: ButtonSize.l,
               expand: true,
               variant: ButtonVariant.outline,
@@ -160,7 +169,10 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
           for (final r in list)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: ReviewCard(review: r, age: DiscoverData.reviewAge(r)),
+              child: ReviewCard(
+                review: r,
+                age: DiscoverData.reviewAge(r, p.releaseDate),
+              ),
             ),
           if (list.isEmpty)
             Padding(

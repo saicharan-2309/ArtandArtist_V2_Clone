@@ -14,6 +14,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/media_viewer.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/save_button.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
@@ -40,7 +41,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   final _rolesKey = GlobalKey();
   bool _compact = false;
 
-  static const _heroH = 540.0;
+  /// The sheet starts ~1.36 widths down, as in the prototype (559 at 411).
+  double _heroH = 585;
 
   @override
   void initState() {
@@ -73,6 +75,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final c = ref.watch(catalogProvider);
     final p = c.project(widget.id);
     final media = MediaQuery.of(context);
+    _heroH = (media.size.width * 1.36 + 26).clamp(420.0, 640.0);
     final saved = ref.watch(savedProvider).contains(p.id);
     final mine = ref.watch(myReviewsProvider)[p.id];
     final reviews = [
@@ -93,7 +96,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final buzz = [
       ...c.reviews(p.id).where((r) => r.text.isNotEmpty && !r.spoiler),
     ]..sort((a, b) => b.stars.compareTo(a.stars));
-    final stills = [?Sample.poster(p.id), p.media];
+    final stills = [?Sample.poster(p.id), ...p.stills];
     final owner = c.projectOwnerName(p);
     final ownerId = p.orgIds.isNotEmpty ? p.orgIds.first : p.ownerId!;
     final metaParts = p.format.split(' · ');
@@ -152,7 +155,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                       ),
                     ),
                     Container(
-                      margin: const EdgeInsets.only(top: _heroH - 26),
+                      margin: EdgeInsets.only(top: _heroH - 26),
                       padding: EdgeInsets.fromLTRB(
                         AppSpace.gutter,
                         12,
@@ -422,8 +425,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               ],
                             ),
                           ],
-                          const _H2('Posters and stills'),
-                          _Stills(stills),
+                          if (stills.length >= 2) ...[
+                            const _H2('Posters and stills'),
+                            _Stills(stills),
+                          ],
                           if (roles.isNotEmpty) ...[
                             KeyedSubtree(
                               key: _rolesKey,
@@ -499,8 +504,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                   saved ? Icons.bookmark : LucideIcons.bookmark,
                   saved ? 'Saved' : 'Save',
                   () {
-                    ref.read(savedProvider.notifier).toggle(p.id);
-                    showToast(context, saved ? 'Removed from saved' : 'Saved');
+                    toggleSaved(context, ref, p.id);
                   },
                 ),
                 const SizedBox(width: 8),
@@ -685,6 +689,8 @@ class _CreditPerson extends ConsumerWidget {
   }
 }
 
+/// The prototype's bento: two tiles side by side, or a lead tile spanning
+/// two rows beside two smaller ones, then the rest in rows of three squares.
 class _Stills extends StatelessWidget {
   const _Stills(this.items);
 
@@ -692,20 +698,69 @@ class _Stills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(int i, double h) => Pressable(
-      scale: 0.98,
+    Widget tile(int i) => Pressable(
+      scale: 0.97,
       onTap: () => openMediaViewer(context, items: items, index: i),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.m),
-        child: SizedBox(height: h, child: AppPhoto(items[i])),
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox.expand(child: AppPhoto(items[i])),
       ),
     );
-    if (items.length == 1) return tile(0, 240);
-    return Row(
+    const gap = 10.0;
+    final lead = items.length >= 3
+        ? AspectRatio(
+            aspectRatio: 1.08,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 2, child: tile(0)),
+                const SizedBox(width: gap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: tile(1)),
+                      const SizedBox(height: gap),
+                      Expanded(child: tile(2)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        : AspectRatio(
+            aspectRatio: 1.5,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tile(0)),
+                const SizedBox(width: gap),
+                Expanded(child: tile(1)),
+              ],
+            ),
+          );
+    final rest = items.length > 3 ? items.length - 3 : 0;
+    return Column(
       children: [
-        Expanded(child: tile(0, 234)),
-        const SizedBox(width: 10),
-        Expanded(child: tile(1, 234)),
+        lead,
+        for (var r = 0; r < (rest + 2) ~/ 3; r++) ...[
+          const SizedBox(height: gap),
+          Row(
+            children: [
+              for (var k = 0; k < 3; k++) ...[
+                if (k > 0) const SizedBox(width: gap),
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: 3 + r * 3 + k < items.length
+                        ? tile(3 + r * 3 + k)
+                        : const SizedBox(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -730,6 +785,12 @@ class _RateBody extends ConsumerStatefulWidget {
 }
 
 class _RateBodyState extends ConsumerState<_RateBody> {
+  /// Reviews are timed in hours after release; a new one is "now".
+  int _sinceRelease() {
+    final r = ref.read(catalogProvider).project(widget.projectId).releaseDate;
+    return r == null ? 82 : Sample.now.difference(r).inHours;
+  }
+
   late final FilmReview? _existing = ref.read(
     myReviewsProvider,
   )[widget.projectId];
@@ -844,7 +905,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                           personId: Sample.viewerId,
                           stars: _stars.toDouble(),
                           text: _text.text.trim(),
-                          hoursAgo: 82,
+                          hoursAgo: _sinceRelease(),
                           spoiler: _spoiler,
                         ),
                       );

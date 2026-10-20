@@ -2,8 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../../data/saved.dart';
+import '../router/routes.dart';
+import 'nav_bar.dart';
 import '../theme/tokens.dart';
+
+/// Saves or unsaves [id] and says so the way the prototype does:
+/// the first save points to Saved, the first event explains reminders,
+/// a house save goes to your own account, and unsaving offers Undo.
+void toggleSaved(BuildContext context, WidgetRef ref, String id) {
+  final saved = ref.read(savedProvider);
+  final notifier = ref.read(savedProvider.notifier);
+  final c = ref.read(catalogProvider);
+  final isEvent = c.events.any((e) => e.id == id);
+  void view() => context.push(Paths.saved);
+
+  if (saved.contains(id)) {
+    notifier.toggle(id);
+    showToast(
+      context,
+      'Removed from Saved',
+      actionLabel: 'Undo',
+      onAction: () => notifier.restore(id),
+    );
+    return;
+  }
+  final firstEvent =
+      isEvent && !saved.any((s) => c.events.any((e) => e.id == s));
+  notifier.toggle(id);
+  if (ref.read(actingProvider) != 'self') {
+    showToast(
+      context,
+      'Saved to your account',
+      actionLabel: 'View',
+      onAction: view,
+    );
+  } else if (firstEvent) {
+    showToast(
+      context,
+      "Interested. It's in Saved, and we'll remind you before it starts.",
+      actionLabel: 'View',
+      onAction: view,
+    );
+  } else if (saved.isEmpty) {
+    showToast(
+      context,
+      'Saved. Find it in Saved, on your profile.',
+      actionLabel: 'View',
+      onAction: view,
+    );
+  }
+}
 
 enum SaveStyle {
   /// No background (list rows), 40px target.
@@ -76,7 +129,7 @@ class SaveButton extends ConsumerWidget {
       label: saved ? 'Saved: $label' : 'Save $label',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => ref.read(savedProvider.notifier).toggle(id),
+        onTap: () => toggleSaved(context, ref, id),
         child: Container(
           width: size,
           height: size,

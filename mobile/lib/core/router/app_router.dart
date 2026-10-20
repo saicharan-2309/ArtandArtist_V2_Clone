@@ -66,7 +66,12 @@ final routerProvider = Provider<GoRouter>(
             routes: [_page('/home', (_) => const HomeScreen())],
           ),
           StatefulShellBranch(
-            routes: [_page('/discover', (_) => const DiscoverScreen())],
+            routes: [
+              _page(
+                '/discover',
+                (s) => DiscoverScreen(view: s.uri.queryParameters['view']),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [_page('/inbox', (_) => const InboxScreen())],

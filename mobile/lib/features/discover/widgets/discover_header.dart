@@ -2,8 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_photo.dart';
 import '../discover_data.dart';
@@ -132,14 +134,18 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
             button: true,
             label: 'Saved',
             excludeSemantics: true,
-            child: Padding(
-              padding: EdgeInsets.only(top: 5, right: AppSpace.gutter - 8),
-              child: SizedBox.square(
-                dimension: 40,
-                child: Icon(
-                  LucideIcons.bookmark,
-                  size: 22,
-                  color: AppColors.text,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push(Paths.saved),
+              child: Padding(
+                padding: EdgeInsets.only(top: 5, right: AppSpace.gutter - 8),
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Icon(
+                    LucideIcons.bookmark,
+                    size: 22,
+                    color: AppColors.text,
+                  ),
                 ),
               ),
             ),

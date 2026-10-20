@@ -140,6 +140,8 @@ class Project {
     this.credits = const [],
     this.added = const [],
     this.releaseDate,
+    this.shared = true,
+    this.stills = const [],
   });
 
   final String id;
@@ -158,6 +160,12 @@ class Project {
   /// People attached to a project in development; not yet verified credits.
   final List<Credit> added;
   final DateTime? releaseDate;
+
+  /// False while a house keeps the project off its public page.
+  final bool shared;
+
+  /// Stills shown after the poster in "Posters and stills".
+  final List<Media> stills;
 
   bool get isReleased => stage == 'Released';
 }
@@ -214,6 +222,33 @@ class Opportunity {
   final List<String> match;
   final String? highlight;
   final List<String> forCrafts;
+
+  Opportunity copyWith({String? city, String? dates, String? about}) =>
+      Opportunity(
+        id: id,
+        kind: kind,
+        role: role,
+        project: project,
+        projectType: projectType,
+        city: city ?? this.city,
+        dates: dates ?? this.dates,
+        compensation: compensation,
+        paid: paid,
+        stage: stage,
+        about: about ?? this.about,
+        media: media,
+        postedAgo: postedAgo,
+        orgId: orgId,
+        authorId: authorId,
+        distance: distance,
+        closesInDays: closesInDays,
+        language: language,
+        lookingFor: lookingFor,
+        questions: questions,
+        match: match,
+        highlight: highlight,
+        forCrafts: forCrafts,
+      );
 }
 
 enum EventType {

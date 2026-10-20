@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/format.dart';
@@ -286,7 +287,7 @@ class _NetworkRowView extends StatelessWidget {
   Widget build(BuildContext context) {
     final round = row.shape == LeadShape.round;
     return Pressable(
-      onTap: () {},
+      onTap: row.path == null ? null : () => context.push(row.path!),
       semanticLabel: row.text,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -688,8 +689,11 @@ class PersonCard extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        // Fill the rail slot; without a width the card shrinks to its
+        // text and the photo ring hangs off its edge (`.pcard`, 160x108).
         Container(
-          height: 114,
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 108),
           decoration: AppDecor.card(radius: 22).copyWith(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -705,6 +709,7 @@ class PersonCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     person.name,
@@ -739,6 +744,7 @@ class PersonCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.fillStrong,
                 shape: BoxShape.circle,
+                border: Border.all(color: AppColors.hairline),
               ),
               alignment: Alignment.center,
               child: Container(
@@ -765,7 +771,7 @@ class PersonCard extends StatelessWidget {
         ),
         Positioned(
           top: -38,
-          right: 2,
+          right: 22,
           child: SaveButton(
             id: person.id,
             label: person.name,

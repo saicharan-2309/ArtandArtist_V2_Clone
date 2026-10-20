@@ -61,15 +61,40 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     );
 
     return PageScaffold(
+      title: 'Saved',
+      divider: true,
       body: ListView(
         padding: EdgeInsets.only(
           bottom: 32 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          const LargeTitle(
-            'Saved',
-            subtitle:
-                'Private to you. People, opportunities, projects and posts you save. No one is told.',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              12,
+              AppSpace.gutter,
+              10,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(
+                    LucideIcons.bookmark,
+                    size: 12,
+                    color: AppColors.text2,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Private to you. People, opportunities, projects and posts you save. No one is told.',
+                    style: AppText.small,
+                  ),
+                ),
+              ],
+            ),
           ),
           SizedBox(
             height: 36,
@@ -105,12 +130,6 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                     padding: EdgeInsets.only(top: 56),
                     child: Column(
                       children: [
-                        Icon(
-                          LucideIcons.bookmark,
-                          size: 28,
-                          color: AppColors.text2,
-                        ),
-                        SizedBox(height: 12),
                         Text('Nothing saved yet', style: AppText.sectionTitle),
                         SizedBox(height: 6),
                         Text(

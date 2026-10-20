@@ -206,9 +206,9 @@ Future<void> showEditRoleSheet(
                 .set(
                   role.id,
                   RoleEdit(
-                    city: city.text.trim(),
-                    dates: dates.text.trim(),
-                    about: about.text.trim(),
+                    city: _orNull(city.text),
+                    dates: _orNull(dates.text),
+                    about: _orNull(about.text),
                   ),
                 );
             Navigator.pop(sheet);
@@ -512,3 +512,6 @@ class _AddRoleState extends ConsumerState<_AddRole> {
     );
   }
 }
+
+/// Blank fields keep what the role already says.
+String? _orNull(String s) => s.trim().isEmpty ? null : s.trim();

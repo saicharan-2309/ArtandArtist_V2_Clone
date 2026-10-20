@@ -381,7 +381,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
       if (credits.isNotEmpty)
         PSection(
           title: 'Verified credits · ${credits.length}',
-          onSeeAll: () => context.push(Paths.credits(p.id)),
+          onSeeAll: credits.length > 1
+              ? () => context.push(Paths.credits(p.id))
+              : null,
           child: CreditShelf(personId: p.id),
         ),
       if (independent.isNotEmpty)

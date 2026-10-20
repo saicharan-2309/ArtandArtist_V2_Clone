@@ -100,29 +100,33 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
               ),
             ),
             const Spacer(),
-            TextButton.icon(
-              onPressed: () async {
-                final picked = await pickOne(
-                  context,
-                  title: 'Tag a project',
-                  options: ['None', ...myProjects],
-                  current: _project ?? 'None',
-                );
-                if (picked != null) {
-                  setState(() => _project = picked == 'None' ? null : picked);
-                }
-              },
-              icon: Icon(
-                LucideIcons.clapperboard,
-                size: 18,
-                color: AppColors.text,
-              ),
-              label: Text(
-                _project ?? 'Project',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+            Flexible(
+              child: TextButton.icon(
+                onPressed: () async {
+                  final picked = await pickOne(
+                    context,
+                    title: 'Tag a project',
+                    options: ['None', ...myProjects],
+                    current: _project ?? 'None',
+                  );
+                  if (picked != null) {
+                    setState(() => _project = picked == 'None' ? null : picked);
+                  }
+                },
+                icon: Icon(
+                  LucideIcons.clapperboard,
+                  size: 18,
                   color: AppColors.text,
+                ),
+                label: Text(
+                  _project ?? 'Project',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
                 ),
               ),
             ),

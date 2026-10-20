@@ -524,7 +524,7 @@ class ReviewsView extends ConsumerWidget {
                     const SizedBox(height: 4),
                     ReviewCard(
                       review: review,
-                      age: DiscoverData.reviewAge(review),
+                      age: DiscoverData.reviewAge(review, project.releaseDate),
                     ),
                     const SizedBox(height: 10),
                   ],

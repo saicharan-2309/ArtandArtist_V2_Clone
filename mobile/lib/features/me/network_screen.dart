@@ -4,18 +4,30 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
+import '../../data/sample_data.dart';
 
 class _Item {
-  const _Item(this.actor, this.rest, this.time, this.path, {this.tag});
+  const _Item(
+    this.actor,
+    this.rest,
+    this.time,
+    this.path, {
+    this.tag,
+    this.lead,
+  });
 
   final String actor;
   final String rest;
   final String time;
   final String path;
   final String? tag;
+
+  /// A square thumbnail of the work; people rows show the avatar instead.
+  final Media? lead;
 }
 
 /// Recent activity from people the viewer follows (`network`).
@@ -44,9 +56,22 @@ class NetworkScreen extends ConsumerWidget {
           ' added the project Kaaval',
           '9h',
           Paths.project('kaaval'),
+          lead: Sample.media['kaaval-1'],
         ),
-        _Item('vikram', ' added a new showreel', '2d', Paths.person('vikram')),
-        _Item('sameer', ' added 4 new stills', '3d', Paths.person('sameer')),
+        _Item(
+          'vikram',
+          ' added a new showreel',
+          '2d',
+          Paths.person('vikram'),
+          lead: Sample.media['vikramreel'],
+        ),
+        _Item(
+          'sameer',
+          ' added 4 new stills',
+          '3d',
+          Paths.person('sameer'),
+          lead: Sample.media['salt2'],
+        ),
       ],
     ),
     (
@@ -65,13 +90,6 @@ class NetworkScreen extends ConsumerWidget {
           ' is open to work from 5 Oct',
           '1d',
           Paths.person('rhea'),
-          tag: 'Open to work',
-        ),
-        _Item(
-          'sameer',
-          ' is open to work from 12 Oct',
-          '1d',
-          Paths.person('sameer'),
           tag: 'Open to work',
         ),
       ],
@@ -98,30 +116,43 @@ class NetworkScreen extends ConsumerWidget {
         children: [
           const LargeTitle('Your network'),
           for (final (title, sub, items) in _sections)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
+            Container(
+              margin: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
                 0,
                 AppSpace.gutter,
-                24,
+                14,
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadii.l),
+                border: Border.all(color: AppColors.line),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppText.sectionTitle),
                   Text(sub, style: AppText.meta),
-                  const SizedBox(height: 6),
-                  for (final (i, it) in items.indexed) ...[
-                    if (i > 0) Divider(height: 1, color: AppColors.line),
+                  const SizedBox(height: 8),
+                  for (final it in items)
                     Pressable(
                       scale: 0.99,
                       onTap: () => context.push(it.path),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            PartyAvatar(it.actor, size: 40),
+                            if (it.lead != null)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: SizedBox.square(
+                                  dimension: 48,
+                                  child: AppPhoto(it.lead),
+                                ),
+                              )
+                            else
+                              PartyAvatar(it.actor, size: 48),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -141,14 +172,18 @@ class NetworkScreen extends ConsumerWidget {
                                     ),
                                     style: const TextStyle(
                                       fontSize: 15,
-                                      height: 1.4,
+                                      height: 1.3,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    [it.time, ?it.tag].join(' · '),
-                                    style: AppText.meta,
-                                  ),
+                                  Text(it.time, style: AppText.small),
+                                  if (it.tag != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Text(
+                                        it.tag!,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -156,7 +191,6 @@ class NetworkScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),

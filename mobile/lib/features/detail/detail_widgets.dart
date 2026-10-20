@@ -374,7 +374,12 @@ class SignatureButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          // The gradient stays light in dark mode, so the label stays ink.
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF06141B),
+          ),
         ),
       ),
     );
@@ -418,6 +423,66 @@ class TrustNote extends StatelessWidget {
         ),
         style: TextStyle(fontSize: 13, color: AppColors.text2),
       ),
+    );
+  }
+}
+
+/// Wraps a detail page's scroll view and fades in a frosted bar behind the
+/// floating buttons once the page scrolls past [at] (`.float-bar.is-solid`).
+class ScrollSolid extends StatefulWidget {
+  const ScrollSolid({required this.child, this.at = 400, super.key});
+
+  final Widget child;
+  final double at;
+
+  @override
+  State<ScrollSolid> createState() => _ScrollSolidState();
+}
+
+class _ScrollSolidState extends State<ScrollSolid> {
+  bool _solid = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) {
+            if (n.depth == 0) {
+              final s = n.metrics.pixels > widget.at;
+              if (s != _solid) setState(() => _solid = s);
+            }
+            return false;
+          },
+          child: widget.child,
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: _solid ? 1 : 0,
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    height: top + 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.bg.withValues(alpha: 0.9),
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.hairline),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

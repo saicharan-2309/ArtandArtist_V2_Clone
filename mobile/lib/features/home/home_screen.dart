@@ -118,6 +118,7 @@ class HomeScreen extends ConsumerWidget {
                     _ => DiscoverView.reviews,
                   }),
                 ),
+                const ContinueStrip(),
                 section(
                   'This week',
                   WeekCarousel(cards: feed.week, onOpen: openWeek),
@@ -264,7 +265,7 @@ class HomeScreen extends ConsumerWidget {
                   'People near you',
                   Rail(
                     itemWidth: 160,
-                    height: 114,
+                    height: 112,
                     padding: const EdgeInsets.fromLTRB(
                       AppSpace.gutter,
                       46,

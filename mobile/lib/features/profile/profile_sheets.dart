@@ -13,7 +13,6 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/profiles.dart';
-import '../../data/sample_data.dart';
 import 'profile_data.dart';
 
 /// Open to work, from when, and where (`availability`).
@@ -188,10 +187,7 @@ class PendingCreditCard extends ConsumerWidget {
                         child: SizedBox(
                           width: 76,
                           height: 96,
-                          child: AppPhoto(
-                            Sample.poster(p.projectId) ??
-                                c.project(p.projectId).media,
-                          ),
+                          child: AppPhoto(c.project(p.projectId).media),
                         ),
                       ),
                       const SizedBox(width: 14),

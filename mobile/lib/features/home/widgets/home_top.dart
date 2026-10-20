@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../data/saved.dart';
+import '../../../data/catalog.dart';
+import '../../../core/router/routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/tokens.dart';
@@ -412,4 +417,91 @@ class PageDots extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Continue where you left off": the people, roles and projects you saved,
+/// oldest first, as pills under the tiles (`.dh-continue`).
+class ContinueStrip extends ConsumerWidget {
+  const ContinueStrip({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    final items = <(String, Widget, String)>[];
+    for (final id in ref.watch(savedProvider)) {
+      final person = c.people.where((p) => p.id == id).firstOrNull;
+      final role = c.opportunities.where((o) => o.id == id).firstOrNull;
+      final project = c.projects.where((p) => p.id == id).firstOrNull;
+      if (person != null) {
+        items.add((
+          Paths.person(id),
+          Avatar(person.photo, size: 26, initials: person.initials),
+          person.name,
+        ));
+      } else if (role != null) {
+        items.add((
+          Paths.opportunity(id),
+          _thumb(role.media),
+          '${role.role} · ${role.project}',
+        ));
+      } else if (project != null) {
+        items.add((Paths.project(id), _thumb(project.media), project.title));
+      }
+      if (items.length == 6) break;
+    }
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Semantics(
+      container: true,
+      label: 'Continue where you left off',
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            0,
+            AppSpace.gutter,
+            4,
+          ),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final (path, lead, label) = items[i];
+            return Pressable(
+              scale: 0.97,
+              semanticLabel: 'Continue: $label',
+              onTap: () => context.push(path),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    lead,
+                    const SizedBox(width: 8),
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  static Widget _thumb(Media m) =>
+      ClipOval(child: SizedBox.square(dimension: 28, child: AppPhoto(m)));
 }

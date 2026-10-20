@@ -54,7 +54,8 @@ class AppSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final maxHeight = media.size.height - media.padding.top - peek / 2;
+    // The page peeks above every sheet, as in the prototype (56 below the bar).
+    final maxHeight = media.size.height - media.padding.top - peek;
     final keyboard = media.viewInsets.bottom;
     final bottom = media.padding.bottom;
 

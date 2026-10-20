@@ -88,10 +88,12 @@ class EditProfileScreen extends ConsumerWidget {
     final avail = ref.watch(availabilityProvider);
     final crafts = ref.watch(viewerCraftsProvider);
     final crop = ref.watch(heroCropProvider);
-    final camera = extra.details
-        .where((d) => d.label == 'Camera systems')
-        .firstOrNull;
-    final cameraItems = camera?.value.split(', ') ?? const <String>[];
+    // Every craft detail counts towards "+N", as in the prototype.
+    final cameraItems = [
+      for (final d in extra.details)
+        if (d.label != 'Experience' && d.label != 'Work')
+          ...d.value.split(', '),
+    ];
 
     void open(Widget page) => Navigator.of(
       context,

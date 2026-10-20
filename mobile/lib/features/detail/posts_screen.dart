@@ -11,6 +11,7 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/media_viewer.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/save_button.dart';
 import '../../core/widgets/video_screen.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
@@ -109,8 +110,7 @@ class PostItem extends ConsumerWidget {
           icon: saved ? Icons.bookmark : LucideIcons.bookmark,
           semantic: saved ? 'Saved' : 'Save',
           onTap: () {
-            ref.read(savedProvider.notifier).toggle(p.id);
-            showToast(context, saved ? 'Removed from saved' : 'Saved');
+            toggleSaved(context, ref, p.id);
           },
         ),
       ],

@@ -331,8 +331,10 @@ class DiscoverData {
   }
 
   /// Age label of a review, as the prototype shows it ("10h", "2d").
-  static String reviewAge(FilmReview r) {
-    final h = 82 - r.hoursAgo;
+  /// Sample reviews are timed in hours after the film's release.
+  static String reviewAge(FilmReview r, DateTime? release) {
+    final since = release == null ? 82 : Sample.now.difference(release).inHours;
+    final h = (since - r.hoursAgo).clamp(1, 1 << 30);
     return h < 24 ? '${h}h' : '${(h / 24).round()}d';
   }
 }
