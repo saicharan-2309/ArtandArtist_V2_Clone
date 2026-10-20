@@ -295,7 +295,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                     title: 'Made by us',
                                     top: making.isEmpty ? 0 : 32,
                                     child: SizedBox(
-                                      height: 266,
+                                      height: 290,
                                       child: ListView.separated(
                                         scrollDirection: Axis.horizontal,
                                         clipBehavior: Clip.none,

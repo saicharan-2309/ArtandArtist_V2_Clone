@@ -49,7 +49,7 @@ class GlassTabBar extends StatelessWidget {
   /// Height the bar occupies above the bottom inset; screens pad by this.
   static const clearance = 116.0;
 
-  static double _itemWidth(String label) {
+  static double _labelWidth(String label) {
     final tp = TextPainter(
       text: TextSpan(
         text: label,
@@ -57,12 +57,22 @@ class GlassTabBar extends StatelessWidget {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    return (tp.width < 30 ? 30 : tp.width) + _itemPad * 2;
+    return tp.width < 30 ? 30 : tp.width;
   }
 
   @override
   Widget build(BuildContext context) {
-    final widths = _labels.map(_itemWidth).toList();
+    // Side padding per tab shrinks on narrow phones so the bar always fits
+    // with a 12pt margin each side.
+    final labels = _labels.map(_labelWidth).toList();
+    final fixed =
+        labels.fold<double>(0, (a, b) => a + b) +
+        _createSize +
+        _createMargin * 2 +
+        _padding * 2;
+    final room = MediaQuery.sizeOf(context).width - 24;
+    final pad = ((room - fixed) / (labels.length * 2)).clamp(6.0, _itemPad);
+    final widths = [for (final w in labels) w + pad * 2];
     double leftOf(int i) {
       var x = 0.0;
       for (var j = 0; j < i; j++) {
