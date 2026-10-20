@@ -1,17 +1,31 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/storage/local_cache.dart';
+
 /// Ids of saved people, projects, events, roles and posts, oldest first
-/// (insertion order is kept).
+/// (insertion order is kept). Kept on the device until accounts sync.
 class Saved extends Notifier<Set<String>> {
+  static const _key = 'saved';
+
   @override
-  Set<String> build() => const {};
+  Set<String> build() {
+    final raw = ref.read(prefsBoxProvider).get(_key);
+    return raw == null || raw.isEmpty ? const {} : raw.split('\n').toSet();
+  }
 
   void toggle(String id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+      _set(state.contains(id) ? ({...state}..remove(id)) : {...state, id});
 
   /// Puts back an item removed by mistake ("Undo").
   void restore(String id) {
-    if (!state.contains(id)) state = {...state, id};
+    if (!state.contains(id)) _set({...state, id});
+  }
+
+  void _set(Set<String> next) {
+    state = next;
+    unawaited(ref.read(prefsBoxProvider).put(_key, next.join('\n')));
   }
 }
 
