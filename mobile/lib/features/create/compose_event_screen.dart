@@ -13,6 +13,7 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
+import '../../data/house.dart';
 import '../../data/user_content.dart';
 import '../profile/profile_data.dart';
 import 'compose_frame.dart';
@@ -85,7 +86,9 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
         id: id,
         type: _categories[_category]!,
         title: _title.text.trim(),
-        hostId: ref.read(catalogProvider).viewer.id,
+        hostId: ref.read(actingProvider) == 'self'
+            ? ref.read(catalogProvider).viewer.id
+            : ref.read(actingProvider),
         city: _online ? 'Online' : _city.text.trim(),
         venue: _online ? 'Online' : _venue.text.trim(),
         start: _at(_start),

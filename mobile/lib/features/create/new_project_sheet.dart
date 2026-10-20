@@ -11,7 +11,9 @@ import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
+import '../../data/house.dart';
 import '../../data/user_content.dart';
+import '../house/house_routes.dart';
 
 /// Start an independent project: private until shared (`newProject`).
 Future<void> showNewProjectSheet(BuildContext context) => showAppSheet<void>(
@@ -76,6 +78,7 @@ class _BodyState extends ConsumerState<_Body> {
 
   void _create() {
     final user = ref.read(userContentProvider.notifier);
+    final acting = ref.read(actingProvider);
     final id = user.nextId('project');
     final format = _formatLabels[_format] ?? _format!;
     user.addProject(
@@ -88,12 +91,20 @@ class _BodyState extends ConsumerState<_Body> {
               if (_langs.contains(l)) l].join(', ')}',
         stage: 'Development',
         media: const Media('covers/salt-water'),
-        ownerId: ref.read(catalogProvider).viewer.id,
+        ownerId: acting == 'self' ? ref.read(catalogProvider).viewer.id : null,
+        orgIds: acting == 'self' ? const [] : [acting],
       ),
     );
     Navigator.pop(context);
-    widget.outer.push(Paths.project(id));
-    showToast(widget.outer, 'Project created. Only you can see it for now.');
+    widget.outer.push(
+      acting == 'self' ? Paths.project(id) : HousePaths.project(id),
+    );
+    showToast(
+      widget.outer,
+      acting == 'self'
+          ? 'Project created. Only you can see it for now.'
+          : 'Project created. Add roles and people to it here.',
+    );
   }
 
   @override

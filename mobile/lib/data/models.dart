@@ -358,6 +358,7 @@ class Conversation {
     this.orgOwned = false,
     this.unread = 0,
     this.action,
+    this.asId,
   });
 
   final String id;
@@ -376,6 +377,9 @@ class Conversation {
   final int unread;
   final QuickReply? action;
 
+  /// The house the viewer talks for in this thread; null for themselves.
+  final String? asId;
+
   Conversation copyWith({
     int? unread,
     List<Message>? messages,
@@ -390,6 +394,7 @@ class Conversation {
     orgOwned: orgOwned,
     unread: unread ?? this.unread,
     action: action,
+    asId: asId,
   );
 }
 

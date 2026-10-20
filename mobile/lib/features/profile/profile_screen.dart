@@ -18,7 +18,10 @@ import '../discover/discover_data.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
+import '../../data/house.dart';
+import '../house/identity_sheet.dart';
 import 'edit_profile_screen.dart';
+import 'org_screen.dart';
 import 'profile_data.dart';
 import 'profile_sheets.dart';
 import 'widgets/profile_widgets.dart';
@@ -28,8 +31,13 @@ class MyProfileScreen extends ConsumerWidget {
   const MyProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ProfileView(ref.watch(catalogProvider).viewer.id, isTab: true);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final acting = ref.watch(actingProvider);
+    if (acting != 'self') {
+      return OrgScreen(acting, manage: true, key: ValueKey(acting));
+    }
+    return ProfileView(ref.watch(catalogProvider).viewer.id, isTab: true);
+  }
 }
 
 /// Someone else's profile, pushed over the tabs.
@@ -259,8 +267,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           : 'Open to work from ${p.availableFrom}';
     }
 
+    final hasHouse = _self && ref.watch(membershipsProvider).isNotEmpty;
     return HeroIdentity(
       name: p.name,
+      onSwitch: hasHouse ? () => showIdentitySheet(context) : null,
       verified: p.id == Sample.viewerId || p.verified,
       lines: [
         p.role,

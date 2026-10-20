@@ -499,6 +499,28 @@ abstract final class Sample {
       media: media['tworooms']!,
       logline: '32 shows across Mumbai and Pune.',
     ),
+    Project(
+      id: 'morningritual',
+      title: 'Morning Ritual',
+      year: '2026',
+      format: 'Ad film · Hindi',
+      stage: 'Pre-production',
+      orgIds: const ['northstar'],
+      media: media['chai']!,
+      logline:
+          'A 60-second tea film shot at dawn on a Mumbai rooftop, one take per cup.',
+    ),
+    Project(
+      id: 'homeloan',
+      title: 'Home Loan Film',
+      year: '2027',
+      format: 'Ad film · Telugu, Hindi',
+      stage: 'Development',
+      orgIds: const ['northstar'],
+      media: media['homeloan']!,
+      logline:
+          'A young family signs for their first flat, told in three rooms.',
+    ),
   ];
 
   static final opportunities = <Opportunity>[
@@ -1115,6 +1137,36 @@ abstract final class Sample {
   ];
 
   static final conversations = <Conversation>[
+    Conversation(
+      id: 'c-ns-sameer',
+      withId: 'sameer',
+      asId: 'northstar',
+      unread: 1,
+      updated: '25m',
+      media: media['chai']!,
+      context: const ThreadContext(
+        ThreadKind.crew,
+        'Crew job',
+        'Gaffer · Morning Ritual',
+        refId: 'o-chai-ad',
+      ),
+      messages: const [
+        Message(
+          id: 'm1',
+          fromMe: true,
+          text:
+              'Hi Sameer, we added you to Morning Ritual as gaffer. Rooftop at Bandra, call time 5:15 am on the 2nd.',
+          time: 'Yesterday 20:10',
+        ),
+        Message(
+          id: 'm2',
+          fromMe: false,
+          text:
+              'Works for me. Can the roof take two 4K HMIs, or should I plan for LED panels?',
+          time: '25m',
+        ),
+      ],
+    ),
     Conversation(
       id: 'c-konark',
       withId: 'konark',

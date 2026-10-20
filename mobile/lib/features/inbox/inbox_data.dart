@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_photo.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 
@@ -58,11 +59,17 @@ class Conversations extends Notifier<List<Conversation>> {
 
   /// Returns the existing thread with [withId] about the same thing, or
   /// starts a new one at the top of the inbox.
-  String start(String withId, ThreadContext context, {Media? media}) {
+  String start(
+    String withId,
+    ThreadContext context, {
+    Media? media,
+    String? asId,
+  }) {
     final existing = state
         .where(
           (c) =>
               c.withId == withId &&
+              c.asId == asId &&
               (c.context.refId == context.refId ||
                   context.kind == ThreadKind.project &&
                       c.context.detail == context.detail),
@@ -75,6 +82,7 @@ class Conversations extends Notifier<List<Conversation>> {
       updated: 'now',
       context: context,
       media: media,
+      asId: asId,
       orgOwned: ref.read(catalogProvider).isOrg(withId),
       messages: const [],
     );
@@ -87,6 +95,16 @@ class Conversations extends Notifier<List<Conversation>> {
   void _update(String id, Conversation Function(Conversation) f) =>
       state = [for (final c in state) c.id == id ? f(c) : c];
 }
+
+/// Whose conversations the Inbox shows: 'self', a house id or 'all'.
+/// Follows the identity the viewer is acting as until they pick.
+class InboxWho extends Notifier<String> {
+  @override
+  String build() => ref.watch(actingProvider);
+  void set(String v) => state = v;
+}
+
+final inboxWhoProvider = NotifierProvider<InboxWho, String>(InboxWho.new);
 
 final conversationsProvider =
     NotifierProvider<Conversations, List<Conversation>>(Conversations.new);

@@ -16,7 +16,9 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../entry/entry_state.dart';
+import '../house/house_routes.dart';
 import '../inbox/inbox_data.dart';
 import '../profile/profile_data.dart';
 import '../shared/report_sheet.dart';
@@ -144,6 +146,12 @@ class SettingsScreen extends ConsumerWidget {
         title: 'Account',
         children: [
           _row('Account', icon: LucideIcons.user, onTap: () => go('account')),
+          _row(
+            'Your houses',
+            icon: LucideIcons.building2,
+            value: '${ref.watch(membershipsProvider).length}',
+            onTap: () => context.push(HousePaths.houses),
+          ),
         ],
       ),
       _gap(),

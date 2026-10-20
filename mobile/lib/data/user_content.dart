@@ -10,8 +10,11 @@ class UserContent {
     this.opportunities = const [],
     this.events = const [],
     this.projects = const [],
+    this.orgs = const [],
   });
 
+  /// Production houses the viewer set up.
+  final List<Org> orgs;
   final List<Post> posts;
   final List<Opportunity> opportunities;
   final List<AppEvent> events;
@@ -22,7 +25,9 @@ class UserContent {
     List<Opportunity>? opportunities,
     List<AppEvent>? events,
     List<Project>? projects,
+    List<Org>? orgs,
   }) => UserContent(
+    orgs: orgs ?? this.orgs,
     posts: posts ?? this.posts,
     opportunities: opportunities ?? this.opportunities,
     events: events ?? this.events,
@@ -46,6 +51,8 @@ class UserContentNotifier extends Notifier<UserContent> {
 
   void addEvent(AppEvent e) =>
       state = state.copyWith(events: [e, ...state.events]);
+
+  void addOrg(Org o) => state = state.copyWith(orgs: [...state.orgs, o]);
 
   void addProject(Project p) =>
       state = state.copyWith(projects: [p, ...state.projects]);

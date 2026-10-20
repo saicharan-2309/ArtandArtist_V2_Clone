@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme/tokens.dart';
+import '../core/widgets/party.dart';
 import '../core/widgets/app_photo.dart';
 import 'tab_glyphs.dart';
 
@@ -18,6 +19,7 @@ class GlassTabBar extends StatelessWidget {
     required this.onCreate,
     required this.inboxUnread,
     required this.avatar,
+    this.houseInitials,
     super.key,
   });
 
@@ -28,6 +30,9 @@ class GlassTabBar extends StatelessWidget {
   final VoidCallback onCreate;
   final int inboxUnread;
   final Media avatar;
+
+  /// While acting as a house the Profile tab shows its monogram.
+  final String? houseInitials;
 
   static const _labels = ['Home', 'Discover', 'Inbox', 'Profile'];
   static const _padding = 4.0;
@@ -176,7 +181,12 @@ class GlassTabBar extends StatelessWidget {
                         ],
                       ),
                     ),
-                    item(3, Avatar(avatar, size: 26)),
+                    item(
+                      3,
+                      houseInitials == null
+                          ? Avatar(avatar, size: 26)
+                          : OrgMark(houseInitials!, size: 26),
+                    ),
                   ],
                 ),
               ],

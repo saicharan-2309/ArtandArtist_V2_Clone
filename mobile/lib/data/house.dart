@@ -1,0 +1,340 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'models.dart';
+import 'user_content.dart';
+
+/// Who the viewer is acting as: 'self' or a house id.
+class Acting extends Notifier<String> {
+  @override
+  String build() => 'self';
+  void set(String id) => state = id;
+}
+
+final actingProvider = NotifierProvider<Acting, String>(Acting.new);
+
+/// The viewer's place in a house.
+class Membership {
+  const Membership(this.orgId, this.role, {this.canIssueCredits = true});
+
+  final String orgId;
+
+  /// Their job at the house ("Producer").
+  final String role;
+  final bool canIssueCredits;
+}
+
+/// Houses the viewer belongs to. Northstar ships with the sample data; houses
+/// set up on this device are added after verification is submitted.
+class Memberships extends Notifier<List<Membership>> {
+  @override
+  List<Membership> build() => const [Membership('northstar', 'Producer')];
+
+  void add(Membership m) => state = [...state, m];
+
+  void leave(String orgId) => state = [
+    for (final m in state)
+      if (m.orgId != orgId) m,
+  ];
+}
+
+final membershipsProvider = NotifierProvider<Memberships, List<Membership>>(
+  Memberships.new,
+);
+
+/// Houses waiting for the Art and Artist team to check them.
+class _Pending extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+  void add(String id) => state = {...state, id};
+}
+
+final pendingHousesProvider = NotifierProvider<_Pending, Set<String>>(
+  _Pending.new,
+);
+
+/// Other people at each house (the viewer is listed from [Membership]).
+const houseTeams = <String, List<(String, String)>>{
+  'northstar': [('nandini', 'Costume lead'), ('zoya', 'Post-production')],
+};
+
+enum CreditState { none, proposed, accepted, correction }
+
+/// Someone attached to a house project. Private to the house and the
+/// person; being added is not a credit.
+class Association {
+  const Association({
+    required this.id,
+    required this.projectId,
+    required this.workingRole,
+    required this.department,
+    this.personId,
+    this.name,
+    this.credit = CreditState.none,
+    this.creditLine,
+    this.correction,
+  });
+
+  final String id;
+  final String projectId;
+
+  /// Null for someone who isn't on Art and Artist yet; see [name].
+  final String? personId;
+  final String? name;
+  final String workingRole;
+  final String department;
+  final CreditState credit;
+  final String? creditLine;
+
+  /// What the person asked to change.
+  final String? correction;
+
+  bool get onApp => personId != null;
+
+  Association copyWith({
+    CreditState? credit,
+    String? creditLine,
+    String? workingRole,
+  }) => Association(
+    id: id,
+    projectId: projectId,
+    personId: personId,
+    name: name,
+    workingRole: workingRole ?? this.workingRole,
+    department: department,
+    credit: credit ?? this.credit,
+    creditLine: creditLine ?? this.creditLine,
+    correction: correction,
+  );
+}
+
+class Associations extends Notifier<List<Association>> {
+  int _seq = 0;
+
+  @override
+  List<Association> build() => const [
+    Association(
+      id: 'a-mr-sameer',
+      projectId: 'morningritual',
+      personId: 'sameer',
+      workingRole: 'Gaffer',
+      department: 'Lighting',
+    ),
+    Association(
+      id: 'a-mr-nandini',
+      projectId: 'morningritual',
+      personId: 'nandini',
+      workingRole: 'Costume Designer',
+      department: 'Costume',
+      credit: CreditState.proposed,
+      creditLine: 'Costume Designer',
+    ),
+    Association(
+      id: 'a-mr-farhan',
+      projectId: 'morningritual',
+      personId: 'farhan',
+      workingRole: 'Sound Recordist',
+      department: 'Sound',
+      credit: CreditState.correction,
+      creditLine: 'Sound Recordist',
+      correction: 'Location Sound Mixer, not Sound Recordist',
+    ),
+    Association(
+      id: 'a-mr-priyanka',
+      projectId: 'morningritual',
+      name: 'Priyanka Shah',
+      workingRole: 'Food Stylist',
+      department: 'Art',
+    ),
+    Association(
+      id: 'a-hl-ishaan',
+      projectId: 'homeloan',
+      personId: 'ishaan',
+      workingRole: 'Production Designer',
+      department: 'Art',
+    ),
+  ];
+
+  List<Association> forProject(String projectId) => [
+    for (final a in state)
+      if (a.projectId == projectId) a,
+  ];
+
+  void add({
+    required String projectId,
+    String? personId,
+    String? name,
+    required String workingRole,
+    required String department,
+    String? creditLine,
+  }) => state = [
+    ...state,
+    Association(
+      id: 'a-new-${++_seq}',
+      projectId: projectId,
+      personId: personId,
+      name: name,
+      workingRole: workingRole,
+      department: department,
+      credit: creditLine == null ? CreditState.none : CreditState.proposed,
+      creditLine: creditLine,
+    ),
+  ];
+
+  void issueCredit(String id, String line) => _update(
+    id,
+    (a) => a.copyWith(credit: CreditState.proposed, creditLine: line),
+  );
+
+  void remove(String id) => state = [
+    for (final a in state)
+      if (a.id != id) a,
+  ];
+
+  void _update(String id, Association Function(Association) f) =>
+      state = [for (final a in state) a.id == id ? f(a) : a];
+}
+
+final associationsProvider = NotifierProvider<Associations, List<Association>>(
+  Associations.new,
+);
+
+/// Roles kept to the house ("Only Northstar") instead of open on the app.
+class _PrivateRoles extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {'o-homeloan-design'};
+  void toggle(String id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}
+
+final privateRolesProvider = NotifierProvider<_PrivateRoles, Set<String>>(
+  _PrivateRoles.new,
+);
+
+/// Closed roles and why.
+class _Closed extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+  void close(String id, String reason) => state = {...state, id: reason};
+  void reopen(String id) => state = {...state}..remove(id);
+}
+
+final closedRolesProvider = NotifierProvider<_Closed, Map<String, String>>(
+  _Closed.new,
+);
+
+/// Changes the house made to a role's details.
+class RoleEdit {
+  const RoleEdit({this.city, this.dates, this.about});
+
+  final String? city;
+  final String? dates;
+  final String? about;
+}
+
+class _RoleEdits extends Notifier<Map<String, RoleEdit>> {
+  @override
+  Map<String, RoleEdit> build() => const {};
+  void set(String id, RoleEdit e) => state = {...state, id: e};
+}
+
+final roleEditsProvider = NotifierProvider<_RoleEdits, Map<String, RoleEdit>>(
+  _RoleEdits.new,
+);
+
+/// Interest people sent to the viewer's houses' roles.
+class HouseInterests extends Notifier<List<Interest>> {
+  @override
+  List<Interest> build() => const [
+    Interest(
+      id: 'hi1',
+      personId: 'anvi',
+      opportunityId: 'o-chai-ad',
+      note:
+          'Shot two tabletop films for tea brands last year. Reel on my profile.',
+      time: '1h',
+    ),
+    Interest(
+      id: 'hi2',
+      personId: 'vikram',
+      opportunityId: 'o-chai-ad',
+      note: 'Dawn light on a rooftop is my favourite kind of day.',
+      time: '4h',
+    ),
+    Interest(
+      id: 'hi3',
+      personId: 'tara',
+      opportunityId: 'o-northstar-mother',
+      note: 'Free for the full schedule.',
+      time: '1d',
+    ),
+  ];
+
+  void dismiss(String id) => state = [
+    for (final i in state)
+      if (i.id != id) i,
+  ];
+}
+
+final houseInterestsProvider = NotifierProvider<HouseInterests, List<Interest>>(
+  HouseInterests.new,
+);
+
+/// House details the viewer edited (about line).
+class _HouseEdits extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+  void setAbout(String orgId, String about) => state = {...state, orgId: about};
+}
+
+final houseAboutProvider = NotifierProvider<_HouseEdits, Map<String, String>>(
+  _HouseEdits.new,
+);
+
+/// Project details a house changed (stage, logline, public title).
+class ProjectEdit {
+  const ProjectEdit({this.title, this.logline, this.stage});
+
+  final String? title;
+  final String? logline;
+  final String? stage;
+
+  ProjectEdit merge(ProjectEdit o) => ProjectEdit(
+    title: o.title ?? title,
+    logline: o.logline ?? logline,
+    stage: o.stage ?? stage,
+  );
+}
+
+class _ProjectEdits extends Notifier<Map<String, ProjectEdit>> {
+  @override
+  Map<String, ProjectEdit> build() => const {};
+  void apply(String id, ProjectEdit e) =>
+      state = {...state, id: (state[id] ?? const ProjectEdit()).merge(e)};
+}
+
+final projectEditsProvider =
+    NotifierProvider<_ProjectEdits, Map<String, ProjectEdit>>(
+      _ProjectEdits.new,
+    );
+
+/// Creates a house from the setup flow; returns its id.
+String createHouse(
+  WidgetRef ref, {
+  required String name,
+  required String city,
+  required String about,
+  required String role,
+}) {
+  final id =
+      'house-${name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}';
+  ref
+      .read(userContentProvider.notifier)
+      .addOrg(
+        Org(id: id, name: name, city: city, about: about, verified: false),
+      );
+  ref
+      .read(membershipsProvider.notifier)
+      .add(Membership(id, role, canIssueCredits: false));
+  ref.read(pendingHousesProvider.notifier).add(id);
+  return id;
+}

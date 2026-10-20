@@ -12,6 +12,16 @@ import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/form_bits.dart';
+import '../../core/widgets/group_list.dart';
+import '../../data/house.dart';
+import '../../shell/glass_tab_bar.dart';
+import '../create/new_project_sheet.dart';
+import '../house/house_routes.dart';
+import '../house/identity_sheet.dart';
+import '../house/role_sheets.dart';
+import '../inbox/inbox_sheets.dart';
 import '../discover/discover_data.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
@@ -20,9 +30,12 @@ import 'widgets/profile_widgets.dart';
 
 /// A production house's page (`org`).
 class OrgScreen extends ConsumerStatefulWidget {
-  const OrgScreen(this.id, {super.key});
+  const OrgScreen(this.id, {this.manage = false, super.key});
 
   final String id;
+
+  /// The house's own view on the Profile tab while acting as it.
+  final bool manage;
 
   @override
   ConsumerState<OrgScreen> createState() => _OrgScreenState();
@@ -58,7 +71,22 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
         .toList();
     final making = projects.where((p) => !p.isReleased).toList();
     final made = projects.where((p) => p.isReleased).toList();
-    final hiring = c.opportunities.where((o) => o.orgId == org.id).toList();
+    final private = ref.watch(privateRolesProvider);
+    final closed = ref.watch(closedRolesProvider);
+    final hiring = c.opportunities
+        .where(
+          (o) =>
+              o.orgId == org.id &&
+              !private.contains(o.id) &&
+              !closed.containsKey(o.id),
+        )
+        .toList();
+    final about = ref.watch(houseAboutProvider)[org.id] ?? org.about;
+    final interested = ref
+        .watch(houseInterestsProvider)
+        .where((i) => c.opportunity(i.opportunityId).orgId == org.id)
+        .length;
+    final pending = ref.watch(pendingHousesProvider).contains(org.id);
     final events =
         c.events.where((e) => e.hostId == org.id && !e.cancelled).toList()
           ..sort((a, b) => a.start.compareTo(b.start));
@@ -100,7 +128,10 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                         alignment: Alignment.center,
                         child: HeroIdentity(
                           name: org.name,
-                          verified: org.verified,
+                          verified: org.verified && !pending,
+                          onSwitch: widget.manage
+                              ? () => showIdentitySheet(context)
+                              : null,
                           nameSize: 32,
                           mark: Column(
                             children: [
@@ -133,7 +164,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           ),
                           overline: 'Production house · ${org.city}',
                           lines: const [],
-                          tagline: org.about,
+                          tagline: about,
                           stats: [
                             '${projects.length} projects',
                             '${worked.length} credited people',
@@ -142,26 +173,43 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           actions: Column(
                             children: [
                               Row(
-                                children: [
-                                  Expanded(
-                                    child: HeroButton(
-                                      following ? 'Following' : 'Follow',
-                                      solid: !following,
-                                      icon: following
-                                          ? LucideIcons.check
-                                          : null,
-                                      onTap: toggleFollow,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: HeroButton(
-                                      'Open roles',
-                                      solid: false,
-                                      onTap: _toHiring,
-                                    ),
-                                  ),
-                                ],
+                                children: widget.manage
+                                    ? [
+                                        Expanded(
+                                          child: HeroButton(
+                                            'Edit page',
+                                            solid: false,
+                                            onTap: () => _editPage(about),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: HeroButton(
+                                            'Open a role',
+                                            onTap: () => _openRole(making),
+                                          ),
+                                        ),
+                                      ]
+                                    : [
+                                        Expanded(
+                                          child: HeroButton(
+                                            following ? 'Following' : 'Follow',
+                                            solid: !following,
+                                            icon: following
+                                                ? LucideIcons.check
+                                                : null,
+                                            onTap: toggleFollow,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: HeroButton(
+                                            'Open roles',
+                                            solid: false,
+                                            onTap: _toHiring,
+                                          ),
+                                        ),
+                                      ],
                               ),
                               const SizedBox(height: 10),
                               GestureDetector(
@@ -198,7 +246,9 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                     Padding(
                       padding: EdgeInsets.only(top: heroH - 22),
                       child: ProfilePanel(
-                        bottom: 40 + media.padding.bottom,
+                        bottom: widget.manage
+                            ? GlassTabBar.clearance + media.padding.bottom
+                            : 40 + media.padding.bottom,
                         children: blocked
                             ? [
                                 Text(
@@ -215,6 +265,12 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                 ),
                               ]
                             : [
+                                if (widget.manage)
+                                  _ManagePanel(
+                                    orgId: org.id,
+                                    interested: interested,
+                                    pending: pending,
+                                  ),
                                 if (making.isNotEmpty)
                                   PSection(
                                     title: 'Now making',
@@ -226,7 +282,10 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                             padding: const EdgeInsets.only(
                                               bottom: 12,
                                             ),
-                                            child: _MakingCard(p),
+                                            child: _MakingCard(
+                                              p,
+                                              manage: widget.manage,
+                                            ),
                                           ),
                                       ],
                                     ),
@@ -356,11 +415,12 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
               right: 16,
               child: Row(
                 children: [
-                  FloatBtn(
-                    LucideIcons.chevronLeft,
-                    label: 'Back',
-                    onTap: () => context.pop(),
-                  ),
+                  if (!widget.manage)
+                    FloatBtn(
+                      LucideIcons.chevronLeft,
+                      label: 'Back',
+                      onTap: () => context.pop(),
+                    ),
                   const Spacer(),
                   FloatBtn(
                     LucideIcons.share,
@@ -373,11 +433,18 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  FloatBtn(
-                    LucideIcons.ellipsis,
-                    label: 'More options',
-                    onTap: () => showPartyMoreSheet(context, ref, id: org.id),
-                  ),
+                  if (widget.manage)
+                    FloatBtn(
+                      LucideIcons.settings,
+                      label: 'Settings',
+                      onTap: () => context.push(Paths.settings()),
+                    )
+                  else
+                    FloatBtn(
+                      LucideIcons.ellipsis,
+                      label: 'More options',
+                      onTap: () => showPartyMoreSheet(context, ref, id: org.id),
+                    ),
                 ],
               ),
             ),
@@ -396,10 +463,13 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                   height: 52,
                   child: Row(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 8),
-                        child: BackBtn(),
-                      ),
+                      if (widget.manage)
+                        const SizedBox(width: 16)
+                      else
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: BackBtn(),
+                        ),
                       Expanded(
                         child: Text(
                           org.name,
@@ -411,20 +481,28 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           ),
                         ),
                       ),
-                      AppButton(
-                        following ? 'Following' : 'Follow',
-                        size: ButtonSize.s,
-                        variant: following
-                            ? ButtonVariant.outline
-                            : ButtonVariant.primary,
-                        onTap: toggleFollow,
-                      ),
-                      IconBtn(
-                        LucideIcons.ellipsis,
-                        label: 'More options',
-                        onTap: () =>
-                            showPartyMoreSheet(context, ref, id: org.id),
-                      ),
+                      if (widget.manage)
+                        IconBtn(
+                          LucideIcons.repeat,
+                          label: 'Switch who you are acting as',
+                          onTap: () => showIdentitySheet(context),
+                        )
+                      else ...[
+                        AppButton(
+                          following ? 'Following' : 'Follow',
+                          size: ButtonSize.s,
+                          variant: following
+                              ? ButtonVariant.outline
+                              : ButtonVariant.primary,
+                          onTap: toggleFollow,
+                        ),
+                        IconBtn(
+                          LucideIcons.ellipsis,
+                          label: 'More options',
+                          onTap: () =>
+                              showPartyMoreSheet(context, ref, id: org.id),
+                        ),
+                      ],
                       const SizedBox(width: 8),
                     ],
                   ),
@@ -432,6 +510,62 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  void _editPage(String about) {
+    final ctl = TextEditingController(text: about);
+    showAppSheet<void>(
+      context,
+      title: 'Edit page',
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const FieldLabel('About the house'),
+          AppField(controller: ctl, maxLines: 3, minLines: 2, maxLength: 160),
+          const SizedBox(height: 12),
+          AppButton(
+            'Save',
+            size: ButtonSize.l,
+            onTap: () {
+              ref
+                  .read(houseAboutProvider.notifier)
+                  .setAbout(widget.id, ctl.text.trim());
+              Navigator.pop(sheet);
+              showToast(context, 'Page updated');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pick which project the role is for, then add it.
+  void _openRole(List<Project> making) {
+    if (making.isEmpty) {
+      showToast(context, 'Start a project first, then add roles to it');
+      return;
+    }
+    if (making.length == 1) {
+      showAddRoleSheet(context, project: making.first, orgId: widget.id);
+      return;
+    }
+    showAppSheet<void>(
+      context,
+      title: 'Which project?',
+      builder: (sheet) => Group(
+        children: [
+          for (final p in making)
+            GroupRow(
+              label: p.title,
+              detail: '${p.format} · ${p.stage}',
+              onTap: () {
+                Navigator.pop(sheet);
+                showAddRoleSheet(context, project: p, orgId: widget.id);
+              },
+            ),
         ],
       ),
     );
@@ -498,16 +632,18 @@ class _NowPill extends StatelessWidget {
 }
 
 class _MakingCard extends ConsumerWidget {
-  const _MakingCard(this.p);
+  const _MakingCard(this.p, {this.manage = false});
 
   final Project p;
+  final bool manage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final roles = ref.watch(catalogProvider).hiringCount(p);
     return Pressable(
       scale: 0.98,
-      onTap: () => context.push(Paths.project(p.id)),
+      onTap: () =>
+          context.push(manage ? HousePaths.project(p.id) : Paths.project(p.id)),
       child: Container(
         decoration: AppDecor.card(radius: AppRadii.l),
         clipBehavior: Clip.antiAlias,
@@ -658,6 +794,82 @@ class _WorkedWith extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What needs the house's attention, plus team and new projects.
+class _ManagePanel extends ConsumerWidget {
+  const _ManagePanel({
+    required this.orgId,
+    required this.interested,
+    required this.pending,
+  });
+
+  final String orgId;
+  final int interested;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final team = (houseTeams[orgId] ?? const []).length + 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pending)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.fill,
+                borderRadius: BorderRadius.circular(AppRadii.m),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(LucideIcons.hourglass, size: 18, color: AppColors.text2),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Waiting for verification. Until then, roles stay '
+                      'private to the house and credits cannot be issued.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.text2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Group(
+            children: [
+              GroupRow(
+                icon: LucideIcons.users,
+                label: 'Interest to review',
+                value: interested == 0 ? 'None' : '$interested',
+                onTap: interested == 0
+                    ? null
+                    : () => showReviewInterestSheet(context, asId: orgId),
+              ),
+              GroupRow(
+                icon: LucideIcons.userCog,
+                label: 'Team',
+                value: '$team ${team == 1 ? 'person' : 'people'}',
+                onTap: () => context.push(HousePaths.members(orgId)),
+              ),
+              GroupRow(
+                icon: LucideIcons.plus,
+                label: 'New project',
+                onTap: () => showNewProjectSheet(context),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -14,6 +14,7 @@ import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../shell/glass_tab_bar.dart';
+import '../../data/house.dart';
 import 'inbox_data.dart';
 import 'inbox_sheets.dart';
 
@@ -23,17 +24,34 @@ class InboxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(inboxFilterProvider);
+    final houses = ref.watch(membershipsProvider);
+    final who = houses.isEmpty ? 'self' : ref.watch(inboxWhoProvider);
+    bool mine(Conversation c) => who == 'all' || (c.asId ?? 'self') == who;
     final threads = ref
         .watch(conversationsProvider)
-        .where(filter.includes)
+        .where((c) => filter.includes(c) && mine(c))
         .toList();
-    final interests = ref.watch(interestsReceivedProvider);
-    final showInterest =
-        filter != InboxFilter.productions && interests.isNotEmpty;
+    final c = ref.watch(catalogProvider);
+    // One interest row per identity, so Review opens the right list.
+    final groups = <(String?, List<Interest>)>[
+      if (who == 'self' || who == 'all')
+        (null, ref.watch(interestsReceivedProvider)),
+      for (final m in houses)
+        if (who == 'all' || who == m.orgId)
+          (
+            m.orgId,
+            [
+              for (final i in ref.watch(houseInterestsProvider))
+                if (c.opportunity(i.opportunityId).orgId == m.orgId) i,
+            ],
+          ),
+    ];
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     final rows = [
-      if (showInterest) _InterestRow(interests),
+      if (filter != InboxFilter.productions)
+        for (final (asId, list) in groups)
+          if (list.isNotEmpty) _InterestRow(list, asId: asId),
       for (final c in threads) _ThreadRow(c),
     ];
 
@@ -44,6 +62,10 @@ class InboxScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: _TitleBlock()),
+            if (houses.isNotEmpty)
+              SliverToBoxAdapter(
+                child: _WhoSwitch(houses: houses, who: who),
+              ),
             const SliverToBoxAdapter(child: _Chips()),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
@@ -190,9 +212,12 @@ class _PillChip extends StatelessWidget {
 
 /// "3 people interested" in one of the viewer's roles.
 class _InterestRow extends ConsumerWidget {
-  const _InterestRow(this.interests);
+  const _InterestRow(this.interests, {this.asId});
 
   final List<Interest> interests;
+
+  /// The house whose interest this is; null for the viewer's own roles.
+  final String? asId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,7 +228,7 @@ class _InterestRow extends ConsumerWidget {
 
     return Pressable(
       scale: 0.99,
-      onTap: () => showReviewInterestSheet(context),
+      onTap: () => showReviewInterestSheet(context, asId: asId),
       child: _RowLayout(
         thumb: _Thumb(
           media: role.media,
@@ -229,7 +254,7 @@ class _InterestRow extends ConsumerWidget {
           _ActionButton(
             label: 'Review',
             semanticLabel: 'Review interest in ${role.role}',
-            onTap: () => showReviewInterestSheet(context),
+            onTap: () => showReviewInterestSheet(context, asId: asId),
           ),
         ],
       ),
@@ -482,6 +507,108 @@ class _Empty extends StatelessWidget {
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// You | each house | All (`.inbox-who`).
+class _WhoSwitch extends ConsumerWidget {
+  const _WhoSwitch({required this.houses, required this.who});
+
+  final List<Membership> houses;
+  final String who;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    final convos = ref.watch(conversationsProvider);
+    final options = [
+      ('self', 'You'),
+      for (final m in houses) (m.orgId, c.org(m.orgId).name.split(' ').first),
+      ('all', 'All'),
+    ];
+    bool unread(String id) => convos.any(
+      (t) => t.unread > 0 && (id == 'all' || (t.asId ?? 'self') == id),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        0,
+        AppSpace.gutter,
+        12,
+      ),
+      child: Container(
+        height: 42,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: AppColors.fill,
+          borderRadius: BorderRadius.circular(AppRadii.m),
+        ),
+        child: Row(
+          children: [
+            for (final (id, label) in options)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: id == who,
+                  label: id == 'self' ? 'You' : label,
+                  child: GestureDetector(
+                    onTap: () => ref.read(inboxWhoProvider.notifier).set(id),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: id == who ? AppColors.bg : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: id == who
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x1406141B),
+                                  offset: Offset(0, 1),
+                                  blurRadius: 3,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: id == who
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: id == who
+                                    ? AppColors.text
+                                    : AppColors.text2,
+                              ),
+                            ),
+                          ),
+                          if (id != who && unread(id)) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

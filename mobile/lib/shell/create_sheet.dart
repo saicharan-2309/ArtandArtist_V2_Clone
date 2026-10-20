@@ -6,10 +6,18 @@ import 'glass_tab_bar.dart';
 
 /// The "Create" menu that rises above the tab bar (`.create-surface`).
 class CreateSheet extends StatelessWidget {
-  const CreateSheet({required this.onClose, required this.onPick, super.key});
+  const CreateSheet({
+    required this.onClose,
+    required this.onPick,
+    this.houseName,
+    super.key,
+  });
 
   final VoidCallback onClose;
   final ValueChanged<CreateAction> onPick;
+
+  /// Set while acting as a house: the menu offers the house's actions.
+  final String? houseName;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +34,7 @@ class CreateSheet extends StatelessWidget {
           left: 12,
           right: 12,
           bottom: GlassTabBar.clearance - 6 + bottomInset,
-          child: _Surface(onPick: onPick),
+          child: _Surface(onPick: onPick, houseName: houseName),
         ),
       ],
     );
@@ -46,9 +54,10 @@ enum CreateAction {
 }
 
 class _Surface extends StatefulWidget {
-  const _Surface({required this.onPick});
+  const _Surface({required this.onPick, this.houseName});
 
   final ValueChanged<CreateAction> onPick;
+  final String? houseName;
 
   @override
   State<_Surface> createState() => _SurfaceState();
@@ -70,7 +79,22 @@ class _SurfaceState extends State<_Surface>
 
   @override
   Widget build(BuildContext context) {
-    const actions = CreateAction.values;
+    final house = widget.houseName;
+    final actions = house == null
+        ? CreateAction.values
+        : const [
+            CreateAction.lookingFor,
+            CreateAction.project,
+            CreateAction.event,
+          ];
+    String label(CreateAction a) => house == null
+        ? a.label
+        : switch (a) {
+            CreateAction.lookingFor => 'Open a role for $house',
+            CreateAction.project => 'New project',
+            CreateAction.event => 'Event by $house',
+            _ => a.label,
+          };
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -96,6 +120,7 @@ class _SurfaceState extends State<_Surface>
           for (var i = 0; i < actions.length; i++)
             _Row(
               action: actions[i],
+              label: label(actions[i]),
               divider: i < actions.length - 1,
               animation: CurvedAnimation(
                 parent: _c,
@@ -116,12 +141,14 @@ class _SurfaceState extends State<_Surface>
 class _Row extends StatelessWidget {
   const _Row({
     required this.action,
+    required this.label,
     required this.divider,
     required this.animation,
     required this.onTap,
   });
 
   final CreateAction action;
+  final String label;
   final bool divider;
   final Animation<double> animation;
   final VoidCallback onTap;
@@ -137,7 +164,7 @@ class _Row extends StatelessWidget {
         ).animate(animation),
         child: Semantics(
           button: true,
-          label: action.label,
+          label: label,
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -156,7 +183,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      action.label,
+                      label,
                       style: TextStyle(fontSize: 17, color: AppColors.text),
                     ),
                   ),

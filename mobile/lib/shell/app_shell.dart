@@ -6,7 +6,12 @@ import '../core/router/routes.dart';
 import '../core/theme/tokens.dart';
 import '../core/widgets/outer_shadow.dart';
 import '../data/catalog.dart';
+import '../core/widgets/app_sheet.dart';
+import '../core/widgets/group_list.dart';
+import '../core/widgets/nav_bar.dart';
+import '../data/house.dart';
 import '../features/create/new_project_sheet.dart';
+import '../features/house/role_sheets.dart';
 import '../features/inbox/inbox_data.dart';
 import '../features/profile/profile_sheets.dart';
 import 'create_sheet.dart';
@@ -31,9 +36,51 @@ class _AppShellState extends ConsumerState<AppShell> {
     widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
   }
 
+  /// The Create menu while acting as a house.
+  void _houseCreate(CreateAction a, String orgId) {
+    final c = ref.read(catalogProvider);
+    final making = [
+      for (final p in c.projects)
+        if (p.orgIds.contains(orgId) && !p.isReleased) p,
+    ];
+    switch (a) {
+      case CreateAction.lookingFor:
+        if (making.isEmpty) {
+          showToast(context, 'Start a project first, then add roles to it');
+        } else if (making.length == 1) {
+          showAddRoleSheet(context, project: making.first, orgId: orgId);
+        } else {
+          showAppSheet<void>(
+            context,
+            title: 'Which project?',
+            builder: (sheet) => Group(
+              children: [
+                for (final p in making)
+                  GroupRow(
+                    label: p.title,
+                    detail: '${p.format} · ${p.stage}',
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      showAddRoleSheet(context, project: p, orgId: orgId);
+                    },
+                  ),
+              ],
+            ),
+          );
+        }
+      case CreateAction.project:
+        showNewProjectSheet(context);
+      case CreateAction.event:
+        context.push(Paths.composeEvent);
+      default:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewer = ref.watch(catalogProvider).viewer;
+    final acting = ref.watch(actingProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return PopScope(
@@ -49,8 +96,15 @@ class _AppShellState extends ConsumerState<AppShell> {
               Positioned.fill(
                 child: CreateSheet(
                   onClose: () => setState(() => _createOpen = false),
+                  houseName: acting == 'self'
+                      ? null
+                      : ref.read(catalogProvider).org(acting).name,
                   onPick: (a) {
                     setState(() => _createOpen = false);
+                    if (acting != 'self') {
+                      _houseCreate(a, acting);
+                      return;
+                    }
                     switch (a) {
                       case CreateAction.post:
                         context.push(Paths.composePost);
@@ -81,6 +135,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     onCreate: () => setState(() => _createOpen = !_createOpen),
                     inboxUnread: ref.watch(inboxBadgeProvider),
                     avatar: viewer.photo!,
+                    houseInitials: acting == 'self'
+                        ? null
+                        : ref.watch(catalogProvider).org(acting).initials,
                   ),
                 ),
               ),

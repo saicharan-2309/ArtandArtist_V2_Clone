@@ -80,6 +80,7 @@ class HeroIdentity extends StatelessWidget {
     this.mark,
     this.nameSize = 34,
     this.tagline,
+    this.onSwitch,
     super.key,
   });
 
@@ -90,6 +91,9 @@ class HeroIdentity extends StatelessWidget {
 
   /// A regular 15px line under the name, used by houses.
   final String? tagline;
+
+  /// Shows a chevron after the name that opens the identity switcher.
+  final VoidCallback? onSwitch;
   final bool verified;
   final String? overline;
   final String? stats;
@@ -144,6 +148,22 @@ class HeroIdentity extends StatelessWidget {
                 ),
               ),
             ],
+            if (onSwitch != null)
+              Semantics(
+                button: true,
+                label: 'Switch who you are acting as',
+                child: GestureDetector(
+                  onTap: onSwitch,
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(6, 6, 0, 6),
+                    child: Icon(
+                      LucideIcons.chevronDown,
+                      size: 22,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
         if (tagline != null)

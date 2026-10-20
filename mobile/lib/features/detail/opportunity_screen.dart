@@ -15,9 +15,11 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../../data/sample_data.dart';
+import '../house/identity_sheet.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 import '../profile/widgets/profile_widgets.dart';
@@ -42,24 +44,45 @@ class OpportunityScreen extends ConsumerWidget {
     final ownerId = o.orgId ?? o.authorId!;
     final owner = c.ownerName(ownerId);
     final isOrg = o.orgId != null;
-    final mine = o.authorId == Sample.viewerId;
+    final acting = ref.watch(actingProvider);
+    final houseRole =
+        o.orgId != null &&
+        ref.watch(membershipsProvider).any((m) => m.orgId == o.orgId);
+    final mine = o.authorId == Sample.viewerId || houseRole;
     final sent = ref.watch(interestsSentProvider).containsKey(o.id);
     final saved = ref.watch(savedProvider).contains(o.id);
     final media = MediaQuery.of(context);
-    final interestCount = ref
-        .watch(interestsReceivedProvider)
-        .where((i) => i.opportunityId == o.id)
-        .length;
+    final interestCount = [
+      ...ref.watch(interestsReceivedProvider),
+      ...ref.watch(houseInterestsProvider),
+    ].where((i) => i.opportunityId == o.id).length;
+    final closedReason = ref.watch(closedRolesProvider)[o.id];
 
     Widget action;
-    if (mine) {
+    if (closedReason != null) {
+      action = AppButton(
+        'Role closed',
+        variant: ButtonVariant.outline,
+        onTap: null,
+      );
+    } else if (mine) {
       action = AppButton(
         interestCount > 0
             ? 'Review interest · $interestCount'
             : 'No interest yet',
         onTap: interestCount > 0
-            ? () => showReviewInterestSheet(context)
+            ? () => showReviewInterestSheet(
+                context,
+                asId: houseRole ? o.orgId : null,
+              )
             : null,
+      );
+    } else if (acting != 'self') {
+      // Interest and messages about roles are personal.
+      action = AppButton(
+        'Switch to you',
+        variant: ButtonVariant.outline,
+        onTap: () => switchActing(context, ref, 'self'),
       );
     } else if (o.kind == OpportunityKind.collab) {
       action = SignatureButton(
@@ -233,6 +256,10 @@ class OpportunityScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
+                          ],
+                          if (!mine && acting != 'self') ...[
+                            const SizedBox(height: 16),
+                            const ActingNotice(what: 'Interest is personal.'),
                           ],
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: 28),

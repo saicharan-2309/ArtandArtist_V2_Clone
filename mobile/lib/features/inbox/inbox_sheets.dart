@@ -13,25 +13,34 @@ import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
+import '../../data/house.dart';
 import 'inbox_data.dart';
 
-/// People interested in the viewer's roles (`reviewInterest`).
-Future<void> showReviewInterestSheet(BuildContext context) =>
+/// People interested in the viewer's roles (`reviewInterest`), or in a
+/// house's roles when [asId] is the house.
+Future<void> showReviewInterestSheet(BuildContext context, {String? asId}) =>
     showAppSheet<void>(
       context,
       title: 'Interested',
       tall: true,
-      builder: (_) => _ReviewInterest(outer: context),
+      builder: (_) => _ReviewInterest(outer: context, asId: asId),
     );
 
 class _ReviewInterest extends ConsumerWidget {
-  const _ReviewInterest({required this.outer});
+  const _ReviewInterest({required this.outer, this.asId});
 
   final BuildContext outer;
+  final String? asId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final interests = ref.watch(interestsReceivedProvider);
+    final c = ref.watch(catalogProvider);
+    final interests = asId == null
+        ? ref.watch(interestsReceivedProvider)
+        : [
+            for (final i in ref.watch(houseInterestsProvider))
+              if (c.opportunity(i.opportunityId).orgId == asId) i,
+          ];
     if (interests.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(top: 40),
@@ -46,7 +55,7 @@ class _ReviewInterest extends ConsumerWidget {
       children: [
         for (final (n, i) in interests.indexed) ...[
           if (n > 0) Divider(height: 1, color: AppColors.line),
-          _InterestItem(i, outer: outer),
+          _InterestItem(i, outer: outer, asId: asId),
         ],
         const SizedBox(height: 24),
         Text(
@@ -60,16 +69,20 @@ class _ReviewInterest extends ConsumerWidget {
 }
 
 class _InterestItem extends ConsumerWidget {
-  const _InterestItem(this.i, {required this.outer});
+  const _InterestItem(this.i, {required this.outer, this.asId});
 
   final Interest i;
   final BuildContext outer;
+  final String? asId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     final p = catalog.person(i.personId);
     final role = catalog.opportunity(i.opportunityId);
+    void dismiss() => asId == null
+        ? ref.read(interestsReceivedProvider.notifier).dismiss(i.id)
+        : ref.read(houseInterestsProvider.notifier).dismiss(i.id);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -116,7 +129,9 @@ class _InterestItem extends ConsumerWidget {
           Row(
             children: [
               AppButton(
-                'Message',
+                asId == null
+                    ? 'Message'
+                    : 'Message as ${catalog.org(asId!).name}',
                 size: ButtonSize.s,
                 onTap: () {
                   final id = ref
@@ -124,14 +139,15 @@ class _InterestItem extends ConsumerWidget {
                       .start(
                         p.id,
                         ThreadContext(
-                          ThreadKind.collab,
-                          'Collaboration',
+                          asId == null ? ThreadKind.collab : ThreadKind.crew,
+                          asId == null ? 'Collaboration' : 'Crew job',
                           '${role.role} · ${role.project}',
                           refId: role.id,
                         ),
                         media: role.media,
+                        asId: asId,
                       );
-                  ref.read(interestsReceivedProvider.notifier).dismiss(i.id);
+                  dismiss();
                   Navigator.pop(context);
                   outer.push(Paths.conversation(id));
                 },
@@ -141,8 +157,7 @@ class _InterestItem extends ConsumerWidget {
                 'Not now',
                 size: ButtonSize.s,
                 variant: ButtonVariant.plain,
-                onTap: () =>
-                    ref.read(interestsReceivedProvider.notifier).dismiss(i.id),
+                onTap: dismiss,
               ),
             ],
           ),
@@ -151,11 +166,8 @@ class _InterestItem extends ConsumerWidget {
     );
   }
 
-  static final _meta = TextStyle(
-    fontSize: 15,
-    height: 1.35,
-    color: AppColors.text2,
-  );
+  static TextStyle get _meta =>
+      TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
 }
 
 /// Pick a person or house to message (`New message`).

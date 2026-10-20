@@ -14,6 +14,8 @@ import '../../features/detail/project_screen.dart';
 import '../../features/detail/reviews_screen.dart';
 import '../../features/discover/discover_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/house/house_project_screen.dart';
+import '../../features/house/house_setup_screen.dart';
 import '../../features/inbox/conversation_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/me/activity_screen.dart';
@@ -100,6 +102,13 @@ final routerProvider = Provider<GoRouter>(
         (s) => ComposeCollabScreen(project: s.uri.queryParameters['project']),
       ),
       _compose('/compose/event', (_) => const ComposeEventScreen()),
+      _page('/house/project/:id', (s) => HouseProjectScreen(_id(s))),
+      _page('/house/setup', (_) => const HouseSetupScreen()),
+      _page('/house/list', (_) => const HouseListScreen()),
+      _page(
+        '/house/:org/members',
+        (s) => HouseMembersScreen(s.pathParameters['org']!),
+      ),
       _page('/verification', (_) => const VerificationScreen()),
     ],
   ),

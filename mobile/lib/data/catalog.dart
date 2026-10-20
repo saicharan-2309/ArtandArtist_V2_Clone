@@ -9,7 +9,9 @@ import 'user_content.dart';
 class Catalog {
   Catalog([this.mine = const UserContent()])
     : _people = {for (final p in Sample.people) p.id: p},
-      _orgs = {for (final o in Sample.orgs) o.id: o},
+      _orgs = {
+        for (final o in [...Sample.orgs, ...mine.orgs]) o.id: o,
+      },
       _projects = {
         for (final p in [...mine.projects, ...Sample.projects]) p.id: p,
       };

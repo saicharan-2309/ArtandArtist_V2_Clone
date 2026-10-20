@@ -15,7 +15,8 @@ import '../../../data/models.dart';
 import '../../../data/sample_data.dart';
 import '../discover_data.dart';
 
-final _meta = TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
+TextStyle get _meta =>
+    TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
 const _itemTitle = TextStyle(
   fontSize: 17,
   fontWeight: FontWeight.w600,
