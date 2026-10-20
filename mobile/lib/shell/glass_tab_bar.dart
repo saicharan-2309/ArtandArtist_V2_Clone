@@ -78,7 +78,7 @@ class GlassTabBar extends StatelessWidget {
       icon: icon,
     );
 
-    Color ink(int i) => i == index ? AppColors.action : AppColors.navInk2;
+    Color ink(int i) => i == index ? AppColors.selected : AppColors.navInk2;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -86,9 +86,15 @@ class GlassTabBar extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0x94FFFFFF), // --glass-fill, white .58
+            color: AppColors.dark
+                ? const Color(0xB81C1C20)
+                : const Color(0x94FFFFFF), // --glass-fill, white .58
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: const Color(0xB3FFFFFF)), // --glass-edge
+            border: Border.all(
+              color: AppColors.dark
+                  ? const Color(0x1FFFFFFF)
+                  : const Color(0xB3FFFFFF),
+            ), // --glass-edge
           ),
           child: Padding(
             padding: const EdgeInsets.all(_padding - 1),
@@ -101,13 +107,15 @@ class GlassTabBar extends StatelessWidget {
                   top: 0,
                   width: widths[index],
                   height: _itemHeight,
-                  child: const DecoratedBox(
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Color(0x1A1C1814), // lens fill
+                      color: AppColors.dark
+                          ? const Color(0x24FFFFFF)
+                          : const Color(0x1A1C1814), // lens fill
                       borderRadius: BorderRadius.all(
                         Radius.circular(AppRadii.pill),
                       ),
-                      border: Border(
+                      border: const Border(
                         top: BorderSide(color: Color(0x8CFFFFFF), width: 0.5),
                       ),
                     ),
@@ -219,7 +227,7 @@ class _TabItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 190),
                 style: GlassTabBar._labelStyle.copyWith(
                   fontFamily: AppText.family,
-                  color: on ? AppColors.action : AppColors.navInk2,
+                  color: on ? AppColors.selected : AppColors.navInk2,
                   fontWeight: on ? FontWeight.w600 : FontWeight.w500,
                 ),
                 child: Text(label, maxLines: 1),
@@ -266,7 +274,11 @@ class _CreateButton extends StatelessWidget {
             turns: open ? 0.125 : 0,
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOut,
-            child: const Icon(LucideIcons.plus, color: Colors.white, size: 24),
+            child: Icon(
+              LucideIcons.plus,
+              color: AppColors.dark && !open ? AppColors.onText : Colors.white,
+              size: 24,
+            ),
           ),
         ),
       ),

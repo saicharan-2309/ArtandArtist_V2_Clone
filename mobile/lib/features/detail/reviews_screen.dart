@@ -91,10 +91,7 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '$n rating${n == 1 ? '' : 's'}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.text2,
-                        ),
+                        style: TextStyle(fontSize: 14, color: AppColors.text2),
                       ),
                     ],
                   ),
@@ -166,7 +163,7 @@ class _FilmReviewsState extends ConsumerState<FilmReviewsScreen> {
               child: ReviewCard(review: r, age: DiscoverData.reviewAge(r)),
             ),
           if (list.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 24),
               child: Center(
                 child: Text('No reviews yet.', style: AppText.meta),

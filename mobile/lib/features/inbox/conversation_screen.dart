@@ -90,7 +90,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           children: [
             Container(
               padding: const EdgeInsets.fromLTRB(8, 4, 12, 10),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: AppColors.line)),
               ),
               child: Row(
@@ -282,7 +282,7 @@ class _ContextCard extends ConsumerWidget {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.35,
                       color: AppColors.text2,
@@ -292,11 +292,7 @@ class _ContextCard extends ConsumerWidget {
               ),
             ),
             if (onTap != null)
-              const Icon(
-                LucideIcons.chevronRight,
-                size: 18,
-                color: AppColors.text2,
-              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text2),
           ],
         ),
       ),
@@ -374,7 +370,7 @@ class _Composer extends StatelessWidget {
                 style: const TextStyle(fontSize: 17),
                 decoration: InputDecoration(
                   hintText: 'Message',
-                  hintStyle: const TextStyle(color: AppColors.text3),
+                  hintStyle: TextStyle(color: AppColors.text3),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 18),
                   filled: true,
                   fillColor: AppColors.bg,
@@ -397,7 +393,7 @@ class _Composer extends StatelessWidget {
                 child: Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.action,
                     shape: BoxShape.circle,
                   ),

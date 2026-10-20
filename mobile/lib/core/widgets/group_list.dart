@@ -34,7 +34,7 @@ class Group extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
               title!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.text2,
@@ -147,7 +147,7 @@ class GroupRow extends StatelessWidget {
                       if (detail != null)
                         Text(
                           detail!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             height: 1.35,
                             color: AppColors.text2,
@@ -160,22 +160,15 @@ class GroupRow extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     value!,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: AppColors.text2,
-                    ),
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
                   ),
                 ],
                 ?trailing,
                 if (selected == true)
-                  const Icon(
-                    LucideIcons.check,
-                    size: 20,
-                    color: AppColors.text,
-                  ),
+                  Icon(LucideIcons.check, size: 20, color: AppColors.text),
                 if (showChevron) ...[
                   const SizedBox(width: 6),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronRight,
                     size: 18,
                     color: AppColors.text3,

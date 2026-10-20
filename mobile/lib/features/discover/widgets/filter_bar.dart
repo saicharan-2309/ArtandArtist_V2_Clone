@@ -185,7 +185,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = on ? AppColors.action : AppColors.text;
+    final color = on ? AppColors.selected : AppColors.text;
     return Semantics(
       button: true,
       selected: on,
@@ -207,7 +207,7 @@ class _FilterChip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: on
-                      ? AppColors.action.withValues(alpha: 0.45)
+                      ? AppColors.selected.withValues(alpha: 0.45)
                       : AppColors.fillStrong,
                   width: on ? 1.5 : 1,
                 ),
@@ -286,7 +286,7 @@ class _OptionRow extends StatelessWidget {
         ),
       ),
       trailing: selected
-          ? const Icon(LucideIcons.check, size: 20, color: AppColors.action)
+          ? Icon(LucideIcons.check, size: 20, color: AppColors.selected)
           : null,
     );
   }

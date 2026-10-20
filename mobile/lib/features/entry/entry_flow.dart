@@ -287,6 +287,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
                         ),
                       ),
                     ),
@@ -374,7 +375,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(_img('chair'), fit: BoxFit.cover),
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -463,7 +464,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         LegalDoc.guidelines,
                       ].indexed) ...[
                         if (i > 0)
-                          const Text(
+                          Text(
                             '  ·  ',
                             style: TextStyle(
                               fontSize: 13,
@@ -478,7 +479,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                               LegalDoc.privacy => 'Privacy',
                               _ => 'Community guidelines',
                             },
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: AppColors.text2,
                               decoration: TextDecoration.underline,
@@ -543,7 +544,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         hint: 'you@example.com',
       ),
       const SizedBox(height: 10),
-      const Text(
+      Text(
         "We'll send you a 6-digit code. No password needed.",
         style: TextStyle(fontSize: 15, color: AppColors.text2),
       ),
@@ -564,11 +565,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     children: [
       Text(
         'Enter the 6-digit code for ${_email.text.trim()}.',
-        style: const TextStyle(
-          fontSize: 15,
-          height: 1.4,
-          color: AppColors.text2,
-        ),
+        style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
       ),
       const SizedBox(height: 16),
       Container(
@@ -613,7 +610,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       if (_codeError != null)
         Text(
           _codeError!,
-          style: const TextStyle(fontSize: 14, color: AppColors.danger),
+          style: TextStyle(fontSize: 14, color: AppColors.danger),
         ),
       const SizedBox(height: 12),
       AppButton(
@@ -638,7 +635,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       Center(
         child: GestureDetector(
           onTap: () => _go(_Stage.email),
-          child: const Text(
+          child: Text(
             'Change email',
             style: TextStyle(
               fontSize: 14,
@@ -664,7 +661,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.fill,
                     shape: BoxShape.circle,
                   ),
@@ -684,7 +681,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                       ),
                       Text(
                         body,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           height: 1.4,
                           color: AppColors.text2,
@@ -693,7 +690,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 18,
                   color: AppColors.text2,
@@ -746,7 +743,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     return _plainPage(
       title: 'Before you join',
       children: [
-        const Text(
+        Text(
           'A few things to know about how Art and Artist works.',
           style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.text2),
         ),
@@ -761,14 +758,14 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           'Credits come from productions. You accept or correct them.',
           LegalDoc.terms,
         ),
-        const Divider(height: 1, color: AppColors.line),
+        Divider(height: 1, color: AppColors.line),
         know(
           LucideIcons.lock,
           'Your privacy',
           'Your phone number is never public. We never sell personal data.',
           LegalDoc.privacy,
         ),
-        const Divider(height: 1, color: AppColors.line),
+        Divider(height: 1, color: AppColors.line),
         know(
           LucideIcons.users,
           'How people treat each other',
@@ -793,7 +790,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           (v) => setState(() => _adult = v),
           const Text("I'm 18 or older", style: TextStyle(fontSize: 16)),
         ),
-        const Divider(height: 24, color: AppColors.line),
+        Divider(height: 24, color: AppColors.line),
         SwitchRow(
           grouped: true,
           label: 'Product emails · optional',
@@ -815,7 +812,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             child: Text(
               'To continue, add ${missing.join(' and ')}.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: AppColors.text2),
+              style: TextStyle(fontSize: 15, color: AppColors.text2),
             ),
           ),
       ],
@@ -850,7 +847,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                     fit: StackFit.expand,
                     children: [
                       Image.asset(_img(image), fit: BoxFit.cover),
-                      const DecoratedBox(
+                      DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
@@ -876,6 +873,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                             child: const Icon(
                               LucideIcons.chevronLeft,
                               size: 22,
+                              color: AppColors.ink,
                             ),
                           ),
                         ),
@@ -903,6 +901,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
+                                  color: AppColors.ink,
                                 ),
                               ),
                             ),
@@ -943,7 +942,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         children: [
                           Text(
                             'Step $n of 4',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.text2,
@@ -962,7 +961,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                                   AppRadii.pill,
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Optional',
                                 style: TextStyle(
                                   fontSize: 13,
@@ -985,7 +984,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                       const SizedBox(height: 8),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           height: 1.4,
                           color: AppColors.text2,
@@ -1016,10 +1015,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                     child: Text(
                       hint,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.text2,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppColors.text2),
                     ),
                   ),
               ],
@@ -1061,13 +1057,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               width: 88,
               height: 88,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.fillStrong,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 name.isEmpty ? 'Y' : name[0].toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 34,
                   fontWeight: FontWeight.w600,
                   color: AppColors.text2,
@@ -1081,12 +1077,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                   content: Text('Photo upload arrives with media storage'),
                 ),
               ),
-              icon: const Icon(
-                LucideIcons.camera,
-                size: 18,
-                color: AppColors.text,
-              ),
-              label: const Text(
+              icon: Icon(LucideIcons.camera, size: 18, color: AppColors.text),
+              label: Text(
                 'Add a photo (optional)',
                 style: TextStyle(
                   fontSize: 16,
@@ -1128,7 +1120,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             onPressed: () => setState(() => _moreCrafts = true),
             child: Text(
               'More crafts (${others.length})',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: AppColors.text,
@@ -1205,7 +1197,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                   const SizedBox(height: 2),
                   Text(
                     body,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.35,
                       color: AppColors.text2,

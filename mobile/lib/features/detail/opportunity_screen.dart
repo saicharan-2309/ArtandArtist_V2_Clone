@@ -127,7 +127,7 @@ class OpportunityScreen extends ConsumerWidget {
                         AppSpace.gutter,
                         120 + media.padding.bottom,
                       ),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.bg,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(28),
@@ -138,7 +138,7 @@ class OpportunityScreen extends ConsumerWidget {
                         children: [
                           Text(
                             o.projectType,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.text2,
@@ -180,7 +180,7 @@ class OpportunityScreen extends ConsumerWidget {
                                   padding: const EdgeInsets.only(left: 34),
                                   child: Text(
                                     o.project,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       color: AppColors.text2,
                                     ),
@@ -212,7 +212,7 @@ class OpportunityScreen extends ConsumerWidget {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Padding(
+                                Padding(
                                   padding: EdgeInsets.only(top: 3),
                                   child: Icon(
                                     LucideIcons.users,
@@ -224,7 +224,7 @@ class OpportunityScreen extends ConsumerWidget {
                                 Expanded(
                                   child: Text(
                                     '$owner sees your profile and decides whether to message you',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       height: 1.4,
                                       color: AppColors.text2,
@@ -234,7 +234,7 @@ class OpportunityScreen extends ConsumerWidget {
                               ],
                             ),
                           ],
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 28),
                             child: Divider(height: 1, color: AppColors.line),
                           ),
@@ -345,11 +345,7 @@ class OpportunityScreen extends ConsumerWidget {
         children: [
           Text(
             "${ref.read(catalogProvider).ownerName(o.orgId ?? o.authorId!)} can see your profile. If it's a fit, they'll message you.",
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.4,
-              color: AppColors.text2,
-            ),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
           const SizedBox(height: 20),
           AppButton(
@@ -399,7 +395,7 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
   Widget build(BuildContext context) {
     final o = widget.o;
     final owner = ref.watch(catalogProvider).ownerName(o.orgId ?? o.authorId!);
-    const lineStyle = TextStyle(
+    final lineStyle = TextStyle(
       fontSize: 15,
       height: 1.45,
       color: AppColors.text2,

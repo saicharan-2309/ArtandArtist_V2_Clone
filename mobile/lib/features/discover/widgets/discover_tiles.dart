@@ -15,7 +15,7 @@ import '../../../data/models.dart';
 import '../../../data/sample_data.dart';
 import '../discover_data.dart';
 
-const _meta = TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
+final _meta = TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
 const _itemTitle = TextStyle(
   fontSize: 17,
   fontWeight: FontWeight.w600,
@@ -33,7 +33,7 @@ class EventTicket extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final e = event;
     final host = ref.watch(catalogProvider).ownerName(e.hostId);
-    const metaStyle = TextStyle(
+    final metaStyle = TextStyle(
       fontSize: 13,
       height: 1.4,
       color: AppColors.text2,
@@ -100,7 +100,7 @@ class EventTicket extends ConsumerWidget {
                         children: [
                           Text(
                             e.type.kindLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               height: 1.4,
@@ -119,10 +119,7 @@ class EventTicket extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(Fmt.dayDateTime(e.start), style: metaStyle),
                           Text('${e.city} · $host', style: metaStyle),
-                          const Text(
-                            'Free · Places by request',
-                            style: metaStyle,
-                          ),
+                          Text('Free · Places by request', style: metaStyle),
                         ],
                       ),
                     ),
@@ -284,7 +281,7 @@ class PersonListRow extends ConsumerWidget {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.circleCheck,
                                   size: 13,
                                   color: AppColors.text2,
@@ -349,11 +346,7 @@ class FollowButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (following) ...[
-                const Icon(
-                  LucideIcons.check,
-                  size: 16,
-                  color: AppColors.action,
-                ),
+                Icon(LucideIcons.check, size: 16, color: AppColors.selected),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -448,7 +441,7 @@ class ScoreLine extends StatelessWidget {
         children: [
           TextSpan(
             text: '★ ${Fmt.rating(rating)}',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontWeight: FontWeight.w600,
             ),
@@ -456,7 +449,7 @@ class ScoreLine extends StatelessWidget {
           TextSpan(text: ' · $count ratings'),
         ],
       ),
-      style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.text2),
+      style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.text2),
     );
   }
 }
@@ -560,12 +553,20 @@ class MasonryTile extends ConsumerWidget {
   final Post post;
   final VoidCallback? onTap;
 
-  static const _panels = [
+  static const _lightPanels = [
     [Color(0xFFE8E6F4), Color(0xFFF1EEF6)],
     [Color(0xFFF6E3DF), Color(0xFFF5ECE8)],
     [Color(0xFFDFE8EA), Color(0xFFECF1F2)],
     [Color(0xFFE9E9ED), Color(0xFFF3F3F5)],
   ];
+  static const _darkPanels = [
+    [Color(0xFF22212B), Color(0xFF1B1A21)],
+    [Color(0xFF2A2120), Color(0xFF211B1A)],
+    [Color(0xFF1E2427), Color(0xFF181C1E)],
+    [Color(0xFF222226), Color(0xFF1A1A1D)],
+  ];
+  static List<List<Color>> get _panels =>
+      AppColors.dark ? _darkPanels : _lightPanels;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -615,7 +616,7 @@ class MasonryTile extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 author.name,
-                style: const TextStyle(fontSize: 12, color: AppColors.text2),
+                style: TextStyle(fontSize: 12, color: AppColors.text2),
               ),
             ],
           ),
@@ -851,7 +852,7 @@ class RankRow extends ConsumerWidget {
             child: Text(
               '$rank',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.text3,
@@ -952,7 +953,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
               Semantics(
                 button: true,
                 label: "More options for ${who.name}'s review",
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: 40,
                   child: Icon(
                     LucideIcons.ellipsis,
@@ -975,7 +976,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
           if (hidden)
             GestureDetector(
               onTap: () => setState(() => _showSpoiler = true),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 6),
                 child: Text(
                   'Contains spoilers · Show',

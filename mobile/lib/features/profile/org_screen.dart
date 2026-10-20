@@ -113,7 +113,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                 height: 56,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: AppColors.text,
+                                  color: AppColors.ink,
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
                                     color: Colors.white,
@@ -258,7 +258,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                           for (final (i, o)
                                               in hiring.indexed) ...[
                                             if (i > 0)
-                                              const Divider(
+                                              Divider(
                                                 height: 1,
                                                 color: AppColors.line,
                                               ),
@@ -303,7 +303,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            const Icon(
+                                            Icon(
                                               LucideIcons.circleCheck,
                                               size: 13,
                                               color: AppColors.verified,
@@ -311,7 +311,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                             const SizedBox(width: 6),
                                             Text(
                                               '${worked.length} people accepted credits on our work',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 15,
                                                 color: AppColors.text2,
                                               ),
@@ -388,7 +388,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
               opacity: _compact ? 1 : 0,
               child: Container(
                 padding: EdgeInsets.only(top: media.padding.top),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.bg,
                   border: Border(bottom: BorderSide(color: AppColors.line)),
                 ),
@@ -561,13 +561,10 @@ class _MakingCard extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     p.format,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: AppColors.text2,
-                    ),
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
                   ),
                   if (roles > 0) ...[
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),
                       child: Divider(height: 1, color: AppColors.line),
                     ),

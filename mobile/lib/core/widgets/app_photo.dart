@@ -36,7 +36,7 @@ class AppPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const placeholder = ColoredBox(color: AppColors.photo);
+    final placeholder = ColoredBox(color: AppColors.photo);
     final m = media;
     if (m == null) return placeholder;
 
@@ -75,7 +75,7 @@ class Avatar extends StatelessWidget {
         child: media != null
             ? AppPhoto(media)
             : ColoredBox(
-                color: const Color(0xFFEBEBEF),
+                color: AppColors.tint,
                 child: Center(
                   child: Text(
                     initials,

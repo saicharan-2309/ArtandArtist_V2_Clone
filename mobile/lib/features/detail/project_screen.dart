@@ -159,7 +159,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                         AppSpace.gutter,
                         (ctaLabel == null ? 40 : 110) + media.padding.bottom,
                       ),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.bg,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(22),
@@ -197,7 +197,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           const SizedBox(height: 6),
                           Text(
                             meta,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
                               color: AppColors.text2,
@@ -206,7 +206,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           if (p.isReleased && p.releaseDate != null)
                             Text(
                               'Released ${Fmt.date(p.releaseDate!)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 color: AppColors.text2,
                               ),
@@ -220,7 +220,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                 children: [
                                   TextSpan(
                                     text: owner,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.text,
                                     ),
@@ -235,7 +235,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                     ),
                                 ],
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 color: AppColors.text2,
                               ),
@@ -245,7 +245,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               border: Border.symmetric(
                                 horizontal: BorderSide(color: AppColors.line),
                               ),
@@ -296,7 +296,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             const SizedBox(height: 16),
                             Text(
                               p.logline,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 height: 1.5,
                                 color: AppColors.text2,
@@ -323,16 +323,16 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                       width: 28,
                                       height: 28,
                                       alignment: Alignment.center,
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         color: AppColors.text,
                                         shape: BoxShape.circle,
                                       ),
                                       child: Text(
                                         '${roles.length}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
-                                          color: Colors.white,
+                                          color: AppColors.onText,
                                         ),
                                       ),
                                     ),
@@ -398,7 +398,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               ],
                             ),
                             const SizedBox(height: 14),
-                            const Row(
+                            Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Padding(
@@ -431,7 +431,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             ),
                             for (final (i, o) in roles.indexed) ...[
                               if (i > 0)
-                                const Divider(height: 1, color: AppColors.line),
+                                Divider(height: 1, color: AppColors.line),
                               OpportunityListRow(
                                 opportunity: o,
                                 onTap: () =>
@@ -443,7 +443,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           GestureDetector(
                             onTap: () =>
                                 showReportSheet(context, subject: p.title),
-                            child: const Text(
+                            child: Text(
                               'Report this project',
                               style: TextStyle(
                                 fontSize: 13,
@@ -633,7 +633,7 @@ class _BuzzCard extends ConsumerWidget {
               '${p.name} · ${p.role}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: AppColors.text2),
+              style: TextStyle(fontSize: 13, color: AppColors.text2),
             ),
           ],
         ),
@@ -674,7 +674,7 @@ class _CreditPerson extends ConsumerWidget {
                   cr.role,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: AppColors.text2),
+                  style: TextStyle(fontSize: 13, color: AppColors.text2),
                 ),
               ],
             ),
@@ -793,7 +793,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
           ],
         ),
         const SizedBox(height: 18),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
           child: Text(
             'Review (optional)',
@@ -809,7 +809,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
           style: const TextStyle(fontSize: 17, height: 1.4),
           decoration: InputDecoration(
             hintText: 'What stayed with you? Keep it about the work.',
-            hintStyle: const TextStyle(color: AppColors.text3),
+            hintStyle: TextStyle(color: AppColors.text3),
             filled: true,
             fillColor: AppColors.fill,
             border: OutlineInputBorder(

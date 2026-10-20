@@ -35,18 +35,18 @@ class StarRating extends StatelessWidget {
 
 /// Blue verified tick shown after production house names (`.verified`).
 class VerifiedBadge extends StatelessWidget {
-  const VerifiedBadge({
-    this.size = 14,
-    this.color = AppColors.verified,
-    super.key,
-  });
+  const VerifiedBadge({this.size = 14, this.color, super.key});
 
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Verified',
-    child: Icon(LucideIcons.badgeCheck, size: size, color: color),
+    child: Icon(
+      LucideIcons.badgeCheck,
+      size: size,
+      color: color ?? AppColors.verified,
+    ),
   );
 }

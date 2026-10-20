@@ -81,8 +81,7 @@ class _Divided extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              const Divider(height: 1, thickness: 1, color: AppColors.line),
+            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
             children[i],
           ],
         ],
@@ -95,7 +94,7 @@ class _Empty extends StatelessWidget {
   const _Empty();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(AppSpace.gutter, 40, AppSpace.gutter, 0),
     child: Text(
       'Nothing matches yet. Try another search or filter.',
@@ -269,10 +268,10 @@ class PeopleView extends ConsumerWidget {
               Expanded(
                 child: Text(
                   '${people.length} people',
-                  style: const TextStyle(fontSize: 13, color: AppColors.text2),
+                  style: TextStyle(fontSize: 13, color: AppColors.text2),
                 ),
               ),
-              const Row(
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -280,13 +279,13 @@ class PeopleView extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.action,
+                      color: AppColors.selected,
                     ),
                   ),
                   Icon(
                     LucideIcons.chevronRight,
                     size: 16,
-                    color: AppColors.action,
+                    color: AppColors.selected,
                   ),
                 ],
               ),

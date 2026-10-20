@@ -190,7 +190,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
               opacity: _compact ? 1 : 0,
               child: Container(
                 padding: EdgeInsets.only(top: media.padding.top),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.bg,
                   border: Border(bottom: BorderSide(color: AppColors.line)),
                 ),
@@ -383,7 +383,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           child: Column(
             children: [
               for (final (i, x) in independent.indexed) ...[
-                if (i > 0) const Divider(height: 1, color: AppColors.line),
+                if (i > 0) Divider(height: 1, color: AppColors.line),
                 ThumbRow(
                   media: x.media,
                   title: x.title,
@@ -512,7 +512,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           child: Column(
             children: [
               for (final (i, o) in collabs.indexed) ...[
-                if (i > 0) const Divider(height: 1, color: AppColors.line),
+                if (i > 0) Divider(height: 1, color: AppColors.line),
                 OpportunityListRow(
                   opportunity: o,
                   onTap: () => context.push(Paths.opportunity(o.id)),
@@ -555,7 +555,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ),
       ],
       if (!_self && portfolio.isEmpty && credits.isEmpty && bio == null)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(
             'Nothing shared yet.',
@@ -579,7 +579,7 @@ class _BlockedNotice extends ConsumerWidget {
       children: [
         Text('You blocked $name', style: AppText.sectionTitle),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           "You won't see each other's work or roles. Shared credits stay on both profiles.",
           style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
         ),

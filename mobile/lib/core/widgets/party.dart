@@ -28,7 +28,7 @@ class OrgMark extends StatelessWidget {
         style: TextStyle(
           fontSize: size * 0.36,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: AppColors.onText,
         ),
       ),
     );

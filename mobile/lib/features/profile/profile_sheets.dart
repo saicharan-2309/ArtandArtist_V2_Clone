@@ -109,7 +109,7 @@ class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
                         style: const TextStyle(fontSize: 17),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       LucideIcons.calendar,
                       size: 18,
                       color: AppColors.text2,
@@ -215,7 +215,7 @@ class PendingCreditCard extends ConsumerWidget {
                                   TextSpan(text: 'credited you'),
                                 ],
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.text2,
                               ),
@@ -272,7 +272,7 @@ class PendingCreditCard extends ConsumerWidget {
               ),
             ),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
               'Only credits you accept appear on your profile.',
@@ -350,11 +350,7 @@ Future<void> showReportCreditSheet(
         children: [
           Text(
             "What's wrong with this credit on $title? The production is asked to correct it. Nothing shows on your profile meanwhile.",
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.4,
-              color: AppColors.text2,
-            ),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
           const SizedBox(height: 16),
           Group(
@@ -407,11 +403,7 @@ class PrivateProjectRow extends ConsumerWidget {
               borderRadius: BorderRadius.circular(AppRadii.s),
               border: Border.all(color: AppColors.hairline),
             ),
-            child: const Icon(
-              LucideIcons.lock,
-              size: 14,
-              color: AppColors.text2,
-            ),
+            child: Icon(LucideIcons.lock, size: 14, color: AppColors.text2),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -427,9 +419,9 @@ class PrivateProjectRow extends ConsumerWidget {
                 ),
                 Text(
                   '${p.role} · ${c.org(p.orgId).name}',
-                  style: const TextStyle(fontSize: 15, color: AppColors.text2),
+                  style: TextStyle(fontSize: 15, color: AppColors.text2),
                 ),
-                const Text(
+                Text(
                   'Credit waiting for you',
                   style: TextStyle(fontSize: 15, color: AppColors.text2),
                 ),

@@ -58,7 +58,7 @@ class InboxScreen extends ConsumerWidget {
                       itemCount: rows.length,
                       itemBuilder: (_, i) => rows[i],
                       separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: AppColors.line),
+                          Divider(height: 1, color: AppColors.line),
                     ),
             ),
           ],
@@ -101,7 +101,7 @@ class _TitleBlock extends StatelessWidget {
               semanticLabel: 'New message',
               scale: 0.9,
               onTap: () => showNewMessageSheet(context),
-              child: const SizedBox.square(
+              child: SizedBox.square(
                 dimension: 40,
                 child: Icon(
                   LucideIcons.squarePen,
@@ -179,7 +179,7 @@ class _PillChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: on ? Colors.white : AppColors.text,
+              color: on ? AppColors.onText : AppColors.text,
             ),
           ),
         ),
@@ -220,7 +220,7 @@ class _InterestRow extends ConsumerWidget {
             '${role.role} · ${role.project}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.35,
               color: AppColors.text2,
@@ -311,7 +311,7 @@ class _ThreadRow extends ConsumerWidget {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.accent,
                       shape: BoxShape.circle,
                     ),
@@ -411,7 +411,7 @@ class _Thumb extends StatelessWidget {
             top: 34,
             child: DecoratedBox(
               // 2px ring in the page colour separates it from the still.
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: AppColors.bg, spreadRadius: 2)],
               ),
@@ -470,7 +470,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(top: 48),
       child: Column(
         children: [

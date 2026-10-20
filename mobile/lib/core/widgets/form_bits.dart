@@ -47,7 +47,11 @@ class PillChip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: on ? Colors.white : AppColors.text),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: on ? AppColors.onText : AppColors.text,
+                ),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -55,7 +59,7 @@ class PillChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
-                  color: on ? Colors.white : AppColors.text,
+                  color: on ? AppColors.onText : AppColors.text,
                 ),
               ),
             ],
@@ -115,13 +119,13 @@ class FieldLabel extends StatelessWidget {
           text: text,
           children: [
             if (optional)
-              const TextSpan(
+              TextSpan(
                 text: ' (optional)',
                 style: TextStyle(color: AppColors.text3),
               ),
           ],
         ),
-        style: const TextStyle(fontSize: 13, color: AppColors.text2),
+        style: TextStyle(fontSize: 13, color: AppColors.text2),
       ),
     );
   }
@@ -177,7 +181,7 @@ class AppField extends StatelessWidget {
       style: const TextStyle(fontSize: 17, height: 1.4),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.text3),
+        hintStyle: TextStyle(color: AppColors.text3),
         filled: true,
         fillColor: AppColors.fill,
         isDense: true,
@@ -193,7 +197,7 @@ class AppField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.m),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
     );

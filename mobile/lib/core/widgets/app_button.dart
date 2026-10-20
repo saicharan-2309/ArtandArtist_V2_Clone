@@ -121,7 +121,7 @@ class IconBtn extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.size = 22,
-    this.color = AppColors.text,
+    this.color,
     this.background,
     super.key,
   });
@@ -130,7 +130,7 @@ class IconBtn extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final double size;
-  final Color color;
+  final Color? color;
   final Color? background;
 
   @override
@@ -145,7 +145,7 @@ class IconBtn extends StatelessWidget {
         decoration: background == null
             ? null
             : BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, size: size, color: color),
+        child: Icon(icon, size: size, color: color ?? AppColors.text),
       ),
     );
   }

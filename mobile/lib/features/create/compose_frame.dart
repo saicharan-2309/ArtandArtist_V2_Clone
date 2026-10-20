@@ -33,7 +33,7 @@ class ComposeFrame extends StatelessWidget {
     final leading = textActions
         ? TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text(
+            child: Text(
               'Cancel',
               style: TextStyle(fontSize: 17, color: AppColors.text),
             ),
@@ -165,7 +165,7 @@ Future<Media?> pickSampleStill(BuildContext context) => showAppSheet<Media>(
   builder: (sheet) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
+      Text(
         'Uploading from your phone arrives with media storage. Use a sample still for now.',
         style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
       ),
@@ -208,7 +208,7 @@ class FieldCard extends StatelessWidget {
         children: [
           for (final (i, c) in children.indexed) ...[
             if (i > 0)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 16),
                 child: Divider(height: 1, color: AppColors.line),
               ),
@@ -263,7 +263,7 @@ class CardInput extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text2,
@@ -281,7 +281,7 @@ class CardInput extends StatelessWidget {
                     isDense: true,
                     border: InputBorder.none,
                     hintText: hint,
-                    hintStyle: const TextStyle(color: AppColors.text3),
+                    hintStyle: TextStyle(color: AppColors.text3),
                     contentPadding: const EdgeInsets.symmetric(vertical: 6),
                   ),
                 ),
@@ -334,7 +334,7 @@ class CardPick extends StatelessWidget {
               ),
               Text(
                 value,
-                style: const TextStyle(fontSize: 17, color: AppColors.text2),
+                style: TextStyle(fontSize: 17, color: AppColors.text2),
               ),
               const SizedBox(width: 6),
               Icon(trailingIcon, size: 16, color: AppColors.text2),

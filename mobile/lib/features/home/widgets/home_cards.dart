@@ -156,12 +156,19 @@ class CraftCard extends StatelessWidget {
   final int tone;
   final VoidCallback? onTap;
 
-  static const _tones = [
+  static const _lightTones = [
     Color(0xFFDFE6EA),
     Color(0xFFE5E1EE),
     Color(0xFFE2EBE6),
     Color(0xFFEFE3E1),
   ];
+  static const _darkTones = [
+    Color(0xFF1E2326),
+    Color(0xFF221F27),
+    Color(0xFF1E2421),
+    Color(0xFF26201F),
+  ];
+  static List<Color> get _tones => AppColors.dark ? _darkTones : _lightTones;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +258,7 @@ class NetworkCardView extends StatelessWidget {
               const SizedBox(width: 10),
               GestureDetector(
                 onTap: onOpen,
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: 32,
                   child: Icon(
                     LucideIcons.chevronRight,
@@ -684,11 +691,11 @@ class PersonCard extends StatelessWidget {
         Container(
           height: 114,
           decoration: AppDecor.card(radius: 22).copyWith(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               stops: [0, 0.72],
-              colors: [Color(0xFFDEDDE0), AppColors.surface],
+              colors: [AppColors.fillStrong, AppColors.surface],
             ),
           ),
           padding: const EdgeInsets.only(top: 44),
@@ -729,13 +736,13 @@ class PersonCard extends StatelessWidget {
             child: Container(
               width: 96,
               height: 96,
-              decoration: const BoxDecoration(
-                color: Color(0xFFDEDDE0),
+              decoration: BoxDecoration(
+                color: AppColors.fillStrong,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(color: AppColors.surface, spreadRadius: 3),
@@ -787,7 +794,7 @@ class KeepExploring extends StatelessWidget {
         0,
       ),
       padding: const EdgeInsets.only(top: 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.hairline)),
       ),
       child: Column(

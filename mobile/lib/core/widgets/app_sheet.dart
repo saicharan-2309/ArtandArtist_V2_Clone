@@ -69,7 +69,7 @@ class AppSheet extends StatelessWidget {
         constraints: BoxConstraints(maxHeight: maxHeight - keyboard),
         child: Container(
           height: tall ? maxHeight - keyboard : null,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.bg,
             borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             boxShadow: [
@@ -159,7 +159,7 @@ class _Head extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => Navigator.of(context).maybePop(),
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: 44,
                   child: Icon(LucideIcons.x, size: 20, color: AppColors.text),
                 ),

@@ -55,7 +55,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
         ),
         itemCount: posts.length + 1,
         itemBuilder: (_, i) => i == posts.length
-            ? const Padding(
+            ? Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Center(
                   child: Text(
@@ -143,7 +143,7 @@ class PostItem extends ConsumerWidget {
                           ),
                           Text(
                             '${author.role} · ${p.time}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.text2,
                             ),
@@ -197,7 +197,7 @@ class PostItem extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Project',
                     style: TextStyle(fontSize: 12, color: AppColors.text2),
                   ),
@@ -279,7 +279,11 @@ class _MediaState extends State<_Media> {
                   color: Color(0xF2F3F3F5),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.play_arrow_rounded, size: 30),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  size: 30,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           if (p.isVideo)
@@ -327,14 +331,14 @@ class _Pill extends StatelessWidget {
     required this.semantic,
     required this.onTap,
     this.label,
-    this.iconColor = AppColors.text,
+    this.iconColor,
   });
 
   final IconData icon;
   final String? label;
   final String semantic;
   final VoidCallback onTap;
-  final Color iconColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -355,7 +359,7 @@ class _Pill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: iconColor),
+            Icon(icon, size: 18, color: iconColor ?? AppColors.text),
             if (label != null) ...[
               const SizedBox(width: 8),
               Text(

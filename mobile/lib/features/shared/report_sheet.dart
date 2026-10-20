@@ -50,7 +50,7 @@ class _ReportBodyState extends State<_ReportBody> {
       children: [
         Text(
           "What's wrong with ${widget.subject}?",
-          style: const TextStyle(fontSize: 15, color: AppColors.text2),
+          style: TextStyle(fontSize: 15, color: AppColors.text2),
         ),
         const SizedBox(height: 16),
         Group(
@@ -112,7 +112,7 @@ Future<void> showBlockSheet(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(6, 8, 10, 0),
                   child: CircleAvatar(
                     radius: 2,
@@ -122,7 +122,7 @@ Future<void> showBlockSheet(
                 Expanded(
                   child: Text(
                     line,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.4,
                       color: AppColors.text2,
@@ -190,7 +190,7 @@ Future<void> showShareSheet(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
           child: Text(
             label,
-            style: const TextStyle(fontSize: 15, color: AppColors.text2),
+            style: TextStyle(fontSize: 15, color: AppColors.text2),
           ),
         ),
         const SizedBox(height: 14),

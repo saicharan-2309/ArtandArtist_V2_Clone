@@ -354,7 +354,7 @@ class ProfilePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.bg,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         border: Border(top: BorderSide(color: AppColors.line)),
@@ -451,7 +451,7 @@ class ReelCard extends StatelessWidget {
       onTap: () => showAppSheet<void>(
         context,
         title: reel.title,
-        builder: (_) => const Padding(
+        builder: (_) => Padding(
           padding: EdgeInsets.only(bottom: 8),
           child: Text(
             'Video playback arrives with media hosting. The link opens in your browser once it is connected.',
@@ -498,7 +498,7 @@ class ReelCard extends StatelessWidget {
                 child: const Icon(
                   Icons.play_arrow_rounded,
                   size: 30,
-                  color: AppColors.text,
+                  color: AppColors.ink,
                 ),
               ),
             ),
@@ -740,14 +740,11 @@ class CreditPosterCard extends StatelessWidget {
                       credit.orgName!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.text2,
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppColors.text2),
                     ),
                   ),
                   const SizedBox(width: 3),
-                  const Icon(
+                  Icon(
                     LucideIcons.circleCheck,
                     size: 11,
                     color: AppColors.text2,
@@ -866,7 +863,7 @@ class _HelpLine extends StatelessWidget {
                 ),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.4,
                     color: AppColors.text2,
@@ -929,7 +926,7 @@ class ThumbRow extends StatelessWidget {
                   for (final l in lines)
                     Text(
                       l,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         height: 1.35,
                         color: AppColors.text2,
@@ -1025,7 +1022,7 @@ class SkillChips extends StatelessWidget {
                   if (s.note != null)
                     TextSpan(
                       text: '  ${s.note}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
                         color: AppColors.text2,
@@ -1111,7 +1108,7 @@ class LinksBlock extends StatelessWidget {
     void open() => showAppSheet<void>(
       context,
       title: 'External link',
-      builder: (_) => const Text(
+      builder: (_) => Text(
         'Links open in your browser. External work is shared by the person and is not verified.',
         style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
       ),
@@ -1143,7 +1140,7 @@ class LinksBlock extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Row(
+                  Row(
                     children: [
                       Text(
                         'External work',
@@ -1244,7 +1241,7 @@ class ProfileReviewCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   if (review.spoiler)
-                    const Text(
+                    Text(
                       'Contains spoilers',
                       style: TextStyle(
                         fontSize: 13,

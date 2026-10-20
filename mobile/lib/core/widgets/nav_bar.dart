@@ -7,9 +7,9 @@ import 'app_button.dart';
 
 /// Back button for pushed screens (`.topbar--nav`).
 class BackBtn extends StatelessWidget {
-  const BackBtn({this.color = AppColors.text, this.background, super.key});
+  const BackBtn({this.color, this.background, super.key});
 
-  final Color color;
+  final Color? color;
   final Color? background;
 
   @override
@@ -43,7 +43,7 @@ class NavBar extends StatelessWidget {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: divider
-          ? const BoxDecoration(
+          ? BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.line)),
             )
           : null,
@@ -106,7 +106,7 @@ class LargeTitle extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               subtitle!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.4,
                 color: AppColors.text2,

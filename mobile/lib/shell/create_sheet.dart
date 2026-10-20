@@ -82,7 +82,7 @@ class _SurfaceState extends State<_Surface>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Text(
               'Create',
@@ -147,7 +147,7 @@ class _Row extends StatelessWidget {
               margin: const EdgeInsets.only(left: 12),
               decoration: BoxDecoration(
                 border: divider
-                    ? const Border(bottom: BorderSide(color: AppColors.line))
+                    ? Border(bottom: BorderSide(color: AppColors.line))
                     : null,
               ),
               child: Row(
@@ -157,13 +157,10 @@ class _Row extends StatelessWidget {
                   Expanded(
                     child: Text(
                       action.label,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        color: AppColors.text,
-                      ),
+                      style: TextStyle(fontSize: 17, color: AppColors.text),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronRight,
                     size: 18,
                     color: AppColors.text2,

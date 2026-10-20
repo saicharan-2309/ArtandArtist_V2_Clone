@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/config/env.dart';
 import '../../core/router/routes.dart';
+import '../../core/theme/appearance.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -135,7 +136,7 @@ class SettingsScreen extends ConsumerWidget {
   static Widget _gap() => const SizedBox(height: 24);
 
   List<Widget> _root(BuildContext context, WidgetRef ref) {
-    final appearance = ref.watch(prefsProvider).appearance;
+    final appearance = ref.watch(appearanceProvider);
     void go(String p) => context.push(Paths.settings(p));
     return [
       Group(
@@ -213,7 +214,7 @@ class SettingsScreen extends ConsumerWidget {
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Your drafts on this device are kept. Sign in again to pick up where you left off.',
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
@@ -335,7 +336,7 @@ class SettingsScreen extends ConsumerWidget {
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Your profile, work and messages are removed after 30 days. Credits you accepted stay on their projects without your name. You can cancel by signing in before then.',
             style: TextStyle(
               fontSize: 15,
@@ -487,7 +488,7 @@ class SettingsScreen extends ConsumerWidget {
     final blocked = ref.watch(blockedProvider);
     final c = ref.watch(catalogProvider);
     if (blocked.isEmpty) {
-      return const [
+      return [
         Text(
           "You haven't blocked anyone. Block from a profile's More menu.",
           style: TextStyle(fontSize: 15, color: AppColors.text2),
@@ -514,30 +515,22 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   List<Widget> _appearance(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(prefsProvider);
-    void pick(String v) =>
-        ref.read(prefsProvider.notifier).set(p.copyWith(appearance: v));
+    final mode = ref.watch(appearanceProvider);
+    void pick(String v) => ref.read(appearanceProvider.notifier).set(v);
     return [
       Group(
-        note:
-            'Dark mode is coming in a later update. Until then the app stays light.',
         children: [
-          GroupRow(
-            label: 'System',
-            detail: 'Follow device appearance',
-            selected: p.appearance == 'System',
-            onTap: () => pick('System'),
-          ),
-          GroupRow(
-            label: 'Light',
-            detail: 'Always use light mode',
-            selected: p.appearance == 'Light',
-            onTap: () => pick('Light'),
-          ),
-          const GroupRow(
-            label: 'Dark',
-            detail: 'Always use dark mode · coming soon',
-          ),
+          for (final (v, d) in const [
+            ('System', 'Follow device appearance'),
+            ('Light', 'Always use light mode'),
+            ('Dark', 'Always use dark mode'),
+          ])
+            GroupRow(
+              label: v,
+              detail: d,
+              selected: mode == v,
+              onTap: () => pick(v),
+            ),
         ],
       ),
     ];

@@ -182,7 +182,7 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: _cover == null
-                    ? const Icon(
+                    ? Icon(
                         LucideIcons.imagePlus,
                         size: 24,
                         color: AppColors.text2,
@@ -199,7 +199,7 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: 'e.g. Gaffer',
-              hintStyle: const TextStyle(color: AppColors.text3),
+              hintStyle: TextStyle(color: AppColors.text3),
               filled: true,
               fillColor: AppColors.fill,
               contentPadding: const EdgeInsets.symmetric(
@@ -354,7 +354,7 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
             ),
           ),
           if (!_ready)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 28),
               child: Text(
                 'To publish, add a role, a project title and a start date.',
@@ -380,11 +380,8 @@ class _MiniPick extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Text(
-            value,
-            style: const TextStyle(fontSize: 17, color: AppColors.text2),
-          ),
-          const Icon(LucideIcons.chevronDown, size: 16, color: AppColors.text2),
+          Text(value, style: TextStyle(fontSize: 17, color: AppColors.text2)),
+          Icon(LucideIcons.chevronDown, size: 16, color: AppColors.text2),
         ],
       ),
     );

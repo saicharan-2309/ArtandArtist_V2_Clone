@@ -50,7 +50,7 @@ class CreditsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(
                   AppSpace.gutter,
                   24,

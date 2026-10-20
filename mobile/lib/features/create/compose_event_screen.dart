@@ -127,7 +127,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
               const SizedBox(width: 8),
               Text(
                 'Hosted by ${me.name}',
-                style: const TextStyle(fontSize: 15, color: AppColors.text2),
+                style: TextStyle(fontSize: 15, color: AppColors.text2),
               ),
             ],
           ),
@@ -300,7 +300,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
             hint: 'https://',
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'You review requests and confirm places in the app. Information links do not register attendees.',
             style: AppText.small,
           ),

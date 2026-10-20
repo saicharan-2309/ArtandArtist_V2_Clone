@@ -33,9 +33,9 @@ class DiscoverHeaderDelegate extends SliverPersistentHeaderDelegate {
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: const ColoredBox(
-          color: Color(0xE6F3F3F5), // --base at 90%
-          child: Padding(
+        child: ColoredBox(
+          color: AppColors.bg.withValues(alpha: 0.9), // --base at 90%
+          child: const Padding(
             padding: EdgeInsets.only(top: 4),
             child: Column(children: [_SearchRow(), _Chips()]),
           ),
@@ -83,27 +83,20 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    LucideIcons.search,
-                    size: 18,
-                    color: AppColors.text,
-                  ),
+                  Icon(LucideIcons.search, size: 18, color: AppColors.text),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
                       controller: _controller,
                       onChanged: ref.read(discoverQueryProvider.notifier).set,
                       textInputAction: TextInputAction.search,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        color: AppColors.text,
-                      ),
-                      cursorColor: AppColors.action,
+                      style: TextStyle(fontSize: 17, color: AppColors.text),
+                      cursorColor: AppColors.selected,
                       decoration: InputDecoration(
                         isCollapsed: true,
                         border: InputBorder.none,
                         hintText: view.placeholder,
-                        hintStyle: const TextStyle(
+                        hintStyle: TextStyle(
                           fontSize: 17,
                           color: AppColors.text2,
                         ),
@@ -120,11 +113,11 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                       child: Container(
                         width: 28,
                         height: 28,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.fill,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.x,
                           size: 16,
                           color: AppColors.text2,
@@ -139,7 +132,7 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
             button: true,
             label: 'Saved',
             excludeSemantics: true,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.only(top: 5, right: AppSpace.gutter - 8),
               child: SizedBox.square(
                 dimension: 40,
@@ -226,8 +219,8 @@ class _ObjectChip extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: on
-                        ? const [AppColors.tint, AppColors.sand]
-                        : const [AppColors.surface, AppColors.tint],
+                        ? [AppColors.tint, AppColors.sand]
+                        : [AppColors.surface, AppColors.tint],
                   ),
                   boxShadow: on
                       ? null
@@ -287,7 +280,7 @@ class _ObjectChip extends StatelessWidget {
                 width: on ? 18 : 0,
                 height: 2,
                 decoration: BoxDecoration(
-                  color: AppColors.action,
+                  color: AppColors.selected,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

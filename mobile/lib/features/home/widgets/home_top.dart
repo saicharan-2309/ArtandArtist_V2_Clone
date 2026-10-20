@@ -32,7 +32,7 @@ class HomeHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.mapPin, size: 20, color: AppColors.text),
+          Icon(LucideIcons.mapPin, size: 20, color: AppColors.text),
           const SizedBox(width: 8),
           Text(
             city,
@@ -55,11 +55,7 @@ class HomeHeader extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Icon(
-                      LucideIcons.bell,
-                      size: 22,
-                      color: AppColors.text,
-                    ),
+                    Icon(LucideIcons.bell, size: 22, color: AppColors.text),
                     if (unread > 0)
                       Positioned(
                         top: 9,
@@ -68,7 +64,7 @@ class HomeHeader extends StatelessWidget {
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: AppColors.action,
+                            color: AppColors.selected,
                             shape: BoxShape.circle,
                             border: Border.all(color: AppColors.bg, width: 2),
                           ),
@@ -129,13 +125,21 @@ class HomeTiles extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color.lerp(AppColors.surface, tint, 0.45)!, tint],
+                colors: AppColors.dark
+                    ? const [Color(0xFF2A2A2E), Color(0xFF26262A)]
+                    : [Color.lerp(AppColors.surface, tint, 0.45)!, tint],
               ),
-              border: Border.all(color: const Color(0x0F06141B)),
+              border: Border.all(color: AppColors.hairline),
             ),
-            foregroundDecoration: const BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.circular(16)),
-              border: Border(top: BorderSide(color: Color(0x8CFFFFFF))),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
+              border: Border(
+                top: BorderSide(
+                  color: AppColors.dark
+                      ? const Color(0x0FFFFFFF)
+                      : const Color(0x8CFFFFFF),
+                ),
+              ),
             ),
             child: big
                 ? Column(

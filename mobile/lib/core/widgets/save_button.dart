@@ -37,9 +37,11 @@ class SaveButton extends ConsumerWidget {
     final decoration = switch (style) {
       SaveStyle.plain => null,
       SaveStyle.floating => BoxDecoration(
-        color: const Color(0xF0FFFFFF),
+        color: AppColors.dark
+            ? const Color(0xF02B2B30)
+            : const Color(0xF0FFFFFF),
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0x1A06141B), width: 0.5),
+        border: Border.all(color: AppColors.hairline, width: 0.5),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1F06141B),
@@ -53,7 +55,7 @@ class SaveButton extends ConsumerWidget {
           ),
         ],
       ),
-      SaveStyle.raised => const BoxDecoration(
+      SaveStyle.raised => BoxDecoration(
         color: AppColors.surface,
         shape: BoxShape.circle,
         boxShadow: [
@@ -104,9 +106,8 @@ class _BookmarkGlyph extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (filled)
-            const Icon(Icons.bookmark, size: 19, color: AppColors.text),
-          const Icon(LucideIcons.bookmark, size: 18, color: AppColors.text),
+          if (filled) Icon(Icons.bookmark, size: 19, color: AppColors.text),
+          Icon(LucideIcons.bookmark, size: 18, color: AppColors.text),
         ],
       ),
     );

@@ -81,7 +81,7 @@ class EventScreen extends ConsumerWidget {
                       AppSpace.gutter,
                       40 + media.padding.bottom,
                     ),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.bg,
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(32),
@@ -123,24 +123,21 @@ class EventScreen extends ConsumerWidget {
                                   children: [
                                     TextSpan(
                                       text: host,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.text,
                                       ),
                                     ),
                                   ],
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.text2,
                                 ),
                               ),
                               if (hostIsOrg) ...[
                                 const SizedBox(width: 4),
-                                const VerifiedBadge(
-                                  size: 13,
-                                  color: AppColors.text2,
-                                ),
+                                VerifiedBadge(size: 13, color: AppColors.text2),
                               ],
                             ],
                           ),
@@ -173,7 +170,7 @@ class EventScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 20),
                         if (e.cancelled)
-                          const Text(
+                          Text(
                             'This event was cancelled by the organiser.',
                             style: TextStyle(
                               fontSize: 15,
@@ -194,7 +191,7 @@ class EventScreen extends ConsumerWidget {
                             child: Text(
                               "We'll let you know when $host confirms your place.",
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 color: AppColors.text2,
                               ),
@@ -208,7 +205,7 @@ class EventScreen extends ConsumerWidget {
                             onTap: () => _request(context, ref, e, host),
                           ),
                           const SizedBox(height: 10),
-                          const Center(
+                          Center(
                             child: Text(
                               'The organiser reviews requests before confirming places.',
                               textAlign: TextAlign.center,
@@ -304,7 +301,7 @@ class EventScreen extends ConsumerWidget {
                               const SizedBox(width: 14),
                               Text(
                                 saved ? 'Saved' : 'Save for later',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   color: AppColors.text2,
                                 ),
@@ -380,11 +377,7 @@ class EventScreen extends ConsumerWidget {
         children: [
           Text(
             '$host sees your name, your profile and your note. Your email stays private to the organiser.',
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.4,
-              color: AppColors.text2,
-            ),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
           const SizedBox(height: 16),
           const FieldLabel('Note', optional: true),
@@ -413,7 +406,7 @@ class EventScreen extends ConsumerWidget {
         children: [
           Text(
             "$host hasn't confirmed places yet.",
-            style: const TextStyle(fontSize: 15, color: AppColors.text2),
+            style: TextStyle(fontSize: 15, color: AppColors.text2),
           ),
           const SizedBox(height: 16),
           AppButton(

@@ -56,7 +56,7 @@ class _Body extends ConsumerWidget {
           Expanded(
             child: Text(
               t,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: AppColors.text2,
@@ -70,7 +70,7 @@ class _Body extends ConsumerWidget {
 
     List<Widget> rows(List<AppNotification> list, {bool quiet = false}) => [
       for (final (i, n) in list.indexed) ...[
-        if (i > 0) const Divider(height: 1, color: AppColors.line),
+        if (i > 0) Divider(height: 1, color: AppColors.line),
         _Row(
           n,
           unread: unread.contains(n.id),
@@ -167,10 +167,7 @@ class _Row extends StatelessWidget {
                   if (n.detail != null)
                     Text(
                       n.detail!,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.text2,
-                      ),
+                      style: TextStyle(fontSize: 13, color: AppColors.text2),
                     ),
                   const SizedBox(height: 2),
                   Text.rich(
@@ -178,7 +175,7 @@ class _Row extends StatelessWidget {
                       text: n.time,
                       children: [
                         if (n.toReview && unread)
-                          const TextSpan(
+                          TextSpan(
                             text: ' · To review',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
@@ -187,10 +184,7 @@ class _Row extends StatelessWidget {
                           ),
                       ],
                     ),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.text2,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.text2),
                   ),
                 ],
               ),
@@ -200,7 +194,7 @@ class _Row extends StatelessWidget {
                 width: 8,
                 height: 8,
                 margin: const EdgeInsets.only(left: 10, top: 16),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.accent,
                   shape: BoxShape.circle,
                 ),

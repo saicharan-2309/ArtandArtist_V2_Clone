@@ -101,7 +101,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (empty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 56),
                     child: Column(
                       children: [

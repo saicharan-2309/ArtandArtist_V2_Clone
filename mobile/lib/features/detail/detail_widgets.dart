@@ -18,7 +18,7 @@ class InfoGroup extends StatelessWidget {
     return Column(
       children: [
         for (final (i, r) in rows.indexed) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.line),
+          if (i > 0) Divider(height: 1, color: AppColors.line),
           r,
         ],
       ],
@@ -69,7 +69,7 @@ class InfoRow extends StatelessWidget {
                 if (secondary != null)
                   Text(
                     secondary!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.4,
                       color: AppColors.text2,
@@ -144,7 +144,8 @@ class WhiteCircleBtn extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 20, color: AppColors.text),
+        // Stays white over photos in both themes.
+        child: Icon(icon, size: 20, color: AppColors.ink),
       ),
     );
   }
@@ -229,7 +230,7 @@ class Bullets extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(4, 10, 12, 0),
                   child: CircleAvatar(
                     radius: 2.5,
@@ -278,7 +279,9 @@ class BookingBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 10, 10, 10),
         decoration: BoxDecoration(
-          color: const Color(0xF7F8F8FA),
+          color: AppColors.dark
+              ? const Color(0xF51C1C20)
+              : const Color(0xF7F8F8FA),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColors.hairline),
           boxShadow: const [
@@ -389,7 +392,7 @@ class TrustNote extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 32),
       padding: const EdgeInsets.only(top: 20),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
       child: Text.rich(
@@ -401,7 +404,7 @@ class TrustNote extends StatelessWidget {
               baseline: TextBaseline.alphabetic,
               child: GestureDetector(
                 onTap: onReport,
-                child: const Text(
+                child: Text(
                   'Report',
                   style: TextStyle(
                     fontSize: 13,
@@ -413,7 +416,7 @@ class TrustNote extends StatelessWidget {
             ),
           ],
         ),
-        style: const TextStyle(fontSize: 13, color: AppColors.text2),
+        style: TextStyle(fontSize: 13, color: AppColors.text2),
       ),
     );
   }

@@ -27,3 +27,7 @@ ios/.symlinks/
 ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
 **/GoogleService-Info.plist
+
+# Local logs
+*.log
+android/.kotlin/

@@ -33,7 +33,7 @@ class _ReviewInterest extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final interests = ref.watch(interestsReceivedProvider);
     if (interests.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.only(top: 40),
         child: Center(
           child: Text("You're all caught up.", style: AppText.meta),
@@ -45,7 +45,7 @@ class _ReviewInterest extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (n, i) in interests.indexed) ...[
-          if (n > 0) const Divider(height: 1, color: AppColors.line),
+          if (n > 0) Divider(height: 1, color: AppColors.line),
           _InterestItem(i, outer: outer),
         ],
         const SizedBox(height: 24),
@@ -151,7 +151,7 @@ class _InterestItem extends ConsumerWidget {
     );
   }
 
-  static const _meta = TextStyle(
+  static final _meta = TextStyle(
     fontSize: 15,
     height: 1.35,
     color: AppColors.text2,
@@ -227,7 +227,7 @@ class _NewMessageState extends ConsumerState<_NewMessage> {
         ),
         Expanded(
           child: rows.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.only(top: 32),
                   child: Text(
                     'No one matches that search.',
@@ -304,8 +304,8 @@ class SearchField extends StatelessWidget {
         style: const TextStyle(fontSize: 17),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: AppColors.text3),
-          prefixIcon: const Icon(
+          hintStyle: TextStyle(color: AppColors.text3),
+          prefixIcon: Icon(
             LucideIcons.search,
             size: 18,
             color: AppColors.text2,

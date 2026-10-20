@@ -78,18 +78,25 @@ class HomeScreen extends ConsumerWidget {
               left: 0,
               right: 0,
               height: 620,
-              child: const DecoratedBox(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [0, 0.38, 0.7, 1],
-                    colors: [
-                      Color(0xFFDCDCE0),
-                      Color(0xFFE6E6EA),
-                      Color(0xFFEEEEF1),
-                      Color(0x00F3F3F5),
-                    ],
+                    stops: const [0, 0.38, 0.7, 1],
+                    colors: AppColors.dark
+                        ? const [
+                            Color(0xFF232327),
+                            Color(0xFF1C1C1F),
+                            Color(0xFF141416),
+                            Color(0x000F0F11),
+                          ]
+                        : const [
+                            Color(0xFFDCDCE0),
+                            Color(0xFFE6E6EA),
+                            Color(0xFFEEEEF1),
+                            Color(0x00F3F3F5),
+                          ],
                   ),
                 ),
               ),

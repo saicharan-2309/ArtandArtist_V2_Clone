@@ -46,7 +46,7 @@ class ActivityScreen extends ConsumerWidget {
           Expanded(
             child: Text(
               t,
-              style: const TextStyle(fontSize: 15, color: AppColors.text2),
+              style: TextStyle(fontSize: 15, color: AppColors.text2),
             ),
           ),
           AppButton(

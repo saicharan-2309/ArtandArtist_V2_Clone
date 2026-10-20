@@ -75,7 +75,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
       canPublish: _text.text.trim().isNotEmpty,
       onPublish: _publish,
       bottom: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -89,12 +89,8 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
             const SizedBox(width: 8),
             TextButton.icon(
               onPressed: _pick,
-              icon: const Icon(
-                LucideIcons.images,
-                size: 20,
-                color: AppColors.text,
-              ),
-              label: const Text(
+              icon: Icon(LucideIcons.images, size: 20, color: AppColors.text),
+              label: Text(
                 'Samples',
                 style: TextStyle(
                   fontSize: 13,
@@ -116,14 +112,14 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                   setState(() => _project = picked == 'None' ? null : picked);
                 }
               },
-              icon: const Icon(
+              icon: Icon(
                 LucideIcons.clapperboard,
                 size: 18,
                 color: AppColors.text,
               ),
               label: Text(
                 _project ?? 'Project',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.text,
@@ -155,7 +151,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Posting as you',
                     style: TextStyle(fontSize: 15, color: AppColors.text2),
                   ),
@@ -171,7 +167,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontSize: 17, height: 1.5),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               border: InputBorder.none,
               hintText: 'What are you working on?',
               hintStyle: TextStyle(color: AppColors.text3),

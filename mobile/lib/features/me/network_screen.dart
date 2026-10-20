@@ -112,7 +112,7 @@ class NetworkScreen extends ConsumerWidget {
                   Text(sub, style: AppText.meta),
                   const SizedBox(height: 6),
                   for (final (i, it) in items.indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: AppColors.line),
+                    if (i > 0) Divider(height: 1, color: AppColors.line),
                     Pressable(
                       scale: 0.99,
                       onTap: () => context.push(it.path),
