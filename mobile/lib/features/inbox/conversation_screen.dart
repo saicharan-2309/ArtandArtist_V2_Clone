@@ -1,0 +1,457 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/router/routes.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/group_list.dart';
+import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/party.dart';
+import '../../core/widgets/pressable.dart';
+import '../../core/widgets/stars.dart';
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../shared/report_sheet.dart';
+import 'inbox_data.dart';
+
+class ConversationScreen extends ConsumerStatefulWidget {
+  const ConversationScreen(this.id, {super.key});
+
+  final String id;
+
+  @override
+  ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
+}
+
+class _ConversationScreenState extends ConsumerState<ConversationScreen> {
+  final _field = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _field.addListener(() => setState(() {}));
+    // Opening a thread reads it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(conversationsProvider.notifier).markRead(widget.id);
+    });
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _field.text.trim();
+    if (text.isEmpty) return;
+    ref.read(conversationsProvider.notifier).send(widget.id, text);
+    _field.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ref
+        .watch(conversationsProvider)
+        .where((c) => c.id == widget.id)
+        .firstOrNull;
+    if (c == null) {
+      return const PageScaffold(
+        body: Center(
+          child: Text('Conversation unavailable', style: AppText.sectionTitle),
+        ),
+      );
+    }
+    final catalog = ref.watch(catalogProvider);
+    final isOrg = catalog.isOrg(c.withId);
+    final name = catalog.ownerName(c.withId);
+    final subtitle = isOrg ? 'Production team' : catalog.person(c.withId).role;
+    final blocked = ref.watch(blockedProvider).contains(c.withId);
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 10),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.line)),
+              ),
+              child: Row(
+                children: [
+                  const BackBtn(),
+                  Expanded(
+                    child: Pressable(
+                      semanticLabel: 'Open profile for $name',
+                      onTap: () => context.openParty(ref, c.withId),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              if (isOrg && catalog.org(c.withId).verified) ...[
+                                const SizedBox(width: 4),
+                                const VerifiedBadge(),
+                              ],
+                            ],
+                          ),
+                          Text(subtitle, style: AppText.meta),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  PartyAvatar(c.withId, size: 36),
+                  const SizedBox(width: 4),
+                  IconBtn(
+                    LucideIcons.ellipsis,
+                    label: 'Conversation options',
+                    onTap: () => _options(context, c, name),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.gutter,
+                  16,
+                  AppSpace.gutter,
+                  16,
+                ),
+                children: [
+                  _ContextCard(c, name),
+                  const SizedBox(height: 24),
+                  for (final (i, m) in c.messages.indexed) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    _Bubble(m, c.withId),
+                  ],
+                ],
+              ),
+            ),
+            if (blocked)
+              _BlockedNote(name: name, id: c.withId)
+            else
+              _Composer(
+                field: _field,
+                name: name,
+                onSend: _field.text.trim().isEmpty ? null : _send,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _options(BuildContext context, Conversation c, String name) {
+    final muted = ref.read(mutedProvider).contains(c.id);
+    showAppSheet<void>(
+      context,
+      title: '',
+      builder: (sheet) => Group(
+        children: [
+          GroupRow(
+            icon: muted ? LucideIcons.bell : LucideIcons.bellOff,
+            label: muted ? 'Unmute conversation' : 'Mute conversation',
+            onTap: () {
+              ref.read(mutedProvider.notifier).toggle(c.id);
+              Navigator.pop(sheet);
+              showToast(context, muted ? 'Unmuted' : 'Muted');
+            },
+          ),
+          GroupRow(
+            icon: LucideIcons.user,
+            label: 'View profile',
+            onTap: () {
+              Navigator.pop(sheet);
+              context.openParty(ref, c.withId);
+            },
+          ),
+          GroupRow(
+            icon: LucideIcons.flag,
+            label: 'Report $name',
+            onTap: () {
+              Navigator.pop(sheet);
+              showReportSheet(context, subject: name);
+            },
+          ),
+          GroupRow(
+            icon: LucideIcons.ban,
+            label: 'Block $name',
+            danger: true,
+            onTap: () {
+              Navigator.pop(sheet);
+              showBlockSheet(context, ref, id: c.withId);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the thread is about, linking to the role or project
+/// (`.convo-context`).
+class _ContextCard extends ConsumerWidget {
+  const _ContextCard(this.c, this.name);
+
+  final Conversation c;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final parts = c.context.detail.split(' · ');
+    final hasRole = parts.length > 1;
+    final title = parts.first;
+    final meta = hasRole
+        ? '${c.context.label} · ${parts.sublist(1).join(' · ')}'
+        : '${c.context.label} · $name';
+    final catalog = ref.watch(catalogProvider);
+    final refId = c.context.refId;
+    final project = catalog.projects
+        .where((p) => p.title == (hasRole ? parts.last : title))
+        .firstOrNull;
+
+    VoidCallback? onTap;
+    if (refId != null && catalog.opportunities.any((o) => o.id == refId)) {
+      onTap = () => context.push(Paths.opportunity(refId));
+    } else if (project != null) {
+      onTap = () => context.push(Paths.project(project.id));
+    }
+
+    return Pressable(
+      scale: 0.98,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.fill,
+          borderRadius: BorderRadius.circular(AppRadii.l),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.s),
+              child: SizedBox.square(dimension: 48, child: AppPhoto(c.media)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
+                    ),
+                  ),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: AppColors.text2,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.m, this.withId);
+
+  final Message m;
+  final String withId;
+
+  @override
+  Widget build(BuildContext context) {
+    final bubble = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: (MediaQuery.sizeOf(context).width - 40) * 0.8,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: m.fromMe ? AppColors.action : AppColors.fill,
+          borderRadius: BorderRadius.circular(AppRadii.l),
+        ),
+        child: Text(
+          m.text,
+          style: TextStyle(
+            fontSize: 17,
+            height: 1.38,
+            color: m.fromMe ? Colors.white : AppColors.text,
+          ),
+        ),
+      ),
+    );
+
+    if (m.fromMe) {
+      return Align(alignment: Alignment.centerRight, child: bubble);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(child: PartyAvatar(withId, size: 28)),
+        const SizedBox(width: 8),
+        Flexible(child: bubble),
+      ],
+    );
+  }
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.field,
+    required this.name,
+    required this.onSend,
+  });
+
+  final TextEditingController field;
+  final String name;
+  final VoidCallback? onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 44,
+              child: TextField(
+                controller: field,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend?.call(),
+                style: const TextStyle(fontSize: 17),
+                decoration: InputDecoration(
+                  hintText: 'Message',
+                  hintStyle: const TextStyle(color: AppColors.text3),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                  filled: true,
+                  fillColor: AppColors.bg,
+                  enabledBorder: _border(AppColors.fillStrong),
+                  focusedBorder: _border(AppColors.accent),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            button: true,
+            enabled: onSend != null,
+            label: 'Send message',
+            child: GestureDetector(
+              onTap: onSend,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity: onSend == null ? 0.3 : 1,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.action,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    LucideIcons.arrowUp,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static OutlineInputBorder _border(Color c) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppRadii.pill),
+    borderSide: BorderSide(color: c),
+  );
+}
+
+class _BlockedNote extends ConsumerWidget {
+  const _BlockedNote({required this.name, required this.id});
+
+  final String name;
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        8,
+        AppSpace.gutter,
+        12,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'You blocked $name. Neither of you can send messages.',
+              style: AppText.meta,
+            ),
+          ),
+          AppButton(
+            'Unblock',
+            size: ButtonSize.s,
+            variant: ButtonVariant.outline,
+            onTap: () => ref.read(blockedProvider.notifier).unblock(id),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,44 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../data/catalog.dart';
+import '../../data/sample_data.dart';
+
+/// Paths for screens pushed over the tabs. Kept in one place so links stay
+/// consistent between cards, rows and deep links.
+abstract final class Paths {
+  static String person(String id) => '/person/$id';
+  static String org(String id) => '/org/$id';
+  static String project(String id) => '/project/$id';
+  static String opportunity(String id) => '/opportunity/$id';
+  static String event(String id) => '/event/$id';
+  static String conversation(String id) => '/conversation/$id';
+  static String post(String id) => '/post/$id';
+  static String filmReviews(String id) => '/film/$id/reviews';
+  static String credits(String id) => '/person/$id/credits';
+  static String settings([String? page]) =>
+      page == null ? '/settings' : '/settings/$page';
+  static const notifications = '/notifications';
+  static const saved = '/saved';
+  static const network = '/network';
+  static const editProfile = '/edit-profile';
+  static const activity = '/activity';
+  static const composePost = '/compose/post';
+  static const composeEvent = '/compose/event';
+  static const newProject = '/compose/project';
+  static String composeCollab(String intent) => '/compose/collab/$intent';
+}
+
+extension AppNav on BuildContext {
+  /// Opens a person's or a house's page; the viewer goes to their own tab.
+  void openParty(WidgetRef ref, String id) {
+    if (id == Sample.viewerId) {
+      go('/profile');
+    } else if (ref.read(catalogProvider).isOrg(id)) {
+      push(Paths.org(id));
+    } else {
+      push(Paths.person(id));
+    }
+  }
+}

@@ -1,0 +1,275 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../core/theme/tokens.dart';
+import '../core/widgets/app_photo.dart';
+import 'tab_glyphs.dart';
+
+/// The floating "glass" tab bar (`.phone[data-nav=glass] .tabbar-pill`):
+/// Home · Discover · (+) · Inbox · Profile, with a lens that slides behind
+/// the active tab.
+class GlassTabBar extends StatelessWidget {
+  const GlassTabBar({
+    required this.index,
+    required this.onSelect,
+    required this.createOpen,
+    required this.onCreate,
+    required this.inboxUnread,
+    required this.avatar,
+    super.key,
+  });
+
+  /// Active branch: 0 Home, 1 Discover, 2 Inbox, 3 Profile.
+  final int index;
+  final ValueChanged<int> onSelect;
+  final bool createOpen;
+  final VoidCallback onCreate;
+  final int inboxUnread;
+  final Media avatar;
+
+  static const _labels = ['Home', 'Discover', 'Inbox', 'Profile'];
+  static const _padding = 4.0;
+  static const _itemPad = 18.0;
+  static const _itemHeight = 56.0;
+  static const _createSize = 52.0;
+  static const _createMargin = 6.0;
+  static const _labelStyle = TextStyle(
+    fontSize: 12,
+    height: 1,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Height the bar occupies above the bottom inset; screens pad by this.
+  static const clearance = 116.0;
+
+  static double _itemWidth(String label) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: _labelStyle.copyWith(fontFamily: AppText.family),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    return (tp.width < 30 ? 30 : tp.width) + _itemPad * 2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final widths = _labels.map(_itemWidth).toList();
+    double leftOf(int i) {
+      var x = 0.0;
+      for (var j = 0; j < i; j++) {
+        x += widths[j];
+        if (j == 1) x += _createSize + _createMargin * 2;
+      }
+      return x;
+    }
+
+    Widget item(int i, Widget icon) => _TabItem(
+      label: _labels[i],
+      on: i == index,
+      width: widths[i],
+      onTap: () => onSelect(i),
+      semanticLabel: i == 2 && inboxUnread > 0
+          ? 'Inbox, $inboxUnread new'
+          : _labels[i],
+      icon: icon,
+    );
+
+    Color ink(int i) => i == index ? AppColors.action : AppColors.navInk2;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0x94FFFFFF), // --glass-fill, white .58
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(color: const Color(0xB3FFFFFF)), // --glass-edge
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(_padding - 1),
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 260),
+                  curve: const Cubic(0.22, 0.8, 0.32, 1),
+                  left: leftOf(index),
+                  top: 0,
+                  width: widths[index],
+                  height: _itemHeight,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0x1A1C1814), // lens fill
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(AppRadii.pill),
+                      ),
+                      border: Border(
+                        top: BorderSide(color: Color(0x8CFFFFFF), width: 0.5),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    item(
+                      0,
+                      TabGlyphIcon(
+                        TabGlyph.home,
+                        on: index == 0,
+                        color: ink(0),
+                      ),
+                    ),
+                    item(
+                      1,
+                      TabGlyphIcon(
+                        TabGlyph.discover,
+                        on: index == 1,
+                        color: ink(1),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _createMargin,
+                      ),
+                      child: _CreateButton(open: createOpen, onTap: onCreate),
+                    ),
+                    item(
+                      2,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          TabGlyphIcon(
+                            TabGlyph.inbox,
+                            on: index == 2,
+                            color: ink(2),
+                          ),
+                          if (inboxUnread > 0)
+                            Positioned(
+                              top: -1,
+                              right: -3,
+                              child: Container(
+                                width: 9,
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: AppColors.accent,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    item(3, Avatar(avatar, size: 26)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabItem extends StatelessWidget {
+  const _TabItem({
+    required this.label,
+    required this.on,
+    required this.width,
+    required this.onTap,
+    required this.semanticLabel,
+    required this.icon,
+  });
+
+  final String label;
+  final bool on;
+  final double width;
+  final VoidCallback onTap;
+  final String semanticLabel;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: on,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: width,
+          height: GlassTabBar._itemHeight,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(height: 26, child: Center(child: icon)),
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 190),
+                style: GlassTabBar._labelStyle.copyWith(
+                  fontFamily: AppText.family,
+                  color: on ? AppColors.action : AppColors.navInk2,
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                ),
+                child: Text(label, maxLines: 1),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateButton extends StatelessWidget {
+  const _CreateButton({required this.open, required this.onTap});
+
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      expanded: open,
+      label: 'Create',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          width: GlassTabBar._createSize,
+          height: GlassTabBar._createSize,
+          decoration: BoxDecoration(
+            color: open ? Colors.black : AppColors.accent,
+            shape: BoxShape.circle,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x4706141B),
+                offset: Offset(0, 6),
+                blurRadius: 16,
+              ),
+            ],
+          ),
+          child: AnimatedRotation(
+            turns: open ? 0.125 : 0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            child: const Icon(LucideIcons.plus, color: Colors.white, size: 24),
+          ),
+        ),
+      ),
+    );
+  }
+}

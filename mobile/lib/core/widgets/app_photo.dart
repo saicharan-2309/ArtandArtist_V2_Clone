@@ -1,0 +1,93 @@
+import 'package:flutter/widgets.dart';
+
+import '../theme/tokens.dart';
+
+/// A bundled image reference with an optional fallback, mirroring the
+/// prototype's `{src, fallback}` media objects.
+class Media {
+  const Media(this.path, {this.fallback});
+
+  /// Path under `assets/images/` without extension, e.g. `covers/neela`.
+  final String path;
+  final String? fallback;
+
+  static String asset(String path) {
+    final ext = switch (path) {
+      _ when path.startsWith('tiles/') => 'webp',
+      _ when path.startsWith('crafts/') || path == 'brand/logo' => 'png',
+      _ => 'jpg',
+    };
+    return 'assets/images/$path.$ext';
+  }
+}
+
+/// Cover-fit photo that falls back to [Media.fallback], then to a flat fill.
+class AppPhoto extends StatelessWidget {
+  const AppPhoto(
+    this.media, {
+    this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
+    super.key,
+  });
+
+  final Media? media;
+  final BoxFit fit;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    const placeholder = ColoredBox(color: AppColors.photo);
+    final m = media;
+    if (m == null) return placeholder;
+
+    Widget image(String path, Widget Function() onError) => Image.asset(
+      Media.asset(path),
+      fit: fit,
+      alignment: alignment,
+      width: double.infinity,
+      height: double.infinity,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => onError(),
+    );
+
+    return image(
+      m.path,
+      () => m.fallback == null
+          ? placeholder
+          : image(m.fallback!, () => placeholder),
+    );
+  }
+}
+
+/// Circular person photo, or initials on a soft fill when there is none.
+class Avatar extends StatelessWidget {
+  const Avatar(this.media, {this.size = 40, this.initials = '', super.key});
+
+  final Media? media;
+  final double size;
+  final String initials;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: media != null
+            ? AppPhoto(media)
+            : ColoredBox(
+                color: const Color(0xFFEBEBEF),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: size * 0.36,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}

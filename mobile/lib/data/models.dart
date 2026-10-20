@@ -1,0 +1,411 @@
+import '../core/widgets/app_photo.dart';
+
+/// Domain models for the film-crew network. Field names follow the web
+/// prototype's sample data so the two stay easy to compare; they will be
+/// mapped to Supabase tables when the backend is reshaped.
+
+class Person {
+  const Person({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.craft,
+    required this.city,
+    required this.years,
+    this.languages = const [],
+    this.verified = false,
+    this.availableFrom,
+    this.gear,
+    this.isPrivate = false,
+    this.openToWork = false,
+  });
+
+  final String id;
+  final String name;
+  final String role;
+  final String craft;
+  final String city;
+  final int years;
+  final List<String> languages;
+  final bool verified;
+  final String? availableFrom;
+  final String? gear;
+  final bool isPrivate;
+
+  /// Open to work with no start date ([availableFrom] implies open too).
+  final bool openToWork;
+
+  bool get isAvailable => openToWork || availableFrom != null;
+
+  Person copyWith({
+    String? name,
+    String? role,
+    String? city,
+    List<String>? languages,
+    String? availableFrom,
+    bool clearAvailableFrom = false,
+    bool? openToWork,
+  }) => Person(
+    id: id,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    craft: craft,
+    city: city ?? this.city,
+    years: years,
+    languages: languages ?? this.languages,
+    verified: verified,
+    availableFrom: clearAvailableFrom
+        ? null
+        : availableFrom ?? this.availableFrom,
+    gear: gear,
+    isPrivate: isPrivate,
+    openToWork: openToWork ?? this.openToWork,
+  );
+
+  static const _withPhotos = {
+    'aditi',
+    'anvi',
+    'arjun',
+    'dev',
+    'devika',
+    'farhan',
+    'ishaan',
+    'kabir',
+    'kiran',
+    'lakshmi',
+    'meera',
+    'nandini',
+    'nikhil',
+    'priya',
+    'raghu',
+    'rhea',
+    'sameer',
+    'sana',
+    'tara',
+    'teja',
+    'vikram',
+    'zoya',
+  };
+
+  Media? get photo => _withPhotos.contains(id) ? Media('people/$id') : null;
+
+  String get initials => name.split(' ').take(2).map((w) => w[0]).join();
+}
+
+class Org {
+  const Org({
+    required this.id,
+    required this.name,
+    required this.city,
+    required this.about,
+    this.verified = true,
+  });
+
+  final String id;
+  final String name;
+  final String city;
+  final String about;
+  final bool verified;
+
+  /// Two-letter monogram used where orgs have no logo (e.g. "KP").
+  String get initials => name.split(' ').take(2).map((w) => w[0]).join();
+}
+
+class Credit {
+  const Credit(this.personId, this.role, this.dept);
+
+  final String personId;
+  final String role;
+  final String dept;
+}
+
+class Project {
+  const Project({
+    required this.id,
+    required this.title,
+    required this.year,
+    required this.format,
+    required this.stage,
+    required this.media,
+    this.orgIds = const [],
+    this.ownerId,
+    this.logline = '',
+    this.credits = const [],
+    this.added = const [],
+    this.releaseDate,
+  });
+
+  final String id;
+  final String title;
+  final String year;
+  final String format;
+  final String stage;
+  final Media media;
+  final List<String> orgIds;
+  final String? ownerId;
+  final String logline;
+
+  /// Verified credits (accepted by the person and the production).
+  final List<Credit> credits;
+
+  /// People attached to a project in development; not yet verified credits.
+  final List<Credit> added;
+  final DateTime? releaseDate;
+
+  bool get isReleased => stage == 'Released';
+}
+
+enum OpportunityKind { crew, collab, casting }
+
+class Opportunity {
+  const Opportunity({
+    required this.id,
+    required this.kind,
+    required this.role,
+    required this.project,
+    required this.projectType,
+    required this.city,
+    required this.dates,
+    required this.compensation,
+    required this.paid,
+    required this.stage,
+    required this.about,
+    required this.media,
+    required this.postedAgo,
+    this.orgId,
+    this.authorId,
+    this.distance,
+    this.closesInDays,
+    this.language,
+    this.lookingFor = const [],
+    this.questions = const [],
+    this.match = const [],
+    this.highlight,
+    this.forCrafts = const [],
+  });
+
+  final String id;
+  final OpportunityKind kind;
+  final String role;
+  final String project;
+  final String projectType;
+  final String city;
+  final String dates;
+  final String compensation;
+  final bool paid;
+  final String stage;
+  final String about;
+  final Media media;
+  final String postedAgo;
+  final String? orgId;
+  final String? authorId;
+  final String? distance;
+  final int? closesInDays;
+  final String? language;
+  final List<String> lookingFor;
+  final List<String> questions;
+  final List<String> match;
+  final String? highlight;
+  final List<String> forCrafts;
+}
+
+enum EventType {
+  screening('Screening'),
+  meetup('Meetup'),
+  workshop('Workshop'),
+  festival('Festival');
+
+  const EventType(this.label);
+  final String label;
+}
+
+class AppEvent {
+  const AppEvent({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.hostId,
+    required this.city,
+    required this.venue,
+    required this.start,
+    required this.summary,
+    required this.media,
+    this.end,
+    this.projectId,
+    this.speakerIds = const [],
+    this.interestedCount = 0,
+    this.capacity,
+    this.cancelled = false,
+  });
+
+  final String id;
+  final EventType type;
+  final String title;
+  final String hostId;
+  final String city;
+  final String venue;
+  final DateTime start;
+  final DateTime? end;
+  final String summary;
+  final Media media;
+  final String? projectId;
+  final List<String> speakerIds;
+  final int interestedCount;
+  final int? capacity;
+  final bool cancelled;
+}
+
+class Post {
+  const Post({
+    required this.id,
+    required this.authorId,
+    required this.time,
+    required this.text,
+    this.likes = 0,
+    this.comments = 0,
+    this.project,
+    this.media = const [],
+    this.aspect = 0.8,
+    this.videoDuration,
+  });
+
+  final String id;
+  final String authorId;
+  final String time;
+  final String text;
+  final int likes;
+  final int comments;
+  final String? project;
+  final List<Media> media;
+
+  /// Width / height of the first media item as published (e.g. 4:5 = 0.8).
+  final double aspect;
+
+  /// Set when the post is a video (e.g. "0:40").
+  final String? videoDuration;
+
+  bool get isText => media.isEmpty;
+  bool get isVideo => videoDuration != null;
+  bool get isSet => media.length > 1;
+}
+
+class FilmReview {
+  const FilmReview({
+    required this.personId,
+    required this.stars,
+    required this.text,
+    required this.hoursAgo,
+    this.spoiler = false,
+  });
+
+  final String personId;
+  final double stars;
+  final String text;
+  final int hoursAgo;
+  final bool spoiler;
+}
+
+enum ThreadKind { crew, collab, casting, credit, project, direct }
+
+/// What a conversation is about, shown under the last message
+/// ("Crew job · Neela Akasham").
+class ThreadContext {
+  const ThreadContext(this.kind, this.label, this.detail, {this.refId});
+
+  final ThreadKind kind;
+  final String label;
+
+  /// "Director of Photography · Neela Akasham"; the inbox shows only the
+  /// last part.
+  final String detail;
+  final String? refId;
+}
+
+class Message {
+  const Message({
+    required this.id,
+    required this.fromMe,
+    required this.text,
+    required this.time,
+    this.senderName,
+  });
+
+  final String id;
+  final bool fromMe;
+  final String text;
+  final String time;
+
+  /// Who at a house sent it ("Aditi Ghosh · Konark Pictures").
+  final String? senderName;
+}
+
+/// A one-tap reply offered on a thread ("Confirm 12 Oct").
+class QuickReply {
+  const QuickReply(this.label, this.reply);
+
+  final String label;
+  final String reply;
+}
+
+class Conversation {
+  const Conversation({
+    required this.id,
+    required this.withId,
+    required this.updated,
+    required this.context,
+    required this.messages,
+    this.media,
+    this.orgOwned = false,
+    this.unread = 0,
+    this.action,
+  });
+
+  final String id;
+
+  /// A person or org id.
+  final String withId;
+  final String updated;
+
+  /// Still shown beside the thread; none for a fresh direct message.
+  final Media? media;
+  final ThreadContext context;
+  final List<Message> messages;
+
+  /// The other side is a production house.
+  final bool orgOwned;
+  final int unread;
+  final QuickReply? action;
+
+  Conversation copyWith({
+    int? unread,
+    List<Message>? messages,
+    String? updated,
+  }) => Conversation(
+    id: id,
+    withId: withId,
+    updated: updated ?? this.updated,
+    media: media,
+    context: context,
+    messages: messages ?? this.messages,
+    orgOwned: orgOwned,
+    unread: unread ?? this.unread,
+    action: action,
+  );
+}
+
+/// Someone showing interest in one of the viewer's roles.
+class Interest {
+  const Interest({
+    required this.id,
+    required this.personId,
+    required this.opportunityId,
+    required this.time,
+    this.note,
+  });
+
+  final String id;
+  final String personId;
+  final String opportunityId;
+  final String time;
+  final String? note;
+}

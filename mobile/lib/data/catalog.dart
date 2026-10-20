@@ -1,0 +1,86 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'models.dart';
+import 'sample_data.dart';
+import 'user_content.dart';
+
+/// Read access to people, orgs, projects, opportunities and events.
+/// Backed by [Sample] for now; the same interface will sit over Supabase.
+class Catalog {
+  Catalog([this.mine = const UserContent()])
+    : _people = {for (final p in Sample.people) p.id: p},
+      _orgs = {for (final o in Sample.orgs) o.id: o},
+      _projects = {
+        for (final p in [...mine.projects, ...Sample.projects]) p.id: p,
+      };
+
+  /// What the viewer created on this device, listed ahead of the samples.
+  final UserContent mine;
+
+  final Map<String, Person> _people;
+  final Map<String, Org> _orgs;
+  final Map<String, Project> _projects;
+
+  Person get viewer => person(Sample.viewerId);
+  Person person(String id) => _people[id]!;
+  Org org(String id) => _orgs[id]!;
+  Project project(String id) => _projects[id]!;
+
+  List<Person> get people => Sample.people;
+  List<Project> get projects => [...mine.projects, ...Sample.projects];
+  List<Opportunity> get opportunities => [
+    ...mine.opportunities,
+    ...Sample.opportunities,
+  ];
+  List<AppEvent> get events => [...mine.events, ...Sample.events];
+  List<Post> get posts => [...mine.posts, ...Sample.posts];
+
+  Opportunity opportunity(String id) =>
+      opportunities.firstWhere((o) => o.id == id);
+  AppEvent event(String id) => events.firstWhere((e) => e.id == id);
+
+  /// Who posted an opportunity or hosts an event: an org name or a person's name.
+  String ownerName(String id) => _orgs[id]?.name ?? _people[id]!.name;
+
+  bool isOrg(String id) => _orgs.containsKey(id);
+
+  List<FilmReview> reviews(String projectId) =>
+      Sample.reviews[projectId] ?? const [];
+
+  /// Average rating rounded to one decimal, as shown on film cards ("★ 3.9").
+  double rating(String projectId) {
+    final r = reviews(projectId);
+    return r.isEmpty
+        ? 0
+        : r.map((e) => e.stars).reduce((a, b) => a + b) / r.length;
+  }
+
+  FilmReview? viewerReview(String projectId) => reviews(
+    projectId,
+  ).where((r) => r.personId == Sample.viewerId).firstOrNull;
+
+  bool follows(String personId) => Sample.following.contains(personId);
+
+  /// Projects a person holds a verified credit on.
+  int verifiedCredits(String personId) => projects
+      .where((p) => p.credits.any((c) => c.personId == personId))
+      .length;
+
+  /// Open roles on a project. Matches the prototype, which counts any
+  /// opportunity whose project name starts with the title (so "Salt" also
+  /// counts "Salt 2" and "Salt Water").
+  int hiringCount(Project p) => opportunities
+      .where((o) => o.project == p.title || o.project.startsWith('${p.title} '))
+      .length;
+
+  /// Owner shown under a project: its first production house, or the person
+  /// who started it.
+  String projectOwnerName(Project p) =>
+      p.orgIds.isNotEmpty ? org(p.orgIds.first).name : person(p.ownerId!).name;
+
+  bool projectOwnerVerified(Project p) => p.orgIds.isNotEmpty;
+}
+
+final catalogProvider = Provider<Catalog>(
+  (ref) => Catalog(ref.watch(userContentProvider)),
+);

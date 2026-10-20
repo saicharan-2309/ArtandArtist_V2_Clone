@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/widgets/app_photo.dart';
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../../data/sample_data.dart';
+
+/// The chips across the top of Inbox.
+enum InboxFilter {
+  all('All'),
+  productions('Productions'),
+  collabs('Collaborations');
+
+  const InboxFilter(this.label);
+  final String label;
+
+  bool includes(Conversation c) => switch (this) {
+    InboxFilter.all => true,
+    InboxFilter.productions => c.orgOwned,
+    InboxFilter.collabs => c.context.kind == ThreadKind.collab,
+  };
+}
+
+class _FilterNotifier extends Notifier<InboxFilter> {
+  @override
+  InboxFilter build() => InboxFilter.all;
+  void set(InboxFilter f) => state = f;
+}
+
+final inboxFilterProvider = NotifierProvider<_FilterNotifier, InboxFilter>(
+  _FilterNotifier.new,
+);
+
+/// The viewer's conversations, newest first. Local only until messaging is
+/// backed by Supabase.
+class Conversations extends Notifier<List<Conversation>> {
+  @override
+  List<Conversation> build() => Sample.conversations;
+
+  void markRead(String id) => _update(id, (c) => c.copyWith(unread: 0));
+
+  void send(String id, String text) => _update(
+    id,
+    (c) => c.copyWith(
+      unread: 0,
+      updated: 'now',
+      messages: [
+        ...c.messages,
+        Message(
+          id: 'm${c.messages.length + 1}',
+          fromMe: true,
+          text: text,
+          time: 'now',
+        ),
+      ],
+    ),
+  );
+
+  /// Returns the existing thread with [withId] about the same thing, or
+  /// starts a new one at the top of the inbox.
+  String start(String withId, ThreadContext context, {Media? media}) {
+    final existing = state
+        .where(
+          (c) =>
+              c.withId == withId &&
+              (c.context.refId == context.refId ||
+                  context.kind == ThreadKind.project &&
+                      c.context.detail == context.detail),
+        )
+        .firstOrNull;
+    if (existing != null) return existing.id;
+    final c = Conversation(
+      id: 'c-$withId-${state.length}',
+      withId: withId,
+      updated: 'now',
+      context: context,
+      media: media,
+      orgOwned: ref.read(catalogProvider).isOrg(withId),
+      messages: const [],
+    );
+    state = [c, ...state];
+    return c.id;
+  }
+
+  Conversation? byId(String id) => state.where((c) => c.id == id).firstOrNull;
+
+  void _update(String id, Conversation Function(Conversation) f) =>
+      state = [for (final c in state) c.id == id ? f(c) : c];
+}
+
+final conversationsProvider =
+    NotifierProvider<Conversations, List<Conversation>>(Conversations.new);
+
+/// Muted threads still arrive but don't count towards the badge.
+class _MutedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+  void toggle(String id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}
+
+final mutedProvider = NotifierProvider<_MutedNotifier, Set<String>>(
+  _MutedNotifier.new,
+);
+
+/// People and houses the viewer has blocked. Their threads close for both
+/// sides; history stays for reports.
+class _BlockedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+  void block(String id) => state = {...state, id};
+  void unblock(String id) => state = {...state}..remove(id);
+}
+
+final blockedProvider = NotifierProvider<_BlockedNotifier, Set<String>>(
+  _BlockedNotifier.new,
+);
+
+/// Threads whose quick reply has been used, so the button goes away.
+class _RepliedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+  void add(String id) => state = {...state, id};
+}
+
+final quickRepliedProvider = NotifierProvider<_RepliedNotifier, Set<String>>(
+  _RepliedNotifier.new,
+);
+
+/// Interest received on the viewer's roles that still needs a decision.
+/// "Not now" and "Message" both take it off the list; the person isn't told.
+class InterestsReceived extends Notifier<List<Interest>> {
+  @override
+  List<Interest> build() => Sample.interestsReceived;
+
+  void dismiss(String id) => state = [
+    for (final i in state)
+      if (i.id != id) i,
+  ];
+}
+
+final interestsReceivedProvider =
+    NotifierProvider<InterestsReceived, List<Interest>>(InterestsReceived.new);
+
+/// Tab bar badge: unread threads plus interest waiting for review.
+final inboxBadgeProvider = Provider<int>((ref) {
+  final muted = ref.watch(mutedProvider);
+  return ref
+          .watch(conversationsProvider)
+          .where((c) => c.unread > 0 && !muted.contains(c.id))
+          .length +
+      ref.watch(interestsReceivedProvider).length;
+});

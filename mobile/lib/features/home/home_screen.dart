@@ -1,0 +1,292 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/router/routes.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/section_head.dart';
+import '../../data/catalog.dart';
+import '../../data/ratings.dart';
+import '../../shell/glass_tab_bar.dart';
+import '../discover/discover_data.dart';
+import '../notifications/notifications_data.dart';
+import '../notifications/notifications_sheet.dart';
+import 'home_feed.dart';
+import 'widgets/home_cards.dart';
+import 'widgets/home_top.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  static const _crafts = [
+    ('Cinematography', 'lens'),
+    ('Editing', 'timeline'),
+    ('Sound', 'microphone'),
+    ('Production design', 'swatches'),
+    ('Lighting', 'lamp'),
+    ('Direction', 'clapper'),
+    ('Costume', 'hanger'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(homeFeedProvider);
+    final catalog = ref.watch(catalogProvider);
+    final myRatings = ref.watch(myRatingsProvider);
+    final insets = MediaQuery.paddingOf(context);
+
+    Widget section(
+      String title,
+      Widget child, {
+      VoidCallback? onSeeAll,
+      double top = AppSpace.section,
+    }) => Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHead(title, onSeeAll: onSeeAll),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+
+    void discover(DiscoverView v) {
+      ref.read(discoverViewProvider.notifier).set(v);
+      context.go('/discover');
+    }
+
+    void openWeek(WeekCard c) => context.push(
+      c.id.startsWith('ev-') ? Paths.event(c.id) : Paths.project(c.id),
+    );
+
+    return ColoredBox(
+      color: AppColors.bg,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          top: insets.top,
+          bottom: GlassTabBar.clearance + insets.bottom,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Soft grey wash behind the top of the page (`.screen.dh--next`).
+            Positioned(
+              top: -insets.top,
+              left: 0,
+              right: 0,
+              height: 620,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0, 0.38, 0.7, 1],
+                    colors: [
+                      Color(0xFFDCDCE0),
+                      Color(0xFFE6E6EA),
+                      Color(0xFFEEEEF1),
+                      Color(0x00F3F3F5),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HomeHeader(
+                  city: feed.city,
+                  unread: ref.watch(unreadNotificationsProvider),
+                  onBell: () => showNotificationsSheet(context),
+                ),
+                HomeTiles(
+                  onOpen: (k) => discover(switch (k) {
+                    'roles' => DiscoverView.opportunities,
+                    'people' => DiscoverView.people,
+                    'projects' => DiscoverView.projects,
+                    'events' => DiscoverView.events,
+                    _ => DiscoverView.reviews,
+                  }),
+                ),
+                section(
+                  'This week',
+                  WeekCarousel(cards: feed.week, onOpen: openWeek),
+                  top: 18,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.section),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionHead(
+                        'Opportunities for you',
+                        onSeeAll: () => discover(DiscoverView.opportunities),
+                      ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.gutter,
+                        ),
+                        child: Column(
+                          children: [
+                            for (final o in feed.opportunities) ...[
+                              OpportunityRow(
+                                opportunity: o,
+                                owner: catalog.ownerName(
+                                  o.orgId ?? o.authorId!,
+                                ),
+                                onTap: () =>
+                                    context.push(Paths.opportunity(o.id)),
+                              ),
+                              if (o != feed.opportunities.last)
+                                const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                section(
+                  'Explore by craft',
+                  Rail(
+                    itemWidth: 148,
+                    height: 188,
+                    children: [
+                      for (final (i, (label, object)) in _crafts.indexed)
+                        CraftCard(
+                          label: label,
+                          object: object,
+                          tone: i,
+                          onTap: () => discover(DiscoverView.posts),
+                        ),
+                    ],
+                  ),
+                ),
+                section(
+                  'From your network',
+                  Rail(
+                    itemWidth: 308,
+                    height: 370,
+                    children: [
+                      for (final card in feed.network)
+                        NetworkCardView(
+                          card: card,
+                          onOpen: () => context.push(Paths.network),
+                        ),
+                    ],
+                  ),
+                  onSeeAll: () => context.push(Paths.network),
+                ),
+                section(
+                  'Coming soon',
+                  Rail(
+                    itemWidth: 266,
+                    height: 266 * 4.1 / 3,
+                    children: [
+                      for (final c in feed.comingSoon)
+                        ComingSoonCard(
+                          item: c,
+                          onTap: () =>
+                              context.push(Paths.project(c.project.id)),
+                        ),
+                    ],
+                  ),
+                ),
+                section(
+                  'Events near you',
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w =
+                          ((constraints.maxWidth - AppSpace.gutter * 2) * 0.78)
+                              .clamp(0.0, 285.0);
+                      return Rail(
+                        itemWidth: w,
+                        height: w * 3 / 4 + 146,
+                        gap: 14,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.gutter,
+                          0,
+                          AppSpace.gutter,
+                          3,
+                        ),
+                        children: [
+                          for (final e in feed.events)
+                            EventCard(
+                              event: e,
+                              onTap: () => context.push(Paths.event(e.id)),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  onSeeAll: () => discover(DiscoverView.events),
+                ),
+                section(
+                  'Film talk',
+                  Rail(
+                    itemWidth: 308,
+                    height: 308 * 4.2 / 4,
+                    children: [
+                      for (final f in feed.films)
+                        FilmTalkCard(
+                          film: myRatings.containsKey(f.project.id)
+                              ? FilmTalk(
+                                  project: f.project,
+                                  rating: f.rating,
+                                  count: f.count,
+                                  quote: f.quote,
+                                  myStars: myRatings[f.project.id],
+                                )
+                              : f,
+                          quoteBy: catalog.person(f.quote.personId),
+                          onRate: (stars) => ref
+                              .read(myRatingsProvider.notifier)
+                              .rate(f.project.id, stars),
+                          onTap: () =>
+                              context.push(Paths.project(f.project.id)),
+                        ),
+                    ],
+                  ),
+                  onSeeAll: () => discover(DiscoverView.reviews),
+                ),
+                section(
+                  'People near you',
+                  Rail(
+                    itemWidth: 160,
+                    height: 114,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.gutter,
+                      46,
+                      AppSpace.gutter,
+                      6,
+                    ),
+                    children: [
+                      for (final p in feed.peopleNear)
+                        PersonCard(
+                          person: p,
+                          onTap: () => context.push(Paths.person(p.id)),
+                        ),
+                    ],
+                  ),
+                  onSeeAll: () => discover(DiscoverView.people),
+                ),
+                KeepExploring(
+                  onOpen: (c) => discover(switch (c) {
+                    'Events' => DiscoverView.events,
+                    'Projects' => DiscoverView.projects,
+                    'People' => DiscoverView.people,
+                    _ => DiscoverView.opportunities,
+                  }),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

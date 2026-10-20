@@ -1,0 +1,446 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/router/routes.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/form_bits.dart';
+import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/party.dart';
+import '../../core/widgets/pressable.dart';
+import '../../core/widgets/stars.dart';
+import '../../data/activity.dart';
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../../data/saved.dart';
+import '../../data/sample_data.dart';
+import '../inbox/inbox_data.dart';
+import '../inbox/inbox_sheets.dart';
+import '../profile/widgets/profile_widgets.dart';
+import '../shared/report_sheet.dart';
+import 'detail_widgets.dart';
+
+String kindLabel(OpportunityKind k) => switch (k) {
+  OpportunityKind.crew => 'Crew job',
+  OpportunityKind.collab => 'Collaboration',
+  OpportunityKind.casting => 'Casting',
+};
+
+class OpportunityScreen extends ConsumerWidget {
+  const OpportunityScreen(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    final o = c.opportunity(id);
+    final ownerId = o.orgId ?? o.authorId!;
+    final owner = c.ownerName(ownerId);
+    final isOrg = o.orgId != null;
+    final mine = o.authorId == Sample.viewerId;
+    final sent = ref.watch(interestsSentProvider).containsKey(o.id);
+    final saved = ref.watch(savedProvider).contains(o.id);
+    final media = MediaQuery.of(context);
+    final interestCount = ref
+        .watch(interestsReceivedProvider)
+        .where((i) => i.opportunityId == o.id)
+        .length;
+
+    Widget action;
+    if (mine) {
+      action = AppButton(
+        interestCount > 0
+            ? 'Review interest · $interestCount'
+            : 'No interest yet',
+        onTap: interestCount > 0
+            ? () => showReviewInterestSheet(context)
+            : null,
+      );
+    } else if (o.kind == OpportunityKind.collab) {
+      action = SignatureButton(
+        'Message',
+        onTap: () {
+          final cid = ref
+              .read(conversationsProvider.notifier)
+              .start(
+                ownerId,
+                ThreadContext(
+                  ThreadKind.collab,
+                  'Collaboration',
+                  '${o.role} · ${o.project}',
+                  refId: o.id,
+                ),
+                media: o.media,
+              );
+          context.push(Paths.conversation(cid));
+        },
+      );
+    } else if (sent) {
+      action = AppButton(
+        'Interest sent',
+        icon: LucideIcons.check,
+        variant: ButtonVariant.outline,
+        onTap: () => _withdraw(context, ref, o),
+      );
+    } else {
+      action = SignatureButton(
+        'Show interest',
+        onTap: () => showInterestSheet(context, o),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    SizedBox(
+                      height: 500,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          const ColoredBox(color: Color(0xFF111111)),
+                          AppPhoto(o.media),
+                          Positioned(
+                            left: 20,
+                            bottom: 60,
+                            child: PlateLabel(kindLabel(o.kind)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(top: 460),
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpace.gutter,
+                        24,
+                        AppSpace.gutter,
+                        120 + media.padding.bottom,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AppColors.bg,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            o.projectType,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            o.role,
+                            style: const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.w600,
+                              height: 1.04,
+                              letterSpacing: -0.36,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Pressable(
+                            scale: 0.98,
+                            onTap: () => context.openParty(ref, ownerId),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PartyAvatar(ownerId, size: 26),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      owner,
+                                      style: const TextStyle(fontSize: 17),
+                                    ),
+                                    if (isOrg) ...[
+                                      const SizedBox(width: 4),
+                                      const VerifiedBadge(),
+                                    ],
+                                  ],
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 34),
+                                  child: Text(
+                                    o.project,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          InfoGroup(
+                            rows: [
+                              InfoRow(
+                                icon: LucideIcons.mapPin,
+                                primary: o.city,
+                              ),
+                              InfoRow(
+                                icon: LucideIcons.calendar,
+                                primary: o.dates,
+                              ),
+                              if (o.language != null)
+                                InfoRow(
+                                  icon: LucideIcons.languages,
+                                  primary: o.language!,
+                                ),
+                            ],
+                          ),
+                          if (o.kind != OpportunityKind.collab && !mine) ...[
+                            const SizedBox(height: 14),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 3),
+                                  child: Icon(
+                                    LucideIcons.users,
+                                    size: 14,
+                                    color: AppColors.text2,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '$owner sees your profile and decides whether to message you',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.4,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 28),
+                            child: Divider(height: 1, color: AppColors.line),
+                          ),
+                          const DetailSectionTitle('About'),
+                          BodyText(o.about),
+                          if (o.lookingFor.isNotEmpty) Bullets(o.lookingFor),
+                          if (o.highlight != null) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              o.highlight!,
+                              style: AppText.meta.copyWith(fontSize: 15),
+                            ),
+                          ],
+                          ..._project(context, ref, o),
+                          TrustNote(
+                            onReport: () =>
+                                showReportSheet(context, subject: o.role),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: media.padding.top + 8,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                WhiteCircleBtn(
+                  LucideIcons.chevronLeft,
+                  label: 'Back',
+                  onTap: () => context.pop(),
+                ),
+                const Spacer(),
+                WhiteCircleBtn(
+                  LucideIcons.share,
+                  label: 'Share',
+                  onTap: () => showShareSheet(
+                    context,
+                    ref,
+                    label: '${o.role} · ${o.project}',
+                    path: Paths.opportunity(o.id),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                WhiteCircleBtn(
+                  saved ? Icons.bookmark : LucideIcons.bookmark,
+                  label: saved ? 'Saved' : 'Save',
+                  onTap: () {
+                    ref.read(savedProvider.notifier).toggle(o.id);
+                    showToast(context, saved ? 'Removed from saved' : 'Saved');
+                  },
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: BookingBar(
+              title: o.compensation,
+              subtitle: o.closesInDays != null
+                  ? 'Closes in ${o.closesInDays} day${o.closesInDays == 1 ? '' : 's'}'
+                  : o.dates,
+              urgent: o.closesInDays != null && o.closesInDays! <= 7,
+              action: action,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A link to the project page when it is one we know.
+  List<Widget> _project(BuildContext context, WidgetRef ref, Opportunity o) {
+    final p = ref
+        .watch(catalogProvider)
+        .projects
+        .where((p) => p.title == o.project)
+        .firstOrNull;
+    if (p == null) return const [];
+    return [
+      const SizedBox(height: 28),
+      const DetailSectionTitle('The project'),
+      ThumbRow(
+        media: p.media,
+        title: p.title,
+        lines: [
+          '${p.format} · ${p.stage}',
+          if (p.logline.isNotEmpty) p.logline,
+        ],
+        onTap: () => context.push(Paths.project(p.id)),
+      ),
+    ];
+  }
+
+  void _withdraw(BuildContext context, WidgetRef ref, Opportunity o) {
+    showAppSheet<void>(
+      context,
+      title: 'Interest sent',
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            "${ref.read(catalogProvider).ownerName(o.orgId ?? o.authorId!)} can see your profile. If it's a fit, they'll message you.",
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              color: AppColors.text2,
+            ),
+          ),
+          const SizedBox(height: 20),
+          AppButton(
+            'Withdraw interest',
+            size: ButtonSize.l,
+            variant: ButtonVariant.danger,
+            onTap: () {
+              ref.read(interestsSentProvider.notifier).withdraw(o.id);
+              Navigator.pop(sheet);
+              showToast(context, 'Interest withdrawn');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Optional answers and a note, then send (`showInterest`).
+Future<void> showInterestSheet(BuildContext context, Opportunity o) =>
+    showAppSheet<void>(
+      context,
+      title: 'Show interest',
+      builder: (_) => _InterestBody(o: o, outer: context),
+    );
+
+class _InterestBody extends ConsumerStatefulWidget {
+  const _InterestBody({required this.o, required this.outer});
+
+  final Opportunity o;
+  final BuildContext outer;
+
+  @override
+  ConsumerState<_InterestBody> createState() => _InterestBodyState();
+}
+
+class _InterestBodyState extends ConsumerState<_InterestBody> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.o;
+    final owner = ref.watch(catalogProvider).ownerName(o.orgId ?? o.authorId!);
+    const lineStyle = TextStyle(
+      fontSize: 15,
+      height: 1.45,
+      color: AppColors.text2,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final l in [
+          '$owner sees your profile, your verified credits and your work.',
+          "If it's a fit, they message you. You can't message them from here.",
+          'You can withdraw any time before they message you.',
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(l, style: lineStyle),
+          ),
+        const SizedBox(height: 10),
+        Text(
+          'Everything below is optional. Paste a link if you have one.',
+          style: AppText.meta,
+        ),
+        const SizedBox(height: 16),
+        for (final q in o.questions) ...[
+          FieldLabel(q),
+          const AppField(maxLines: 2, minLines: 1),
+          const SizedBox(height: 14),
+        ],
+        const FieldLabel('Note'),
+        AppField(controller: _note, maxLines: 4, minLines: 2, maxLength: 280),
+        const SizedBox(height: 12),
+        AppButton(
+          'Send interest',
+          size: ButtonSize.l,
+          expand: true,
+          onTap: () {
+            ref.read(interestsSentProvider.notifier).send(o.id, _note.text);
+            Navigator.pop(context);
+            showToast(widget.outer, 'Interest sent to $owner');
+          },
+        ),
+      ],
+    );
+  }
+}

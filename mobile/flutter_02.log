@@ -1,0 +1,102 @@
+Flutter crash report.
+Please report a bug at https://github.com/flutter/flutter/issues.
+
+## command
+
+flutter analyze
+
+## exception
+
+FileSystemException: FileSystemException: Cannot create file, path = 'D:\Art and Artist Application\mobile\ios\Runner\GeneratedPluginRegistrant.h' (OS Error: The file or directory is corrupted and unreadable, errno = 1392)
+
+```
+#0      _checkForErrorResponse (dart:io/common.dart:58:9)
+#1      _File.create.<anonymous closure> (dart:io/file_impl.dart:314:11)
+#2      _rootRunUnary (dart:async/zone_root.dart:48:47)
+#3      _CustomZone.runUnary (dart:async/zone.dart:816:35)
+<asynchronous suspension>
+#4      ForwardingFile.create (package:file/src/forwarding/forwarding_file.dart:20:12)
+<asynchronous suspension>
+#5      ErrorHandlingFile.create.<anonymous closure> (package:flutter_tools/src/base/error_handling_io.dart:406:28)
+<asynchronous suspension>
+#6      _run (package:flutter_tools/src/base/error_handling_io.dart:1052:14)
+<asynchronous suspension>
+#7      _renderTemplateToFile (package:flutter_tools/src/flutter_plugins.dart:98:3)
+<asynchronous suspension>
+#8      writeIOSPluginRegistrant (package:flutter_tools/src/flutter_plugins.dart:921:3)
+<asynchronous suspension>
+#9      injectPlugins (package:flutter_tools/src/flutter_plugins.dart:1445:7)
+<asynchronous suspension>
+#10     FlutterProject.ensureReadyForPlatformSpecificTooling (package:flutter_tools/src/project.dart:471:5)
+<asynchronous suspension>
+#11     FlutterCommand.regeneratePlatformSpecificToolingIfApplicable (package:flutter_tools/src/runner/flutter_command.dart:2059:5)
+<asynchronous suspension>
+#12     FlutterCommand.verifyThenRunCommand (package:flutter_tools/src/runner/flutter_command.dart:1983:7)
+<asynchronous suspension>
+#13     FlutterCommand.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command.dart:1663:27)
+<asynchronous suspension>
+#14     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#15     CommandRunner.runCommand (package:args/command_runner.dart:212:13)
+<asynchronous suspension>
+#16     FlutterCommandRunner.runCommand.<anonymous closure> (package:flutter_tools/src/runner/flutter_command_runner.dart:496:9)
+<asynchronous suspension>
+#17     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#18     FlutterCommandRunner.runCommand (package:flutter_tools/src/runner/flutter_command_runner.dart:431:5)
+<asynchronous suspension>
+#19     FlutterCommandRunner.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command_runner.dart:307:33)
+<asynchronous suspension>
+#20     run.<anonymous closure>.<anonymous closure> (package:flutter_tools/runner.dart:104:11)
+<asynchronous suspension>
+#21     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)
+<asynchronous suspension>
+#22     main (package:flutter_tools/executable.dart:103:3)
+<asynchronous suspension>
+```
+
+## flutter doctor
+
+```
+[✓] Flutter (Channel stable, 3.47.7, on Microsoft Windows [Version 10.0.19045.6456], locale en-US) [278ms]
+    • Flutter version 3.47.7 on channel stable at C:\Users\AKSHAY\dev\flutter
+    • Upstream repository https://github.com/flutter/flutter.git
+    • Framework revision abaf9c5237 (11 days ago), 2026-10-08 09:51:21 -0700
+    • Engine revision deb287481e
+    • Dart version 3.13.5
+    • DevTools version 2.60.0
+    • Feature flags: enable-web, enable-linux-desktop, enable-macos-desktop, enable-windows-desktop, enable-android, enable-ios, no-cli-animations, enable-native-assets, enable-record-use, enable-swift-package-manager, omit-legacy-version-file, enable-lldb-debugging, enable-uiscene-migration
+
+[✓] Windows Version (10 Pro 64-bit, 22H2, 2009) [1,008ms]
+
+[✓] Android toolchain - develop for Android devices (Android SDK version 36.1.0) [1,797ms]
+    • Android SDK at C:\Users\AKSHAY\AppData\Local\Android\Sdk
+    • Emulator version unknown
+    • Platform android-36, build-tools 36.1.0
+    • ANDROID_HOME = C:\Users\AKSHAY\AppData\Local\Android\Sdk
+    • ANDROID_SDK_ROOT = C:\Users\AKSHAY\AppData\Local\Android\Sdk
+    • Java binary at: C:\Users\AKSHAY\dev\jdk-17.0.20.1+1\bin\java
+      This JDK is specified in your Flutter configuration.
+      To change the current JDK, run: `flutter config --jdk-dir="path/to/jdk"`.
+    • Java version OpenJDK Runtime Environment Temurin-17.0.20.1+1 (build 17.0.20.1+1)
+    • All Android licenses accepted.
+
+[✓] Chrome - develop for the web [173ms]
+    • Chrome at C:\Program Files\Google\Chrome\Application\chrome.exe
+
+[✗] Visual Studio - develop Windows apps [172ms]
+    ✗ Visual Studio not installed; this is necessary to develop Windows apps.
+      Download at https://visualstudio.microsoft.com/downloads/.
+      Please install the "Desktop development with C++" workload, including all of its default components
+
+[✓] Connected device (4 available) [446ms]
+    • sdk gphone64 x86 64 (mobile) • 192.168.0.7:5557 • android-x64    • Android 16 (API 36) (emulator)
+    • Windows (desktop)            • windows          • windows-x64    • Microsoft Windows [Version 10.0.19045.6456]
+    • Chrome (web)                 • chrome           • web-javascript • Google Chrome 155.0.8059.85
+    • Edge (web)                   • edge             • web-javascript • Microsoft Edge 92.0.902.67
+
+[✓] Network resources [688ms]
+    • All expected network resources are available.
+
+! Doctor found issues in 1 category.
+```

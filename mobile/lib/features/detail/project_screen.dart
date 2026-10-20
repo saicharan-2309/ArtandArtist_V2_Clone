@@ -1,0 +1,939 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/format.dart';
+import '../../core/router/routes.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/media_viewer.dart';
+import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/pressable.dart';
+import '../../core/widgets/stars.dart';
+import '../../data/activity.dart';
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../../data/saved.dart';
+import '../../data/sample_data.dart';
+import '../discover/widgets/discover_tiles.dart';
+import '../shared/report_sheet.dart';
+
+const _amber = Color(0xFFA8620A);
+
+/// A project's public page (`work`).
+class ProjectScreen extends ConsumerStatefulWidget {
+  const ProjectScreen(this.id, {super.key});
+
+  final String id;
+
+  @override
+  ConsumerState<ProjectScreen> createState() => _ProjectScreenState();
+}
+
+class _ProjectScreenState extends ConsumerState<ProjectScreen> {
+  final _scroll = ScrollController();
+  final _rolesKey = GlobalKey();
+  bool _compact = false;
+
+  static const _heroH = 540.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final c = _scroll.offset > _heroH - 120;
+      if (c != _compact) setState(() => _compact = c);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toRoles() {
+    final ctx = _rolesKey.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ref.watch(catalogProvider);
+    final p = c.project(widget.id);
+    final media = MediaQuery.of(context);
+    final saved = ref.watch(savedProvider).contains(p.id);
+    final mine = ref.watch(myReviewsProvider)[p.id];
+    final reviews = [
+      ?mine,
+      ...c
+          .reviews(p.id)
+          .where((r) => r.personId != Sample.viewerId || mine == null),
+    ];
+    final count = reviews.length;
+    final avg = count == 0
+        ? 0.0
+        : reviews.map((r) => r.stars).reduce((a, b) => a + b) / count;
+    final roles = c.opportunities
+        .where(
+          (o) => o.project == p.title || o.project.startsWith('${p.title} '),
+        )
+        .toList();
+    final buzz = [
+      ...c.reviews(p.id).where((r) => r.text.isNotEmpty && !r.spoiler),
+    ]..sort((a, b) => b.stars.compareTo(a.stars));
+    final stills = [?Sample.poster(p.id), p.media];
+    final owner = c.projectOwnerName(p);
+    final ownerId = p.orgIds.isNotEmpty ? p.orgIds.first : p.ownerId!;
+    final metaParts = p.format.split(' · ');
+    final meta = [...metaParts, p.isReleased ? p.year : p.stage].join(' | ');
+
+    Widget glassBtn(IconData icon, String label, VoidCallback onTap) =>
+        Pressable(
+          semanticLabel: label,
+          scale: 0.9,
+          onTap: onTap,
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0x6B121214),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0x2EFFFFFF)),
+                ),
+                child: Icon(icon, size: 18, color: Colors.white),
+              ),
+            ),
+          ),
+        );
+
+    final ctaLabel = p.isReleased
+        ? (mine == null ? 'Rate and review' : 'Edit your review')
+        : roles.isNotEmpty
+        ? 'See open roles · ${roles.length}'
+        : null;
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    SizedBox(
+                      height: _heroH,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          const ColoredBox(color: Colors.black),
+                          AppPhoto(
+                            Sample.poster(p.id) ?? p.media,
+                            alignment: Alignment.topCenter,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(top: _heroH - 26),
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpace.gutter,
+                        12,
+                        AppSpace.gutter,
+                        (ctaLabel == null ? 40 : 110) + media.padding.bottom,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AppColors.bg,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(22),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x3806141B),
+                            offset: Offset(0, -12),
+                            blurRadius: 32,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 44,
+                              height: 4,
+                              margin: const EdgeInsets.only(bottom: 18),
+                              decoration: BoxDecoration(
+                                color: AppColors.hairline,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            p.title,
+                            style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            meta,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                          if (p.isReleased && p.releaseDate != null)
+                            Text(
+                              'Released ${Fmt.date(p.releaseDate!)}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: () => context.openParty(ref, ownerId),
+                            child: Text.rich(
+                              TextSpan(
+                                text: 'By ',
+                                children: [
+                                  TextSpan(
+                                    text: owner,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.text,
+                                    ),
+                                  ),
+                                  if (c.projectOwnerVerified(p))
+                                    const WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: Padding(
+                                        padding: EdgeInsets.only(left: 4),
+                                        child: VerifiedBadge(size: 13),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: const BoxDecoration(
+                              border: Border.symmetric(
+                                horizontal: BorderSide(color: AppColors.line),
+                              ),
+                            ),
+                            child: p.isReleased
+                                ? Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        size: 16,
+                                        color: _amber,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          count == 0
+                                              ? 'No ratings yet'
+                                              : '${Fmt.rating(avg)} · $count rating${count == 1 ? '' : 's'}',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: _amber,
+                                          ),
+                                        ),
+                                      ),
+                                      AppButton(
+                                        mine == null ? 'Rate' : 'Your rating',
+                                        icon: LucideIcons.star,
+                                        size: ButtonSize.s,
+                                        variant: ButtonVariant.outline,
+                                        onTap: () =>
+                                            showRateSheet(context, p.id),
+                                      ),
+                                    ],
+                                  )
+                                : Text(
+                                    'In ${p.stage.toLowerCase()}',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: _amber,
+                                    ),
+                                  ),
+                          ),
+                          if (p.ownerId == Sample.viewerId && p.orgIds.isEmpty)
+                            _OwnerPanel(p, roles: roles.length),
+                          if (p.logline.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              p.logline,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.5,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                          ],
+                          if (!p.isReleased && roles.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Pressable(
+                              scale: 0.98,
+                              onTap: _toRoles,
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: AppColors.bg,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: AppColors.fillStrong,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      alignment: Alignment.center,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.text,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        '${roles.length}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Hiring now',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${roles.length} open role${roles.length == 1 ? '' : 's'} on this project',
+                                            style: AppText.meta,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 18,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (buzz.isNotEmpty) ...[
+                            _H2(
+                              'Buzz around this film',
+                              action: (
+                                'All reviews',
+                                () => context.push(Paths.filmReviews(p.id)),
+                              ),
+                            ),
+                            SizedBox(
+                              height: 172,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                clipBehavior: Clip.none,
+                                itemCount: buzz.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 12),
+                                itemBuilder: (_, i) => _BuzzCard(buzz[i]),
+                              ),
+                            ),
+                          ],
+                          if (p.credits.isNotEmpty) ...[
+                            const _H2('Cast and crew'),
+                            Wrap(
+                              runSpacing: 14,
+                              children: [
+                                for (final cr in p.credits)
+                                  FractionallySizedBox(
+                                    widthFactor: 0.5,
+                                    child: _CreditPerson(cr),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    LucideIcons.circleCheck,
+                                    size: 13,
+                                    color: AppColors.verified,
+                                  ),
+                                ),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Every credit issued by the production and accepted by the person',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const _H2('Posters and stills'),
+                          _Stills(stills),
+                          if (roles.isNotEmpty) ...[
+                            KeyedSubtree(
+                              key: _rolesKey,
+                              child: const _H2('Open roles'),
+                            ),
+                            for (final (i, o) in roles.indexed) ...[
+                              if (i > 0)
+                                const Divider(height: 1, color: AppColors.line),
+                              OpportunityListRow(
+                                opportunity: o,
+                                onTap: () =>
+                                    context.push(Paths.opportunity(o.id)),
+                              ),
+                            ],
+                          ],
+                          const SizedBox(height: 24),
+                          GestureDetector(
+                            onTap: () =>
+                                showReportSheet(context, subject: p.title),
+                            child: const Text(
+                              'Report this project',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.text2,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // Compact title bar once the poster scrolls away.
+          IgnorePointer(
+            ignoring: !_compact,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 160),
+              opacity: _compact ? 1 : 0,
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    height: media.padding.top + 64,
+                    color: const Color(0xB3101012),
+                    alignment: Alignment.bottomCenter,
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      p.title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: media.padding.top + 8,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                glassBtn(LucideIcons.chevronLeft, 'Back', () => context.pop()),
+                const Spacer(),
+                glassBtn(
+                  saved ? Icons.bookmark : LucideIcons.bookmark,
+                  saved ? 'Saved' : 'Save',
+                  () {
+                    ref.read(savedProvider.notifier).toggle(p.id);
+                    showToast(context, saved ? 'Removed from saved' : 'Saved');
+                  },
+                ),
+                const SizedBox(width: 8),
+                glassBtn(
+                  LucideIcons.share,
+                  'Share',
+                  () => showShareSheet(
+                    context,
+                    ref,
+                    label: p.title,
+                    path: Paths.project(p.id),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (ctaLabel != null)
+            Positioned(
+              left: AppSpace.gutter,
+              right: AppSpace.gutter,
+              bottom: 18 + media.padding.bottom,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(AppRadii.pill),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x59000000),
+                      offset: Offset(0, 8),
+                      blurRadius: 22,
+                    ),
+                  ],
+                ),
+                child: AppButton(
+                  ctaLabel,
+                  size: ButtonSize.l,
+                  expand: true,
+                  onTap: p.isReleased
+                      ? () => showRateSheet(context, p.id)
+                      : _toRoles,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _H2 extends StatelessWidget {
+  const _H2(this.text, {this.action});
+
+  final String text;
+  final (String, VoidCallback)? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 32, bottom: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (action != null)
+            GestureDetector(
+              onTap: action!.$2,
+              child: Text(
+                action!.$1,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BuzzCard extends ConsumerWidget {
+  const _BuzzCard(this.r);
+
+  final FilmReview r;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(catalogProvider).person(r.personId);
+    return Pressable(
+      scale: 0.98,
+      onTap: () => context.openParty(ref, p.id),
+      child: Container(
+        width: 238,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.bg,
+          borderRadius: BorderRadius.circular(AppRadii.l),
+          border: Border.all(color: AppColors.fillStrong),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '★' * r.stars.round(),
+              style: const TextStyle(
+                fontSize: 14,
+                color: _amber,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: Text(
+                '“${r.text}”',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
+              ),
+            ),
+            Text(
+              '${p.name} · ${p.role}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: AppColors.text2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CreditPerson extends ConsumerWidget {
+  const _CreditPerson(this.cr);
+
+  final Credit cr;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(catalogProvider).person(cr.personId);
+    return Pressable(
+      scale: 0.97,
+      onTap: () => context.openParty(ref, p.id),
+      child: Row(
+        children: [
+          Avatar(p.photo, size: 52, initials: p.initials),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  cr.role,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppColors.text2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stills extends StatelessWidget {
+  const _Stills(this.items);
+
+  final List<Media> items;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(int i, double h) => Pressable(
+      scale: 0.98,
+      onTap: () => openMediaViewer(context, items: items, index: i),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.m),
+        child: SizedBox(height: h, child: AppPhoto(items[i])),
+      ),
+    );
+    if (items.length == 1) return tile(0, 240);
+    return Row(
+      children: [
+        Expanded(child: tile(0, 234)),
+        const SizedBox(width: 10),
+        Expanded(child: tile(1, 234)),
+      ],
+    );
+  }
+}
+
+/// Stars and an optional short review (`review`).
+Future<void> showRateSheet(BuildContext context, String projectId) =>
+    showAppSheet<void>(
+      context,
+      title: 'Your review',
+      builder: (_) => _RateBody(projectId: projectId, outer: context),
+    );
+
+class _RateBody extends ConsumerStatefulWidget {
+  const _RateBody({required this.projectId, required this.outer});
+
+  final String projectId;
+  final BuildContext outer;
+
+  @override
+  ConsumerState<_RateBody> createState() => _RateBodyState();
+}
+
+class _RateBodyState extends ConsumerState<_RateBody> {
+  late final FilmReview? _existing = ref.read(
+    myReviewsProvider,
+  )[widget.projectId];
+  late int _stars =
+      _existing?.stars.round() ??
+      (ref
+              .read(catalogProvider)
+              .viewerReview(widget.projectId)
+              ?.stars
+              .round() ??
+          0);
+  late final _text = TextEditingController(
+    text:
+        _existing?.text ??
+        ref.read(catalogProvider).viewerReview(widget.projectId)?.text ??
+        '',
+  );
+  bool _spoiler = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(catalogProvider).project(widget.projectId);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Text(
+            p.title,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Semantics(
+                button: true,
+                label: '$i star${i == 1 ? '' : 's'}',
+                selected: i <= _stars,
+                child: GestureDetector(
+                  onTap: () => setState(() => _stars = i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Icon(
+                      Icons.star_rounded,
+                      size: 44,
+                      color: i <= _stars
+                          ? AppColors.star
+                          : AppColors.fillStrong,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            'Review (optional)',
+            style: TextStyle(fontSize: 13, color: AppColors.text2),
+          ),
+        ),
+        TextField(
+          controller: _text,
+          maxLength: 280,
+          maxLines: 4,
+          minLines: 3,
+          textCapitalization: TextCapitalization.sentences,
+          style: const TextStyle(fontSize: 17, height: 1.4),
+          decoration: InputDecoration(
+            hintText: 'What stayed with you? Keep it about the work.',
+            hintStyle: const TextStyle(color: AppColors.text3),
+            filled: true,
+            fillColor: AppColors.fill,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadii.m),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            Checkbox(
+              value: _spoiler,
+              activeColor: AppColors.action,
+              onChanged: (v) => setState(() => _spoiler = v ?? false),
+            ),
+            const Text('Contains spoilers', style: TextStyle(fontSize: 15)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          'Post',
+          size: ButtonSize.l,
+          expand: true,
+          onTap: _stars == 0
+              ? null
+              : () {
+                  ref
+                      .read(myReviewsProvider.notifier)
+                      .save(
+                        widget.projectId,
+                        FilmReview(
+                          personId: Sample.viewerId,
+                          stars: _stars.toDouble(),
+                          text: _text.text.trim(),
+                          hoursAgo: 82,
+                          spoiler: _spoiler,
+                        ),
+                      );
+                  Navigator.pop(context);
+                  showToast(widget.outer, 'Review posted');
+                },
+        ),
+        if (_existing != null) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: AppButton(
+              'Delete review',
+              variant: ButtonVariant.plain,
+              onTap: () {
+                ref.read(myReviewsProvider.notifier).delete(widget.projectId);
+                Navigator.pop(context);
+                showToast(widget.outer, 'Review deleted');
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tools for a project the viewer started: stage, roles, sharing.
+class _OwnerPanel extends ConsumerWidget {
+  const _OwnerPanel(this.p, {required this.roles});
+
+  final Project p;
+  final int roles;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shared = p.isReleased || p.logline.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.fill,
+        borderRadius: BorderRadius.circular(AppRadii.l),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Your project',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            shared
+                ? 'Shared on your profile as an independent project.'
+                : 'Only you can see this until you add a logline and share it.',
+            style: AppText.meta,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              AppButton(
+                roles == 0 ? 'Add a role' : 'Add another role',
+                icon: LucideIcons.plus,
+                size: ButtonSize.s,
+                onTap: () => context.push(
+                  Uri(
+                    path: Paths.composeCollab('looking'),
+                    queryParameters: {'project': p.title},
+                  ).toString(),
+                ),
+              ),
+              AppButton(
+                'Share',
+                icon: LucideIcons.share,
+                size: ButtonSize.s,
+                variant: ButtonVariant.outline,
+                onTap: () => showShareSheet(
+                  context,
+                  ref,
+                  label: p.title,
+                  path: Paths.project(p.id),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

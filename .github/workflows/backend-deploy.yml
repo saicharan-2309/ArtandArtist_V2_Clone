@@ -1,0 +1,67 @@
+name: Deploy backend to Cloud Run
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation (no long-lived JSON keys)
+
+env:
+  REGION: asia-south1
+  REPOSITORY: artonym
+  API_SERVICE: artonym-api
+  WORKER_POOL: artonym-worker
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push image
+        id: image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${REPOSITORY}/api:${GITHUB_SHA}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" backend
+          docker push "$IMAGE"
+          echo "uri=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      # Non-secret config comes from repository variables; secrets from Secret Manager.
+      - name: Deploy API service
+        run: |
+          gcloud run deploy "$API_SERVICE" \
+            --image "${{ steps.image.outputs.uri }}" \
+            --region "$REGION" \
+            --service-account "${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --allow-unauthenticated \
+            --network "${{ vars.GCP_VPC_NETWORK }}" --subnet "${{ vars.GCP_VPC_SUBNET }}" \
+            --vpc-egress private-ranges-only \
+            --set-env-vars "APP_ENV=prod,SUPABASE_URL=${{ vars.SUPABASE_URL }},CLERK_ISSUER=${{ vars.CLERK_ISSUER }},REDIS_URL=${{ vars.REDIS_URL }},RAZORPAY_KEY_ID=${{ vars.RAZORPAY_KEY_ID }},DIGILOCKER_REDIRECT_URI=${{ vars.DIGILOCKER_REDIRECT_URI }}" \
+            --set-secrets "SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest,CLERK_WEBHOOK_SECRET=clerk-webhook-secret:latest,SENTRY_DSN=sentry-dsn-backend:latest,RAZORPAY_KEY_SECRET=razorpay-key-secret:latest,RAZORPAY_WEBHOOK_SECRET=razorpay-webhook-secret:latest"
+
+      # Celery doesn't serve HTTP, so it runs as a Cloud Run worker pool rather than a service.
+      - name: Deploy Celery worker pool
+        run: |
+          gcloud beta run worker-pools deploy "$WORKER_POOL" \
+            --image "${{ steps.image.outputs.uri }}" \
+            --region "$REGION" \
+            --service-account "${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --network "${{ vars.GCP_VPC_NETWORK }}" --subnet "${{ vars.GCP_VPC_SUBNET }}" \
+            --vpc-egress private-ranges-only \
+            --command celery \
+            --args "-A,app.workers.celery_app,worker,--loglevel=INFO,--concurrency=2" \
+            --set-env-vars "APP_ENV=prod,SUPABASE_URL=${{ vars.SUPABASE_URL }},REDIS_URL=${{ vars.REDIS_URL }}" \
+            --set-secrets "SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest,SENTRY_DSN=sentry-dsn-backend:latest"

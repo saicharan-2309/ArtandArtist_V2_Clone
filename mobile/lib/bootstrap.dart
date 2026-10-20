@@ -1,0 +1,42 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'app.dart';
+import 'core/auth/clerk_token_bridge.dart';
+import 'core/config/env.dart';
+import 'core/storage/local_cache.dart';
+
+Future<void> bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalCache.init();
+
+  final tokenBridge = ClerkTokenBridge();
+
+  // Supabase trusts Clerk-issued JWTs (third-party auth), so the client
+  // sends the Clerk session token instead of using Supabase Auth.
+  if (Env.supabaseUrl.isNotEmpty && Env.supabasePublishableKey.isNotEmpty) {
+    await Supabase.initialize(
+      url: Env.supabaseUrl,
+      publishableKey: Env.supabasePublishableKey,
+      accessToken: tokenBridge.token,
+    );
+  }
+
+  final app = ProviderScope(
+    overrides: [clerkTokenBridgeProvider.overrideWithValue(tokenBridge)],
+    child: const ArtonymApp(),
+  );
+
+  if (Env.sentryDsn.isEmpty) {
+    runApp(app);
+    return;
+  }
+  await SentryFlutter.init((options) {
+    options.dsn = Env.sentryDsn;
+    options.environment = Env.appEnv;
+    options.tracesSampleRate = Env.isProd ? 0.2 : 1.0;
+    options.sendDefaultPii = false;
+  }, appRunner: () => runApp(SentryWidget(child: app)));
+}

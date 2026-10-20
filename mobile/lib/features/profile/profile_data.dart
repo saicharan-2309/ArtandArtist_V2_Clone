@@ -1,0 +1,177 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../../data/profiles.dart';
+
+/// The viewer's availability (`Open to work from 3 Oct`).
+class Availability {
+  const Availability({required this.open, this.from, this.where = ''});
+
+  final bool open;
+
+  /// Null means "from now".
+  final DateTime? from;
+  final String where;
+
+  Availability copyWith({
+    bool? open,
+    DateTime? from,
+    bool fromNow = false,
+    String? where,
+  }) => Availability(
+    open: open ?? this.open,
+    from: fromNow ? null : from ?? this.from,
+    where: where ?? this.where,
+  );
+}
+
+class _AvailabilityNotifier extends Notifier<Availability> {
+  @override
+  Availability build() {
+    final now = DateTime.now();
+    return Availability(
+      open: true,
+      from: DateTime(now.year, 10, 3),
+      where: 'Hyderabad · will travel',
+    );
+  }
+
+  void set(Availability a) => state = a;
+}
+
+final availabilityProvider =
+    NotifierProvider<_AvailabilityNotifier, Availability>(
+      _AvailabilityNotifier.new,
+    );
+
+/// Edits the viewer has made to their own profile on this device.
+class ViewerProfile {
+  const ViewerProfile({this.person, this.bio});
+
+  final Person? person;
+  final String? bio;
+}
+
+class _ViewerProfileNotifier extends Notifier<ViewerProfile> {
+  @override
+  ViewerProfile build() => const ViewerProfile();
+
+  void save({required Person person, required String bio}) =>
+      state = ViewerProfile(person: person, bio: bio);
+}
+
+final viewerProfileProvider =
+    NotifierProvider<_ViewerProfileNotifier, ViewerProfile>(
+      _ViewerProfileNotifier.new,
+    );
+
+/// A person as shown on their profile, with the viewer's own edits applied.
+final profilePersonProvider = Provider.family<Person, String>((ref, id) {
+  final base = ref.watch(catalogProvider).person(id);
+  if (id != ref.watch(catalogProvider).viewer.id) return base;
+  return ref.watch(viewerProfileProvider).person ?? base;
+});
+
+final bioProvider = Provider.family<String?, String>((ref, id) {
+  if (id == ref.watch(catalogProvider).viewer.id) {
+    return ref.watch(viewerProfileProvider).bio ?? Profiles.bios[id];
+  }
+  return Profiles.bios[id];
+});
+
+/// Credits waiting for the viewer. Accepting one moves it onto the profile.
+class PendingCredits extends Notifier<List<PendingCredit>> {
+  @override
+  List<PendingCredit> build() => Profiles.pendingCredits;
+
+  void resolve(String id) => state = [
+    for (final c in state)
+      if (c.id != id) c,
+  ];
+}
+
+final pendingCreditsProvider =
+    NotifierProvider<PendingCredits, List<PendingCredit>>(PendingCredits.new);
+
+/// Credits the viewer accepted in this session, shown with the others.
+class _AcceptedNotifier extends Notifier<List<PendingCredit>> {
+  @override
+  List<PendingCredit> build() => const [];
+  void add(PendingCredit c) => state = [c, ...state];
+}
+
+final acceptedCreditsProvider =
+    NotifierProvider<_AcceptedNotifier, List<PendingCredit>>(
+      _AcceptedNotifier.new,
+    );
+
+/// A verified credit as shown on a profile: project, role and the house
+/// that issued it.
+class ProfileCredit {
+  const ProfileCredit(this.project, this.role, this.orgName);
+
+  final Project project;
+  final String role;
+  final String? orgName;
+}
+
+final profileCreditsProvider = Provider.family<List<ProfileCredit>, String>((
+  ref,
+  personId,
+) {
+  final c = ref.watch(catalogProvider);
+  final accepted = personId == c.viewer.id
+      ? ref.watch(acceptedCreditsProvider)
+      : const <PendingCredit>[];
+  String? house(Project p) =>
+      p.orgIds.isEmpty ? null : c.org(p.orgIds.first).name;
+  final list = [
+    for (final a in accepted)
+      ProfileCredit(c.project(a.projectId), a.role, c.org(a.orgId).name),
+    for (final p in c.projects)
+      for (final cr in p.credits)
+        if (cr.personId == personId) ProfileCredit(p, cr.role, house(p)),
+  ];
+  list.sort((a, b) => b.project.year.compareTo(a.project.year));
+  return list;
+});
+
+/// The viewer's edits to skills, details and links.
+class _ExtraNotifier extends Notifier<ProfileExtra?> {
+  @override
+  ProfileExtra? build() => null;
+  void set(ProfileExtra e) => state = e;
+}
+
+final viewerExtraProvider = NotifierProvider<_ExtraNotifier, ProfileExtra?>(
+  _ExtraNotifier.new,
+);
+
+final profileExtraProvider = Provider.family<ProfileExtra, String>((ref, id) {
+  if (id == ref.watch(catalogProvider).viewer.id) {
+    return ref.watch(viewerExtraProvider) ?? Profiles.extra(id);
+  }
+  return Profiles.extra(id);
+});
+
+/// The viewer's portfolio after removals and reordering.
+class _PortfolioNotifier extends Notifier<List<WorkImage>?> {
+  @override
+  List<WorkImage>? build() => null;
+  void set(List<WorkImage> w) => state = w;
+}
+
+final viewerPortfolioProvider =
+    NotifierProvider<_PortfolioNotifier, List<WorkImage>?>(
+      _PortfolioNotifier.new,
+    );
+
+final portfolioProvider = Provider.family<List<WorkImage>, String>((ref, id) {
+  if (id == ref.watch(catalogProvider).viewer.id) {
+    return ref.watch(viewerPortfolioProvider) ??
+        Profiles.portfolios[id] ??
+        const [];
+  }
+  return Profiles.portfolios[id] ?? const [];
+});

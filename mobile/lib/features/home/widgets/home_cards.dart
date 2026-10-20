@@ -1,0 +1,849 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../core/format.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_photo.dart';
+import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/save_button.dart';
+import '../../../core/widgets/snap_physics.dart';
+import '../../../data/models.dart';
+import '../home_feed.dart';
+
+/// Horizontal rail with gutter padding and snapping (`.ccards`, `.csoon` …).
+class Rail extends StatelessWidget {
+  const Rail({
+    required this.itemWidth,
+    required this.height,
+    required this.children,
+    this.gap = 12,
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpace.gutter,
+      2,
+      AppSpace.gutter,
+      6,
+    ),
+    super.key,
+  });
+
+  final double itemWidth;
+  final double height;
+  final double gap;
+  final EdgeInsets padding;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height + padding.vertical,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        physics: SnapPhysics(extent: itemWidth + gap),
+        padding: padding,
+        itemCount: children.length,
+        separatorBuilder: (_, _) => SizedBox(width: gap),
+        itemBuilder: (_, i) => SizedBox(width: itemWidth, child: children[i]),
+      ),
+    );
+  }
+}
+
+/// Opportunity row with thumbnail and save (`.dh-irow`).
+class OpportunityRow extends StatelessWidget {
+  const OpportunityRow({
+    required this.opportunity,
+    required this.owner,
+    this.onTap,
+    super.key,
+  });
+
+  final Opportunity opportunity;
+  final String owner;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = opportunity;
+    final fact = [
+      if (o.closesInDays != null) 'Closes in ${o.closesInDays} days',
+      if (o.paid) 'Paid',
+      o.city.split(' & ').first,
+    ].join(' · ');
+    const ellipsis = TextOverflow.ellipsis;
+
+    return Container(
+      height: 84,
+      decoration: AppDecor.card(),
+      padding: const EdgeInsets.only(right: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Pressable(
+              onTap: onTap,
+              semanticLabel: '${o.role}, ${o.project}',
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox.square(
+                        dimension: 64,
+                        child: AppPhoto(o.media),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            o.role,
+                            maxLines: 1,
+                            overflow: ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            '${o.project} · $owner',
+                            maxLines: 1,
+                            overflow: ellipsis,
+                            style: AppText.meta,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            fact,
+                            maxLines: 1,
+                            overflow: ellipsis,
+                            style: AppText.meta.copyWith(
+                              color: AppColors.text,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SaveButton(id: o.id, label: o.role),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Explore by craft" object card (`.xcraft`).
+class CraftCard extends StatelessWidget {
+  const CraftCard({
+    required this.label,
+    required this.object,
+    required this.tone,
+    this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final String object;
+  final int tone;
+  final VoidCallback? onTap;
+
+  static const _tones = [
+    Color(0xFFDFE6EA),
+    Color(0xFFE5E1EE),
+    Color(0xFFE2EBE6),
+    Color(0xFFEFE3E1),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: '$label: see work',
+      child: Container(
+        decoration: AppDecor.card(radius: 22).copyWith(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.surface, _tones[tone % 4]],
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 10,
+              right: 10,
+              top: 14,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: Center(
+                child: Image.asset(
+                  Media.asset('crafts/$object'),
+                  width: 104,
+                  height: 104,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Network digest card with three or four rows (`.ccard`).
+class NetworkCardView extends StatelessWidget {
+  const NetworkCardView({required this.card, this.onOpen, super.key});
+
+  final NetworkCard card;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: AppDecor.card(radius: 20),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card.title,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    Text(
+                      card.subtitle,
+                      style: AppText.meta.copyWith(height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: onOpen,
+                child: const SizedBox.square(
+                  dimension: 32,
+                  child: Icon(
+                    LucideIcons.chevronRight,
+                    size: 20,
+                    color: AppColors.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          for (final row in card.rows) _NetworkRowView(row: row),
+        ],
+      ),
+    );
+  }
+}
+
+class _NetworkRowView extends StatelessWidget {
+  const _NetworkRowView({required this.row});
+
+  final NetworkRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final round = row.shape == LeadShape.round;
+    return Pressable(
+      onTap: () {},
+      semanticLabel: row.text,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.fill,
+                shape: round ? BoxShape.circle : BoxShape.rectangle,
+                borderRadius: round ? null : BorderRadius.circular(14),
+                border: Border.all(color: AppColors.hairline),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: AppPhoto(row.lead),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    row.meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.small,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tall poster card for upcoming projects (`.csoon-card`).
+class ComingSoonCard extends StatelessWidget {
+  const ComingSoonCard({required this.item, this.onTap, super.key});
+
+  final ComingSoon item;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const sub = TextStyle(fontSize: 13, color: Color(0xD1FFFFFF), height: 1.4);
+    return Pressable(
+      scale: 0.985,
+      onTap: onTap,
+      semanticLabel: item.project.title,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.ink,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x8006141B),
+              offset: Offset(0, 14),
+              blurRadius: 28,
+              spreadRadius: -16,
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AppPhoto(item.project.media),
+            const _BottomShade(),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 17,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.project.title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(item.when, style: sub),
+                  if (item.followers?.isNotEmpty ?? false)
+                    Text(item.followers!, style: sub),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Event card with photo, category and date (`.dh-event-card`).
+class EventCard extends StatelessWidget {
+  const EventCard({required this.event, this.onTap, super.key});
+
+  final AppEvent event;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    return Container(
+      decoration: AppDecor.card(radius: 18),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Pressable(
+            scale: 0.985,
+            onTap: onTap,
+            semanticLabel:
+                '${e.title}. ${Fmt.dayDateTime(e.start)}. ${e.city}. Free.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(aspectRatio: 4 / 3, child: AppPhoto(e.media)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.type.label,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      SizedBox(
+                        height: 46,
+                        child: Text(
+                          e.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(Fmt.dayDateTime(e.start), style: AppText.small),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Expanded(child: Text(e.city, style: AppText.small)),
+                          const Text(
+                            'Free',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: SaveButton(
+              id: e.id,
+              label: e.title,
+              style: SaveStyle.floating,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dark film card with rating, a quote and the viewer's own rating (`.fcard`).
+class FilmTalkCard extends StatelessWidget {
+  const FilmTalkCard({
+    required this.film,
+    required this.quoteBy,
+    required this.onRate,
+    this.onTap,
+    super.key,
+  });
+
+  final FilmTalk film;
+  final Person quoteBy;
+  final ValueChanged<int> onRate;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A06141B),
+            offset: Offset(0, 1),
+            blurRadius: 2,
+          ),
+          BoxShadow(
+            color: Color(0x7306141B),
+            offset: Offset(0, 14),
+            blurRadius: 28,
+            spreadRadius: -14,
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Pressable(
+            scale: 0.985,
+            onTap: onTap,
+            semanticLabel: film.project.title,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AppPhoto(film.project.media),
+                const _BottomShade(strong: true),
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 68,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        film.project.title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '★ ${Fmt.rating(film.rating)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            TextSpan(text: ' · ${film.count} ratings'),
+                          ],
+                        ),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xD1FFFFFF),
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '“${film.quote.text}”',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xF0FFFFFF),
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Avatar(
+                            quoteBy.photo,
+                            size: 20,
+                            initials: quoteBy.initials,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            quoteBy.name,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xC7FFFFFF),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: _MyRating(stars: film.myStars, onRate: onRate),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MyRating extends StatelessWidget {
+  const _MyRating({required this.stars, required this.onRate});
+
+  final double? stars;
+  final ValueChanged<int> onRate;
+
+  @override
+  Widget build(BuildContext context) {
+    final rated = stars != null;
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: const Color(0x29FFFFFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x33FFFFFF)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 1; i <= 5; i++)
+            Semantics(
+              button: true,
+              label: '$i star${i == 1 ? '' : 's'}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onRate(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 0.5),
+                  child: Text(
+                    '★',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.15,
+                      color: rated && i <= stars!.round()
+                          ? Colors.white
+                          : const Color(0x66FFFFFF),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(width: 10),
+          Text(
+            rated ? 'You rated it ${Fmt.rating(stars!)}' : 'Rate it',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Person card with a haloed round photo breaking out of the top (`.pcard`).
+class PersonCard extends StatelessWidget {
+  const PersonCard({required this.person, this.onTap, super.key});
+
+  final Person person;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: 114,
+          decoration: AppDecor.card(radius: 22).copyWith(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, 0.72],
+              colors: [Color(0xFFDEDDE0), AppColors.surface],
+            ),
+          ),
+          padding: const EdgeInsets.only(top: 44),
+          child: Pressable(
+            onTap: onTap,
+            semanticLabel: '${person.name}, ${person.role}',
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+              child: Column(
+                children: [
+                  Text(
+                    person.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    person.role,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.meta.copyWith(height: 1.3),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -42,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(
+                color: Color(0xFFDEDDE0),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: AppColors.surface, spreadRadius: 3),
+                    BoxShadow(
+                      color: Color(0x4D06141B),
+                      offset: Offset(0, 6),
+                      blurRadius: 14,
+                      spreadRadius: -6,
+                    ),
+                  ],
+                ),
+                child: Avatar(
+                  person.photo,
+                  size: 80,
+                  initials: person.initials,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -38,
+          right: 2,
+          child: SaveButton(
+            id: person.id,
+            label: person.name,
+            style: SaveStyle.raised,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Keep exploring" footer chips (`.dh-end`).
+class KeepExploring extends StatelessWidget {
+  const KeepExploring({required this.onOpen, super.key});
+
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    const chips = ['Events', 'Projects', 'People', 'Opportunities'];
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        36,
+        AppSpace.gutter,
+        0,
+      ),
+      padding: const EdgeInsets.only(top: 24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
+      child: Column(
+        children: [
+          const Text('Keep exploring', style: AppText.sectionTitle),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in chips)
+                Pressable(
+                  onTap: () => onOpen(c),
+                  semanticLabel: c,
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      border: Border.all(color: AppColors.line),
+                    ),
+
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(c, style: const TextStyle(fontSize: 15)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomShade extends StatelessWidget {
+  const _BottomShade({this.strong = false});
+
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.35, 1],
+          colors: [
+            const Color(0x00000000),
+            Color(strong ? 0xE6000000 : 0xC7000000),
+          ],
+        ),
+      ),
+    );
+  }
+}

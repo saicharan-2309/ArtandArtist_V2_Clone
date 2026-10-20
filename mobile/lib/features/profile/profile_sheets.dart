@@ -1,0 +1,443 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/format.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/form_bits.dart';
+import '../../core/widgets/group_list.dart';
+import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/stars.dart';
+import '../../data/catalog.dart';
+import '../../data/profiles.dart';
+import '../../data/sample_data.dart';
+import 'profile_data.dart';
+
+/// Open to work, from when, and where (`availability`).
+Future<void> showAvailabilitySheet(BuildContext context) => showAppSheet<void>(
+  context,
+  title: 'Availability',
+  builder: (_) => _AvailabilityBody(outer: context),
+);
+
+class _AvailabilityBody extends ConsumerStatefulWidget {
+  const _AvailabilityBody({required this.outer});
+
+  final BuildContext outer;
+
+  @override
+  ConsumerState<_AvailabilityBody> createState() => _AvailabilityBodyState();
+}
+
+class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
+  late Availability _a = ref.read(availabilityProvider);
+  late final _where = TextEditingController(text: _a.where);
+
+  @override
+  void dispose() {
+    _where.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _a.from ?? now,
+      firstDate: now.subtract(const Duration(days: 30)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (d != null) setState(() => _a = _a.copyWith(from: d));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchRow(
+          label: 'Open to work',
+          value: _a.open,
+          onChanged: (v) => setState(() => _a = _a.copyWith(open: v)),
+        ),
+        if (_a.open) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              PillChip(
+                label: 'From now',
+                bold: true,
+                on: _a.from == null,
+                onTap: () => setState(() => _a = _a.copyWith(fromNow: true)),
+              ),
+              const SizedBox(width: 8),
+              PillChip(
+                label: 'From a date',
+                bold: true,
+                on: _a.from != null,
+                onTap: () {
+                  if (_a.from == null) {
+                    setState(
+                      () => _a = _a.copyWith(
+                        from: DateTime.now().add(const Duration(days: 7)),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          if (_a.from != null) ...[
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: _pickDate,
+              child: Container(
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.fill,
+                  borderRadius: BorderRadius.circular(AppRadii.m),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        Fmt.date(_a.from!),
+                        style: const TextStyle(fontSize: 17),
+                      ),
+                    ),
+                    const Icon(
+                      LucideIcons.calendar,
+                      size: 18,
+                      color: AppColors.text2,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          const FieldLabel('Where'),
+          AppField(controller: _where, hint: 'City, or remote'),
+        ],
+        const SizedBox(height: 20),
+        AppButton(
+          'Save',
+          size: ButtonSize.l,
+          expand: true,
+          onTap: () {
+            ref
+                .read(availabilityProvider.notifier)
+                .set(_a.copyWith(where: _where.text.trim()));
+            Navigator.pop(context);
+            showToast(widget.outer, 'Availability updated');
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// "Waiting for your confirmation": a credit the viewer can accept or
+/// question (`.profile-pending`).
+class PendingCreditCard extends ConsumerWidget {
+  const PendingCreditCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingCreditsProvider);
+    if (pending.isEmpty) return const SizedBox.shrink();
+    final c = ref.watch(catalogProvider);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 4),
+      decoration: BoxDecoration(
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(AppRadii.l),
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2406141B),
+            offset: Offset(0, 8),
+            blurRadius: 18,
+            spreadRadius: -10,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Waiting for your confirmation',
+            style: AppText.sectionTitle,
+          ),
+          for (final p in pending) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadii.s),
+                        child: SizedBox(
+                          width: 76,
+                          height: 96,
+                          child: AppPhoto(
+                            Sample.poster(p.projectId) ??
+                                c.project(p.projectId).media,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                text: c.org(p.orgId).name,
+                                children: const [
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                      ),
+                                      child: VerifiedBadge(size: 12),
+                                    ),
+                                  ),
+                                  TextSpan(text: 'credited you'),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              c.project(p.projectId).title,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              p.role,
+                              style: const TextStyle(fontSize: 14, height: 1.4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _SignatureButton(
+                        'Accept',
+                        onTap: () {
+                          ref.read(acceptedCreditsProvider.notifier).add(p);
+                          ref
+                              .read(pendingCreditsProvider.notifier)
+                              .resolve(p.id);
+                          showToast(
+                            context,
+                            'Credit accepted. It now shows on your profile.',
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      AppButton(
+                        'Something wrong?',
+                        size: ButtonSize.s,
+                        variant: ButtonVariant.plain,
+                        onTap: () => showReportCreditSheet(
+                          context,
+                          ref,
+                          creditId: p.id,
+                          title: c.project(p.projectId).title,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Only credits you accept appear on your profile.',
+              style: TextStyle(fontSize: 12, color: AppColors.text2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft gradient pill used for signing actions (`.btn--signature`).
+class _SignatureButton extends StatelessWidget {
+  const _SignatureButton(this.label, {required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE9E3F5), Color(0xFFF6E1E3)],
+            ),
+            border: Border.all(color: const Color(0x2406141B), width: 0.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F06141B),
+                offset: Offset(0, 1),
+                blurRadius: 2,
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Questions a pending credit; the house is asked to correct it.
+Future<void> showReportCreditSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required String creditId,
+  required String title,
+}) {
+  const reasons = [
+    "That's not my role",
+    'Wrong episodes or dates',
+    "I wasn't on this project",
+    'Something else',
+  ];
+  String? picked;
+  return showAppSheet<void>(
+    context,
+    title: 'Report credit',
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "What's wrong with this credit on $title? The production is asked to correct it. Nothing shows on your profile meanwhile.",
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              color: AppColors.text2,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Group(
+            children: [
+              for (final r in reasons)
+                GroupRow(
+                  label: r,
+                  selected: picked == r,
+                  onTap: () => setState(() => picked = r),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          AppButton(
+            'Send to production',
+            size: ButtonSize.l,
+            expand: true,
+            onTap: picked == null
+                ? null
+                : () {
+                    ref.read(pendingCreditsProvider.notifier).resolve(creditId);
+                    Navigator.pop(sheet);
+                    showToast(context, 'Sent. The production will review it.');
+                  },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A small lock row for projects the viewer is attached to privately.
+class PrivateProjectRow extends ConsumerWidget {
+  const PrivateProjectRow(this.p, {super.key});
+
+  final PendingCredit p;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.bg,
+              borderRadius: BorderRadius.circular(AppRadii.s),
+              border: Border.all(color: AppColors.hairline),
+            ),
+            child: const Icon(
+              LucideIcons.lock,
+              size: 14,
+              color: AppColors.text2,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.project(p.projectId).title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${p.role} · ${c.org(p.orgId).name}',
+                  style: const TextStyle(fontSize: 15, color: AppColors.text2),
+                ),
+                const Text(
+                  'Credit waiting for you',
+                  style: TextStyle(fontSize: 15, color: AppColors.text2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

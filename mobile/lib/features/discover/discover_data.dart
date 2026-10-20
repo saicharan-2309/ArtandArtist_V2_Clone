@@ -1,0 +1,346 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/catalog.dart';
+import '../../data/models.dart';
+import '../../data/sample_data.dart';
+
+/// The chips across the top of Discover.
+enum DiscoverView {
+  all('All', 'Search people, projects, events', 'crafts/stack'),
+  posts('Posts', 'Search people, projects, events', 'crafts/print'),
+  people('People', 'Search people and production houses', 'tiles/people'),
+  opportunities(
+    'Opportunities',
+    'Search roles, casting and collaborations',
+    'tiles/crews',
+  ),
+  projects('Projects', 'Search projects and productions', 'tiles/projects'),
+  events('Events', 'Search events', 'tiles/events'),
+  reviews('Reviews', 'Search films', 'tiles/reviews');
+
+  const DiscoverView(this.label, this.placeholder, this.icon);
+  final String label;
+  final String placeholder;
+  final String icon;
+}
+
+class _ViewNotifier extends Notifier<DiscoverView> {
+  @override
+  DiscoverView build() => DiscoverView.all;
+  void set(DiscoverView v) => state = v;
+}
+
+final discoverViewProvider = NotifierProvider<_ViewNotifier, DiscoverView>(
+  _ViewNotifier.new,
+);
+
+class _QueryNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+  void set(String q) => state = q;
+}
+
+final discoverQueryProvider = NotifierProvider<_QueryNotifier, String>(
+  _QueryNotifier.new,
+);
+
+/// Selected filter facets, keyed per view (e.g. `people.craft`). A missing
+/// key means "any".
+class DiscoverFacets extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+
+  void set(String key, String? value) {
+    final next = {...state};
+    value == null ? next.remove(key) : next[key] = value;
+    state = next;
+  }
+
+  void toggle(String key) => set(key, state.containsKey(key) ? null : 'on');
+}
+
+final discoverFacetsProvider =
+    NotifierProvider<DiscoverFacets, Map<String, String>>(DiscoverFacets.new);
+
+/// People the viewer follows; starts from the sample follow list.
+class Following extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => {...Sample.following};
+
+  void toggle(String id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}
+
+final followingProvider = NotifierProvider<Following, Set<String>>(
+  Following.new,
+);
+
+/// Human-readable craft names used by the craft filters.
+const craftLabels = <String, String>{
+  'cinematographer': 'Cinematography',
+  'camera': 'Camera crew',
+  'lighting': 'Lighting',
+  'director': 'Direction',
+  'editor': 'Editing',
+  'colourist': 'Colour',
+  'sound': 'Sound',
+  'production': 'Production',
+  'production-design': 'Production design',
+  'costume': 'Costume',
+  'actor': 'Acting',
+};
+
+extension EventKindLabel on EventType {
+  /// Long labels used on Discover's event tickets.
+  String get kindLabel => switch (this) {
+    EventType.screening => 'Screening or premiere',
+    EventType.meetup => 'Meetup or networking',
+    EventType.workshop => 'Workshop or masterclass',
+    EventType.festival => 'Festival or market',
+  };
+}
+
+/// Lists shown on Discover, already filtered by search and facets.
+class DiscoverData {
+  DiscoverData(this.c, this.query, this.facets);
+
+  final Catalog c;
+  final String query;
+  final Map<String, String> facets;
+
+  bool _match(Iterable<String?> fields) {
+    if (query.trim().isEmpty) return true;
+    final q = query.trim().toLowerCase();
+    return fields.any((f) => f != null && f.toLowerCase().contains(q));
+  }
+
+  // People -------------------------------------------------------------------
+  List<Person> get allPeople =>
+      c.people.where((p) => p.id != Sample.viewerId && !p.isPrivate).toList();
+
+  List<Person> get people => allPeople
+      .where(
+        (p) =>
+            facets['people.craft'] == null || p.craft == facets['people.craft'],
+      )
+      .where((p) => facets['people.open'] == null || p.isAvailable)
+      .where(
+        (p) => facets['people.verified'] == null || c.verifiedCredits(p.id) > 0,
+      )
+      .where((p) => _match([p.name, p.role, p.city]))
+      .toList();
+
+  // Posts --------------------------------------------------------------------
+  // Masonry columns in the prototype's order, and the tint of each text post.
+  static const _postColumns = [
+    [
+      'p-meera-note',
+      'p-sameer-portrait',
+      'p5',
+      'p-vikram-video',
+      'p6',
+      'p7',
+      'p16',
+      'p-tara-portrait',
+      'p8',
+      'p11',
+      'p13',
+    ],
+    [
+      'p-devika-note',
+      'p1',
+      'p-ishaan-square',
+      'p3',
+      'p2',
+      'p10',
+      'p15',
+      'p-kabir-note',
+      'p4',
+      'p9',
+      'p12',
+      'p14',
+    ],
+  ];
+  static const textPanels = {
+    'p-meera-note': 3,
+    'p13': 3,
+    'p-devika-note': 1,
+    'p2': 1,
+    'p-kabir-note': 2,
+  };
+
+  Post post(String id) => c.posts.firstWhere((p) => p.id == id);
+
+  bool _postVisible(Post p) {
+    final craft = facets['posts.craft'];
+    return (craft == null || c.person(p.authorId).craft == craft) &&
+        _match([p.text, c.person(p.authorId).name, p.project]);
+  }
+
+  List<List<Post>> get postColumns => [
+    for (final col in _postColumns) col.map(post).where(_postVisible).toList(),
+  ];
+
+  /// The "All" rail: the first eight posts, kabir's note aside.
+  List<Post> get postRail => [
+    for (final id in [
+      'p-meera-note',
+      'p-devika-note',
+      'p1',
+      'p-sameer-portrait',
+      'p-ishaan-square',
+      'p5',
+      'p3',
+      'p-vikram-video',
+    ])
+      post(id),
+  ].where(_postVisible).toList();
+
+  // Opportunities --------------------------------------------------------------
+  static const _opportunityOrder = [
+    'o-neela-dop',
+    'o-neela-journalist',
+    'o-backwaters',
+    'o-quiet-hours',
+    'o-faultlines-2u',
+    'o-chai-ad',
+    'o-mv-arjun',
+    'o-paperboats-lead',
+    'o-devika-short',
+    'o-northstar-mother',
+    'o-gaffer-arjun',
+    'o-faultlines-editor',
+    'o-faultlines-colour',
+    'o-faultlines-vfx',
+    'o-faultlines-coordinator',
+    'o-homeloan-director',
+    'o-homeloan-design',
+    'o-quiet-sound',
+    'o-saltwater-writer',
+  ];
+
+  List<Opportunity> get opportunities => _opportunityOrder
+      .map(c.opportunity)
+      .where(
+        (o) =>
+            facets['opps.type'] == null || o.kind.name == facets['opps.type'],
+      )
+      .where(
+        (o) =>
+            facets['opps.mine'] == null || o.forCrafts.contains(c.viewer.craft),
+      )
+      .where((o) => facets['opps.paid'] == null || o.paid)
+      .where(
+        (o) => _match([
+          o.role,
+          o.project,
+          c.ownerName(o.orgId ?? o.authorId!),
+          o.city,
+        ]),
+      )
+      .toList();
+
+  // Projects -----------------------------------------------------------------
+  static const _projectOrder = [
+    'neela',
+    'neeliraat',
+    'monsoon',
+    'backwaters',
+    'kaaval',
+    'faultlines',
+    'dhoop',
+    'ratri',
+    'salt',
+    'chairain',
+    'tworooms',
+  ];
+
+  List<Project> get projects => _projectOrder
+      .map(c.project)
+      .where(
+        (p) =>
+            facets['projects.stage'] == null ||
+            p.stage == facets['projects.stage'],
+      )
+      .where((p) => _match([p.title, c.projectOwnerName(p), p.format]))
+      .toList();
+
+  // Events -------------------------------------------------------------------
+  List<AppEvent> get events {
+    final now = Sample.now;
+    final when = facets['events.when'];
+    return (c.events.where((e) => !e.cancelled && e.start.isAfter(now)).toList()
+          ..sort((a, b) => a.start.compareTo(b.start)))
+        .where(
+          (e) =>
+              facets['events.city'] == null || e.city == facets['events.city'],
+        )
+        .where(
+          (e) =>
+              facets['events.type'] == null ||
+              e.type.name == facets['events.type'],
+        )
+        .where(
+          (e) => switch (when) {
+            'week' => e.start.difference(now).inDays < 7,
+            'month' => e.start.difference(now).inDays < 31,
+            _ => true,
+          },
+        )
+        .where((e) => _match([e.title, e.city, c.ownerName(e.hostId), e.venue]))
+        .toList();
+  }
+
+  // Reviews ------------------------------------------------------------------
+  static const outThisWeek = ['dhoop', 'ratri'];
+  static const _quoteBy = {'dhoop': 'vikram', 'ratri': 'meera'};
+
+  List<Project> get freshFilms =>
+      outThisWeek.map(c.project).where((p) => _match([p.title])).toList();
+
+  FilmReview quoteFor(String projectId) =>
+      c.reviews(projectId).firstWhere((r) => r.personId == _quoteBy[projectId]);
+
+  List<Project> get topRated =>
+      (c.projects
+              .where(
+                (p) =>
+                    p.isReleased &&
+                    c.reviews(p.id).isNotEmpty &&
+                    !outThisWeek.contains(p.id),
+              )
+              .toList()
+            ..sort((a, b) => c.rating(b.id).compareTo(c.rating(a.id))))
+          .where((p) => _match([p.title]))
+          .toList();
+
+  /// Latest written reviews of this week's films, newest first.
+  List<(Project, FilmReview)> get recentReviews {
+    final all = [
+      for (final id in outThisWeek)
+        for (final r in c.reviews(id))
+          if (r.text.isNotEmpty && r.personId != Sample.viewerId)
+            (c.project(id), r),
+    ]..sort((a, b) => b.$2.hoursAgo.compareTo(a.$2.hoursAgo));
+    return all
+        .where(
+          (e) => _match([e.$1.title, c.person(e.$2.personId).name, e.$2.text]),
+        )
+        .take(8)
+        .toList();
+  }
+
+  /// Age label of a review, as the prototype shows it ("10h", "2d").
+  static String reviewAge(FilmReview r) {
+    final h = 82 - r.hoursAgo;
+    return h < 24 ? '${h}h' : '${(h / 24).round()}d';
+  }
+}
+
+final discoverDataProvider = Provider<DiscoverData>(
+  (ref) => DiscoverData(
+    ref.watch(catalogProvider),
+    ref.watch(discoverQueryProvider),
+    ref.watch(discoverFacetsProvider),
+  ),
+);

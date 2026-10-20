@@ -1,0 +1,87 @@
+name: Mobile CI
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile-ci.yml"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-coverage
+          path: mobile/coverage/lcov.info
+
+  build-android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Write build config
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN_MOBILE }}
+        run: |
+          jq -n '{APP_ENV:"prod", API_BASE_URL:env.API_BASE_URL, SUPABASE_URL:env.SUPABASE_URL,
+                  SUPABASE_PUBLISHABLE_KEY:env.SUPABASE_PUBLISHABLE_KEY, CLERK_PUBLISHABLE_KEY:env.CLERK_PUBLISHABLE_KEY,
+                  SENTRY_DSN:env.SENTRY_DSN}' > env/ci.json
+      - run: flutter build appbundle --release --dart-define-from-file=env/ci.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: mobile/build/app/outputs/bundle/release/*.aab
+
+  build-ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Write build config
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN_MOBILE }}
+        run: |
+          jq -n '{APP_ENV:"prod", API_BASE_URL:env.API_BASE_URL, SUPABASE_URL:env.SUPABASE_URL,
+                  SUPABASE_PUBLISHABLE_KEY:env.SUPABASE_PUBLISHABLE_KEY, CLERK_PUBLISHABLE_KEY:env.CLERK_PUBLISHABLE_KEY,
+                  SENTRY_DSN:env.SENTRY_DSN}' > env/ci.json
+      # Unsigned build to catch compile errors; add signing (e.g. fastlane match) for TestFlight.
+      - run: flutter build ios --release --no-codesign --dart-define-from-file=env/ci.json
