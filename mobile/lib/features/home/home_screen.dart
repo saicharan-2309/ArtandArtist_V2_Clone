@@ -7,6 +7,8 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/section_head.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
+import '../house/house_home.dart';
 import '../../data/ratings.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../detail/project_screen.dart';
@@ -32,6 +34,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Acting for a house, Home is the house's desk.
+    final acting = ref.watch(actingProvider);
+    if (acting != 'self') return HouseHome(acting);
     final feed = ref.watch(homeFeedProvider);
     final catalog = ref.watch(catalogProvider);
     final myRatings = ref.watch(myRatingsProvider);

@@ -14,6 +14,7 @@ import '../../features/detail/project_screen.dart';
 import '../../features/detail/reviews_screen.dart';
 import '../../features/discover/discover_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/house/house_home.dart';
 import '../../features/house/house_project_screen.dart';
 import '../../features/house/house_setup_screen.dart';
 import '../../features/inbox/conversation_screen.dart';
@@ -121,6 +122,13 @@ final routerProvider = Provider<GoRouter>(
       _page(
         '/house/:org/members',
         (s) => HouseMembersScreen(s.pathParameters['org']!),
+      ),
+      _page(
+        '/house/:org/all/:kind',
+        (s) => HouseList(
+          orgId: s.pathParameters['org']!,
+          kind: s.pathParameters['kind']!,
+        ),
       ),
       _page('/verification', (_) => const VerificationScreen()),
     ],
