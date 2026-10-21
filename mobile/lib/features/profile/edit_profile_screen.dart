@@ -14,6 +14,7 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../../data/models.dart';
 import '../create/compose_frame.dart' show confirmDiscard;
 import 'edit_work_page.dart';
@@ -77,6 +78,20 @@ void saveProfileEdit(
   }
   Navigator.pop(context);
   showToast(context, toast);
+}
+
+/// Opens one edit page directly (`editProfile` with a section).
+void openEditSection(BuildContext context, String section) {
+  final Widget page = switch (section) {
+    'contact' => const _ContactPage(),
+    'identity' => const _NamePage(),
+    'portfolio' => const EditWorkPage(),
+    'languages' => const _LanguagesPage(),
+    'skills' => const _SkillsPage(),
+    final s when s.startsWith('details:') => _DetailsPage(s.substring(8)),
+    _ => const EditProfileScreen(),
+  };
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 }
 
 /// The list of things a person can edit (`editProfile`).
@@ -1350,6 +1365,11 @@ class _ContactPage extends ConsumerWidget {
               'Productions never see it. To give someone your number, share it in a conversation with them.',
               style: AppText.meta,
             ),
+            for (final a
+                in ref
+                    .watch(associationsProvider.notifier)
+                    .waitingFor(e.phone!))
+              _IsThisYou(a, phone: e.phone!),
           ],
           const SizedBox(height: 20),
           const Group(
@@ -1372,6 +1392,73 @@ class _ContactPage extends ConsumerWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "A production added 98480 22334 to Neela Akasham as Assistant
+/// Director. Is this you?" (`p7`).
+class _IsThisYou extends ConsumerWidget {
+  const _IsThisYou(this.a, {required this.phone});
+
+  final Association a;
+  final String phone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(associationsProvider);
+    final c = ref.watch(catalogProvider);
+    final project = c.project(a.projectId);
+    final by = project.orgIds.isEmpty
+        ? 'A production'
+        : c.org(project.orgIds.first).name;
+    final pretty = phone.length == 10
+        ? '${phone.substring(0, 5)} ${phone.substring(5)}'
+        : phone;
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.fill,
+        borderRadius: BorderRadius.circular(AppRadii.l),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$by added $pretty to ${project.title} as ${a.workingRole}',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text('Is this you?', style: AppText.meta),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              AppButton(
+                "Yes, it's me",
+                size: ButtonSize.s,
+                onTap: () {
+                  ref
+                      .read(associationsProvider.notifier)
+                      .claim(a.id, c.viewer.id);
+                  showToast(
+                    context,
+                    "You're on ${project.title}. It's under Projects you're on.",
+                  );
+                },
+              ),
+              const SizedBox(width: 8),
+              AppButton(
+                'Not me',
+                size: ButtonSize.s,
+                variant: ButtonVariant.secondary,
+                onTap: () =>
+                    ref.read(associationsProvider.notifier).notMe(a.id),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -73,10 +73,18 @@ class Association {
     this.credit = CreditState.none,
     this.creditLine,
     this.correction,
+    this.phone,
+    this.notMe = false,
   });
 
   final String id;
   final String projectId;
+
+  /// The number a production added someone by, before they joined.
+  final String? phone;
+
+  /// The person with that number said it isn't them.
+  final bool notMe;
 
   /// Null for someone who isn't on Art and Artist yet; see [name].
   final String? personId;
@@ -95,11 +103,15 @@ class Association {
     CreditState? credit,
     String? creditLine,
     String? workingRole,
+    String? personId,
+    bool? notMe,
   }) => Association(
     id: id,
     projectId: projectId,
-    personId: personId,
+    personId: personId ?? this.personId,
     name: name,
+    phone: phone,
+    notMe: notMe ?? this.notMe,
     workingRole: workingRole ?? this.workingRole,
     department: department,
     credit: credit ?? this.credit,
@@ -153,7 +165,27 @@ class Associations extends Notifier<List<Association>> {
       workingRole: 'Production Designer',
       department: 'Art',
     ),
+    Association(
+      id: 'a-neela-pending-ravi',
+      projectId: 'neela',
+      name: 'Ravi Kumar',
+      phone: '9848022334',
+      workingRole: 'Assistant Director',
+      department: 'Direction',
+    ),
   ];
+
+  /// Added by this number and not yet claimed (`sI`).
+  List<Association> waitingFor(String phone) => [
+    for (final a in state)
+      if (!a.onApp && !a.notMe && a.phone == phone) a,
+  ];
+
+  /// "Yes, it's me": the record joins the person's projects.
+  void claim(String id, String personId) =>
+      _update(id, (a) => a.copyWith(personId: personId));
+
+  void notMe(String id) => _update(id, (a) => a.copyWith(notMe: true));
 
   List<Association> forProject(String projectId) => [
     for (final a in state)
@@ -164,6 +196,7 @@ class Associations extends Notifier<List<Association>> {
     required String projectId,
     String? personId,
     String? name,
+    String? phone,
     required String workingRole,
     required String department,
     String? creditLine,
@@ -174,6 +207,7 @@ class Associations extends Notifier<List<Association>> {
       projectId: projectId,
       personId: personId,
       name: name,
+      phone: phone,
       workingRole: workingRole,
       department: department,
       credit: creditLine == null ? CreditState.none : CreditState.proposed,

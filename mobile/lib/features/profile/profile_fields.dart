@@ -357,10 +357,14 @@ class CraftWork {
     this.skills = const [],
     this.reel,
     this.images,
+    this.prompt = 'Add your work',
   });
 
   final List<String> sets;
   final List<String> skills;
+
+  /// What "Ways to be found" asks for when there's no work yet.
+  final String prompt;
 
   /// "Reel", "Showreel"; null when the craft has no showreel.
   final String? reel;
@@ -375,32 +379,47 @@ const _crafts = <String, CraftWork>{
     skills: ['dance', 'combat', 'riding', 'water', 'music', 'sports'],
     reel: 'Showreel',
     images: 'Headshots and stills',
+    prompt: 'Add a showreel',
   ),
   'cinematographer': CraftWork(
     sets: ['camera'],
     skills: ['movement'],
     reel: 'Reel',
     images: 'Frames',
+    prompt: 'Add your reel and frames',
   ),
   'camera': CraftWork(
     sets: ['camera'],
     skills: ['movement'],
     reel: 'Reel',
     images: 'Frames',
+    prompt: 'Add frames from your work',
   ),
   'lighting': CraftWork(
     sets: ['camera'],
     skills: ['movement'],
     reel: 'Reel',
     images: 'Frames',
+    prompt: 'Add frames from your work',
   ),
-  'editor': CraftWork(sets: ['editing'], reel: 'Reel', images: 'Frames'),
+  'editor': CraftWork(
+    sets: ['editing'],
+    reel: 'Reel',
+    images: 'Frames',
+    prompt: 'Add your reel',
+  ),
   'colourist': CraftWork(
     sets: ['editing'],
     reel: 'Reel',
     images: 'Before and after',
+    prompt: 'Add your reel',
   ),
-  'vfx': CraftWork(sets: ['editing'], reel: 'Reel', images: 'Frames'),
+  'vfx': CraftWork(
+    sets: ['editing'],
+    reel: 'Reel',
+    images: 'Frames',
+    prompt: 'Add your reel',
+  ),
   'sound': CraftWork(
     sets: ['sound'],
     skills: ['music'],
@@ -413,7 +432,13 @@ const _crafts = <String, CraftWork>{
     reel: 'Reel',
     images: 'Session photos',
   ),
-  'writing': CraftWork(),
+  'writing': CraftWork(prompt: 'Add a writing sample link'),
+  'makeup': CraftWork(images: 'Portfolio', prompt: 'Add your portfolio'),
+  'costume': CraftWork(images: 'Portfolio', prompt: 'Add your portfolio'),
+  'production-design': CraftWork(
+    images: 'Portfolio',
+    prompt: 'Add your portfolio',
+  ),
 };
 
 CraftWork craftWork(String id) =>

@@ -219,6 +219,18 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
                           projectId: widget.projectId,
                           personId: _personId,
                           name: _personId == null ? _name.text.trim() : null,
+                          phone: _personId == null
+                              ? switch (_phone.text.replaceAll(
+                                  RegExp(r'\D'),
+                                  '',
+                                )) {
+                                  '' => null,
+                                  final d =>
+                                    d.length > 10
+                                        ? d.substring(d.length - 10)
+                                        : d,
+                                }
+                              : null,
                           workingRole: _role.text.trim(),
                           department: _dept,
                           creditLine: _issue && verified ? line : null,

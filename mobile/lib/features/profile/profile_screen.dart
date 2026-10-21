@@ -8,7 +8,9 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/media_viewer.dart';
+import '../../core/storage/local_cache.dart';
 import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/profiles.dart';
@@ -16,11 +18,13 @@ import '../../data/saved.dart';
 import '../../data/sample_data.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../discover/discover_data.dart';
+import '../entry/entry_state.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
 import '../../data/house.dart';
 import '../house/identity_sheet.dart';
+import 'edit_profile_screen.dart' show openEditSection;
 import 'edit_work_page.dart';
 import 'profile_fields.dart';
 import 'org_screen.dart';
@@ -354,6 +358,13 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         .toList();
     // Your own projects not shared yet: private, listed with "Projects
     // you're on".
+    // Projects a production added you to without a credit yet.
+    final addedTo = _self
+        ? ref
+              .watch(associationsProvider)
+              .where((a) => a.personId == p.id && a.credit == CreditState.none)
+              .toList()
+        : const <Association>[];
     final unshared = _self
         ? c.projects
               .where((x) => x.ownerId == p.id && x.orgIds.isEmpty && !x.shared)
@@ -570,6 +581,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ),
         ),
       if (_self) ...[
+        WaysToBeFound(personId: p.id),
         if (credits.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 28),
@@ -600,7 +612,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             ],
           ),
         ),
-        if (pending.isNotEmpty || unshared.isNotEmpty)
+        if (pending.isNotEmpty || unshared.isNotEmpty || addedTo.isNotEmpty)
           PSection(
             title: "Projects you're on",
             subtitle:
@@ -653,6 +665,15 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                     ),
                   ),
                 for (final x in pending) PrivateProjectRow(x),
+                for (final a in addedTo)
+                  ThumbRow(
+                    media: c.project(a.projectId).media,
+                    title: c.project(a.projectId).title,
+                    lines: [
+                      '${a.workingRole} · ${c.projectOwnerName(c.project(a.projectId))}',
+                    ],
+                    onTap: () => context.push(Paths.project(a.projectId)),
+                  ),
               ],
             ),
           ),
@@ -667,6 +688,150 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ),
         ),
     ];
+  }
+}
+
+/// "Ways to be found": what's missing that helps people find you. Only
+/// you see it, and Hide keeps it away on this device (`qz`).
+class _WaysHidden extends Notifier<bool> {
+  static const _key = 'ways-hidden';
+
+  @override
+  bool build() => ref.read(prefsBoxProvider).get(_key) == 'yes';
+
+  void hide() {
+    ref.read(prefsBoxProvider).put(_key, 'yes');
+    state = true;
+  }
+}
+
+final _waysHiddenProvider = NotifierProvider<_WaysHidden, bool>(
+  _WaysHidden.new,
+);
+
+class WaysToBeFound extends ConsumerWidget {
+  const WaysToBeFound({required this.personId, super.key});
+
+  final String personId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(_waysHiddenProvider)) return const SizedBox.shrink();
+    final p = ref.watch(profilePersonProvider(personId));
+    final e = ref.watch(viewerEditProfileProvider);
+    final extra = ref.watch(profileExtraProvider(personId));
+    final images = ref.watch(portfolioProvider(personId)).length;
+    final avail = ref.watch(availabilityProvider);
+    final intents = ref.watch(intentsProvider);
+    final work = craftWork(e.craft);
+    final sets = setsFor(e.crafts);
+
+    // In the prototype's order (`iI`).
+    final items = <(String, VoidCallback)>[
+      if (e.phone == null)
+        (
+          'Verify your mobile number',
+          () => openEditSection(context, 'contact'),
+        ),
+      if (p.photo == null)
+        ('Add a profile photo', () => openEditSection(context, 'identity')),
+      if (extra.reel == null &&
+          e.reelDraft == null &&
+          images == 0 &&
+          e.featured.isEmpty)
+        (work.prompt, () => openEditSection(context, 'portfolio')),
+      if (p.languages.isEmpty)
+        ('Add your languages', () => openEditSection(context, 'languages')),
+      if ((intents.contains('work') || intents.contains('collab')) &&
+          !avail.open)
+        ('Set your availability', () => showAvailabilitySheet(context)),
+      if (sets.isNotEmpty &&
+          !sets.any(
+            (s) => s.fields.any(
+              (f) => !f.sensitive && fieldWords(f, e.details[f.id]).isNotEmpty,
+            ),
+          ))
+        (
+          'Add your ${sets.first.label.toLowerCase()}',
+          () => openEditSection(context, 'details:${sets.first.id}'),
+        ),
+      if (skillFamiliesFor(e.crafts).isNotEmpty &&
+          e.skills.isEmpty &&
+          e.suggested.isEmpty)
+        ('Add your skills', () => openEditSection(context, 'skills')),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Semantics(
+      container: true,
+      label: 'Ways to be found. Only you can see this',
+      child: Container(
+        margin: const EdgeInsets.only(top: 28),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
+        decoration: BoxDecoration(
+          color: AppColors.fill,
+          borderRadius: BorderRadius.circular(AppRadii.l),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Ways to be found',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                AppButton(
+                  'Hide',
+                  size: ButtonSize.s,
+                  variant: ButtonVariant.plain,
+                  onTap: () => ref.read(_waysHiddenProvider.notifier).hide(),
+                ),
+              ],
+            ),
+            Text('Only you see this.', style: AppText.meta),
+            const SizedBox(height: 6),
+            for (final (label, go) in items)
+              Pressable(
+                semanticLabel: label,
+                onTap: go,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 18,
+                        color: AppColors.text2,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

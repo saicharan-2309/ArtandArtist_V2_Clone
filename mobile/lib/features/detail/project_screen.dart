@@ -18,6 +18,7 @@ import '../../core/widgets/save_button.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../house/project_sheets.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
@@ -75,6 +76,34 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   Widget build(BuildContext context) {
     final c = ref.watch(catalogProvider);
     final p = c.project(widget.id);
+    // Not shared yet: only its owner and the house's members see it.
+    final houses = {for (final m in ref.watch(membershipsProvider)) m.orgId};
+    if (!p.shared &&
+        p.ownerId != c.viewer.id &&
+        !p.orgIds.any(houses.contains)) {
+      return PageScaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.gutter),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  "This project isn't public",
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "The production hasn't shared it on Art and Artist yet.",
+                  textAlign: TextAlign.center,
+                  style: AppText.meta,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final media = MediaQuery.of(context);
     _heroH = (media.size.width * 1.36 + 26).clamp(420.0, 640.0);
     final saved = ref.watch(savedProvider).contains(p.id);
