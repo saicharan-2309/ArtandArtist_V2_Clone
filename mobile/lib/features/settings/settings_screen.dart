@@ -18,11 +18,11 @@ import '../../core/widgets/party.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../entry/entry_state.dart';
-import '../house/house_routes.dart';
 import '../inbox/inbox_data.dart';
 import '../profile/profile_data.dart';
-import '../shared/report_sheet.dart';
+import '../house/identity_sheet.dart';
 import 'legal.dart';
+import 'settings_account.dart';
 
 /// On-device preferences. They move to the account once settings sync.
 class Prefs {
@@ -77,7 +77,11 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (page == 'data' || page == 'delete') {
+      return YourDataPage(startAtDelete: page == 'delete');
+    }
     final (title, body) = switch (page) {
+      'houses' => ('Houses you act for', _houses(context, ref)),
       'account' => ('Account', _account(context, ref)),
       'notifications' => ('Notifications', _notifications(ref)),
       'privacy' => ('Privacy and safety', _privacy(context, ref)),
@@ -85,7 +89,6 @@ class SettingsScreen extends ConsumerWidget {
       'help' => ('Help and support', _help(context)),
       'about' => ('About Art and Artist', _about(context)),
       'blocked' => ('Blocked accounts', _blocked(ref)),
-      'data' => ('Your data', _data(context)),
       _ => ('Settings', _root(context, ref)),
     };
 
@@ -146,12 +149,13 @@ class SettingsScreen extends ConsumerWidget {
         title: 'Account',
         children: [
           _row('Account', icon: LucideIcons.user, onTap: () => go('account')),
-          _row(
-            'Your houses',
-            icon: LucideIcons.building2,
-            value: '${ref.watch(membershipsProvider).length}',
-            onTap: () => context.push(HousePaths.houses),
-          ),
+          if (ref.watch(membershipsProvider).isNotEmpty)
+            _row(
+              'Houses you act for',
+              icon: LucideIcons.building2,
+              value: '${ref.watch(membershipsProvider).length}',
+              onTap: () => go('houses'),
+            ),
         ],
       ),
       _gap(),
@@ -223,14 +227,13 @@ class SettingsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Your drafts on this device are kept. Sign in again to pick up where you left off.',
+            "You'll need to sign in again on this phone.",
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
           const SizedBox(height: 20),
           AppButton(
             'Sign out',
             size: ButtonSize.l,
-            variant: ButtonVariant.danger,
             onTap: () async {
               Navigator.pop(sheet);
               if (Env.clerkConfigured) {
@@ -242,9 +245,38 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          const SizedBox(height: 10),
+          AppButton(
+            'Cancel',
+            size: ButtonSize.l,
+            variant: ButtonVariant.secondary,
+            onTap: () => Navigator.pop(sheet),
+          ),
         ],
       ),
     );
+  }
+
+  /// Houses the viewer can act for; tapping one switches to it.
+  List<Widget> _houses(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    final pending = ref.watch(pendingHousesProvider);
+    return [
+      Group(
+        note: "A house's owner decides who can act for it.",
+        children: [
+          for (final m in ref.watch(membershipsProvider))
+            GroupRow(
+              leading: OrgMark(c.org(m.orgId).initials, size: 32),
+              label: c.org(m.orgId).name,
+              value: pending.contains(m.orgId)
+                  ? 'Verification pending'
+                  : 'Member',
+              onTap: () => switchActing(context, ref, m.orgId),
+            ),
+        ],
+      ),
+    ];
   }
 
   List<Widget> _account(BuildContext context, WidgetRef ref) {
@@ -252,7 +284,7 @@ class SettingsScreen extends ConsumerWidget {
         .watch(profilePersonProvider(ref.watch(catalogProvider).viewer.id))
         .name;
     final twoStep = ref.watch(prefsProvider).on('twoStep');
-    void note(String t) => showToast(context, t);
+    final acct = ref.watch(accountProvider);
     return [
       Group(
         flat: true,
@@ -265,13 +297,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
           _row(
             'Phone',
-            value: '+91 98••• ••210',
-            onTap: () => note('Phone is verified'),
+            value: acct.phone,
+            onTap: () => showChangeContactSheet(context, phone: true),
           ),
           _row(
             'Email',
-            value: 'kiran@••••.in',
-            onTap: () => note('Email is verified'),
+            value: acct.email,
+            onTap: () => showChangeContactSheet(context, phone: false),
           ),
         ],
       ),
@@ -282,8 +314,12 @@ class SettingsScreen extends ConsumerWidget {
         note:
             'Art and Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
         children: [
-          for (final m in ['Apple', 'Google', 'Email'])
-            _row(m, value: 'Connected', onTap: () => note('$m is connected')),
+          for (final m in signInMethods)
+            _row(
+              m,
+              value: acct.signIn.contains(m) ? 'Connected' : 'Connect',
+              onTap: () => showSignInSheet(context, ref, m),
+            ),
         ],
       ),
       _gap(),
@@ -291,34 +327,21 @@ class SettingsScreen extends ConsumerWidget {
         flat: true,
         title: 'Security',
         children: [
-          GroupRow(
-            inset: 0,
-            label: 'Two-step verification',
-            chevron: false,
-            trailing: Switch(
-              value: twoStep,
-              activeTrackColor: AppColors.available,
-              activeThumbColor: Colors.white,
-              onChanged: (_) =>
+          _row(
+            'Two-step verification',
+            value: twoStep ? 'On' : 'Off',
+            onTap: () => showTwoStepSheet(
+              context,
+              on: twoStep,
+              phone: acct.phone,
+              onToggle: () =>
                   ref.read(prefsProvider.notifier).toggle('twoStep'),
             ),
           ),
           _row(
             'Signed-in devices',
-            value: '2',
-            onTap: () => showAppSheet<void>(
-              context,
-              title: 'Signed-in devices',
-              builder: (_) => const Group(
-                children: [
-                  GroupRow(label: 'This phone', detail: 'Android · Active now'),
-                  GroupRow(
-                    label: 'Chrome on Windows',
-                    detail: 'Hyderabad · 2 days ago',
-                  ),
-                ],
-              ),
-            ),
+            value: acct.othersSignedOut ? '1' : '2',
+            onTap: () => showDevicesSheet(context, ref),
           ),
         ],
       ),
@@ -331,55 +354,25 @@ class SettingsScreen extends ConsumerWidget {
             'Agreements and download',
             onTap: () => context.push(Paths.settings('data')),
           ),
-          _row('Delete account', danger: true, onTap: () => _delete(context)),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        children: [
+          _row(
+            'Delete account',
+            danger: true,
+            onTap: () => context.push(Paths.settings('delete')),
+          ),
         ],
       ),
     ];
   }
 
-  void _delete(BuildContext context) {
-    showAppSheet<void>(
-      context,
-      title: 'Delete account?',
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Your profile, work and messages are removed after 30 days. Credits you accepted stay on their projects without your name. You can cancel by signing in before then.',
-            style: TextStyle(
-              fontSize: 15,
-              height: 1.45,
-              color: AppColors.text2,
-            ),
-          ),
-          const SizedBox(height: 20),
-          AppButton(
-            'Delete account',
-            size: ButtonSize.l,
-            variant: ButtonVariant.solidDanger,
-            onTap: () {
-              Navigator.pop(sheet);
-              showToast(
-                context,
-                'Deletion needs the account service, which is not connected yet',
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          AppButton(
-            'Keep my account',
-            size: ButtonSize.l,
-            variant: ButtonVariant.outline,
-            onTap: () => Navigator.pop(sheet),
-          ),
-        ],
-      ),
-    );
-  }
-
   List<Widget> _notifications(WidgetRef ref) {
     final p = ref.watch(prefsProvider);
-    Widget sw(String k, String label, String detail) => SwitchRow(
+    Widget sw(String k, String label, String? detail) => SwitchRow(
       grouped: true,
       label: label,
       detail: detail,
@@ -388,23 +381,18 @@ class SettingsScreen extends ConsumerWidget {
     );
     return [
       Group(
+        note: ref.watch(membershipsProvider).isNotEmpty
+            ? 'Each house you act for has its own notification settings.'
+            : null,
         children: [
           sw(
             'n-credits',
             'Credits',
             'A production credits you, or answers a correction',
           ),
-          sw('n-messages', 'Messages', 'New messages and replies'),
-          sw(
-            'n-interest',
-            'Interest in your collaborations',
-            'Someone shows interest in a role you posted',
-          ),
-          sw(
-            'n-matches',
-            'Roles that match you',
-            'New roles for your craft and city',
-          ),
+          sw('n-messages', 'Messages', null),
+          sw('n-interest', 'Interest in your collaborations', null),
+          sw('n-matches', 'Roles that match you', null),
         ],
       ),
     ];
@@ -559,7 +547,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         GroupRow(
           label: 'Report a problem',
-          onTap: () => showReportSheet(context, subject: 'the app'),
+          onTap: () => showProblemSheet(context),
         ),
         GroupRow(
           label: 'Community guidelines',
@@ -581,38 +569,6 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => openLegal(context, LegalDoc.privacy),
         ),
         const GroupRow(label: 'Version', value: '0.1.0 (sample data)'),
-      ],
-    ),
-  ];
-
-  List<Widget> _data(BuildContext context) => [
-    Group(
-      title: 'Agreements',
-      children: [
-        GroupRow(
-          label: 'Terms of Service',
-          detail: 'Accepted 18 Oct',
-          onTap: () => openLegal(context, LegalDoc.terms),
-        ),
-        GroupRow(
-          label: 'Privacy Policy',
-          detail: 'Accepted 18 Oct',
-          onTap: () => openLegal(context, LegalDoc.privacy),
-        ),
-      ],
-    ),
-    _gap(),
-    Group(
-      title: 'Download',
-      note:
-          'A copy of your profile, credits, messages and reviews, sent to your email as a zip.',
-      children: [
-        GroupRow(
-          icon: LucideIcons.download,
-          label: 'Request a copy of your data',
-          onTap: () =>
-              showToast(context, "Requested. We'll email you within 48 hours."),
-        ),
       ],
     ),
   ];
