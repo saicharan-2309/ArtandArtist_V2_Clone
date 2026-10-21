@@ -18,6 +18,7 @@ import '../../core/widgets/save_button.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
+import '../house/project_sheets.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../../data/sample_data.dart';
@@ -977,7 +978,7 @@ class _OwnerPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shared = p.isReleased || p.logline.isNotEmpty;
+    final shared = p.shared;
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(16),
@@ -996,7 +997,7 @@ class _OwnerPanel extends ConsumerWidget {
           Text(
             shared
                 ? 'Shared on your profile as an independent project.'
-                : 'Only you can see this until you add a logline and share it.',
+                : "Not announced. Add details and roles privately. Share when you're ready, and you'll see exactly what becomes public.",
             style: AppText.meta,
           ),
           const SizedBox(height: 12),
@@ -1016,17 +1017,31 @@ class _OwnerPanel extends ConsumerWidget {
                 ),
               ),
               AppButton(
-                'Share',
-                icon: LucideIcons.share,
+                'Details',
+                icon: LucideIcons.pencil,
                 size: ButtonSize.s,
                 variant: ButtonVariant.outline,
-                onTap: () => showShareSheet(
-                  context,
-                  ref,
-                  label: p.title,
-                  path: Paths.project(p.id),
-                ),
+                onTap: () => showProjectDetailsSheet(context, p.id),
               ),
+              if (shared)
+                AppButton(
+                  'Share',
+                  icon: LucideIcons.share,
+                  size: ButtonSize.s,
+                  variant: ButtonVariant.outline,
+                  onTap: () => showShareSheet(
+                    context,
+                    ref,
+                    label: p.title,
+                    path: Paths.project(p.id),
+                  ),
+                )
+              else
+                AppButton(
+                  'Share on Art and Artist',
+                  size: ButtonSize.s,
+                  onTap: () => showShareProjectSheet(context, p.id),
+                ),
             ],
           ),
         ],

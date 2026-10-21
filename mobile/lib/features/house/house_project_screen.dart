@@ -7,15 +7,15 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
-import '../../core/widgets/app_sheet.dart';
-import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
+import 'identity_sheet.dart';
 import 'people_sheets.dart';
+import 'project_sheets.dart';
 import 'role_sheets.dart';
 
 /// A project as its house manages it (`hproject`): roles, people, credits
@@ -91,19 +91,22 @@ class HouseProjectScreen extends ConsumerWidget {
       ],
     );
 
+    final pendingHouse = ref.watch(pendingHousesProvider).contains(orgId);
+    final member = ref.watch(membershipsProvider).any((m) => m.orgId == orgId);
     return PageScaffold(
       actions: [
-        TextButton(
-          onPressed: () => context.push(Paths.project(id)),
-          child: Text(
-            'View public page',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
+        if (base.shared)
+          TextButton(
+            onPressed: () => context.push(Paths.project(id)),
+            child: Text(
+              'View public page',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text,
+              ),
             ),
           ),
-        ),
       ],
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -137,19 +140,73 @@ class HouseProjectScreen extends ConsumerWidget {
           const SizedBox(height: 2),
           Row(
             children: [
-              Icon(LucideIcons.globe, size: 14, color: AppColors.text2),
+              Icon(
+                base.shared ? LucideIcons.globe : LucideIcons.lock,
+                size: 14,
+                color: AppColors.text2,
+              ),
               const SizedBox(width: 6),
               Text(
-                'Public as $title',
+                base.shared ? 'Public as $title' : 'Private project',
                 style: TextStyle(fontSize: 15, color: AppColors.text2),
               ),
             ],
           ),
           if (!mine) ...[
             const SizedBox(height: 14),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    member
+                        ? "You're viewing as yourself."
+                        : "You're viewing as yourself. Only ${house.name} can make changes.",
+                    style: AppText.meta.copyWith(fontSize: 14),
+                  ),
+                ),
+                if (member)
+                  AppButton(
+                    'Switch to ${house.name}',
+                    size: ButtonSize.s,
+                    variant: ButtonVariant.plain,
+                    onTap: () => switchActing(context, ref, orgId),
+                  ),
+              ],
+            ),
+          ],
+          if (pendingHouse) ...[
+            const SizedBox(height: 12),
             Text(
-              "You're viewing as yourself. Only ${house.name} can make changes.",
+              'Verification pending. You can prepare this project privately; opening roles, sharing and credits unlock once Art and Artist verifies ${house.name}.',
               style: AppText.meta.copyWith(fontSize: 14),
+            ),
+          ],
+          if (!base.shared) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.fill,
+                borderRadius: BorderRadius.circular(AppRadii.l),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Not announced',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text("Share when you're ready.", style: AppText.meta),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    'Share on Art and Artist',
+                    onTap: mine && !pendingHouse
+                        ? () => showShareProjectSheet(context, id)
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ],
           section(
@@ -353,121 +410,25 @@ class HouseProjectScreen extends ConsumerWidget {
             ]),
           section('Details'),
           Group(
-            note: 'Changes to these show on the public page.',
+            note: base.shared
+                ? 'Changes to these show on the public page.'
+                : 'Private until you share.',
             children: [
-              GroupRow(
-                label: 'Public title',
-                value: title,
-                onTap: mine
-                    ? () => _editText(
-                        context,
-                        ref,
-                        label: 'Public title',
-                        initial: title,
-                        save: (v) => ProjectEdit(title: v),
-                      )
-                    : null,
-              ),
-              GroupRow(
-                label: 'Logline',
-                value: logline.isEmpty ? 'Not added' : 'Added',
-                onTap: mine
-                    ? () => _editText(
-                        context,
-                        ref,
-                        label: 'Logline',
-                        initial: logline,
-                        maxLines: 4,
-                        save: (v) => ProjectEdit(logline: v),
-                      )
-                    : null,
-              ),
-              GroupRow(
-                label: 'Artwork',
-                value: 'Added',
-                onTap: mine
-                    ? () => showToast(
-                        context,
-                        'Artwork upload arrives with media storage',
-                      )
-                    : null,
-              ),
-              GroupRow(
-                label: 'Stage',
-                value: stage,
-                onTap: mine ? () => _pickStage(context, ref, stage) : null,
-              ),
+              for (final (label, value) in [
+                ('Public title', base.shared ? title : 'Not set'),
+                ('Logline', logline.isEmpty ? 'Not set' : 'Added'),
+                ('Artwork', 'Added'),
+                ('Stage', stage),
+              ])
+                GroupRow(
+                  label: label,
+                  value: value,
+                  onTap: mine
+                      ? () => showProjectDetailsSheet(context, id)
+                      : null,
+                ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  void _editText(
-    BuildContext context,
-    WidgetRef ref, {
-    required String label,
-    required String initial,
-    required ProjectEdit Function(String) save,
-    int maxLines = 1,
-  }) {
-    final ctl = TextEditingController(text: initial);
-    showAppSheet<void>(
-      context,
-      title: label,
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppField(
-            controller: ctl,
-            autofocus: true,
-            maxLines: maxLines,
-            minLines: 1,
-          ),
-          const SizedBox(height: 16),
-          AppButton(
-            'Save',
-            size: ButtonSize.l,
-            onTap: () {
-              if (ctl.text.trim().isNotEmpty) {
-                ref
-                    .read(projectEditsProvider.notifier)
-                    .apply(id, save(ctl.text.trim()));
-              }
-              Navigator.pop(sheet);
-              showToast(context, '$label updated');
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _pickStage(BuildContext context, WidgetRef ref, String current) {
-    const stages = [
-      'Development',
-      'Pre-production',
-      'Shooting',
-      'Post-production',
-      'Released',
-    ];
-    showAppSheet<void>(
-      context,
-      title: 'Stage',
-      builder: (sheet) => Group(
-        children: [
-          for (final s in stages)
-            GroupRow(
-              label: s,
-              selected: s == current,
-              onTap: () {
-                ref
-                    .read(projectEditsProvider.notifier)
-                    .apply(id, ProjectEdit(stage: s));
-                Navigator.pop(sheet);
-              },
-            ),
         ],
       ),
     );

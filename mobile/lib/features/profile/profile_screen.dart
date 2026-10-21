@@ -350,8 +350,15 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final credits = ref.watch(profileCreditsProvider(p.id));
     final bio = ref.watch(bioProvider(p.id));
     final independent = c.projects
-        .where((x) => x.ownerId == p.id && x.orgIds.isEmpty)
+        .where((x) => x.ownerId == p.id && x.orgIds.isEmpty && x.shared)
         .toList();
+    // Your own projects not shared yet: private, listed with "Projects
+    // you're on".
+    final unshared = _self
+        ? c.projects
+              .where((x) => x.ownerId == p.id && x.orgIds.isEmpty && !x.shared)
+              .toList()
+        : const <Project>[];
     final reviews = reviewsBy(p.id);
     final now = DateTime.now();
     bool live(AppEvent e) => !e.cancelled && !e.closed && e.start.isAfter(now);
@@ -593,13 +600,60 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             ],
           ),
         ),
-        if (pending.isNotEmpty)
+        if (pending.isNotEmpty || unshared.isNotEmpty)
           PSection(
             title: "Projects you're on",
             subtitle:
                 "Only you and each production see these. They aren't credits.",
             child: Column(
-              children: [for (final x in pending) PrivateProjectRow(x)],
+              children: [
+                for (final x in unshared)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.push(Paths.project(x.id)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.bg,
+                              borderRadius: BorderRadius.circular(AppRadii.s),
+                              border: Border.all(color: AppColors.hairline),
+                            ),
+                            child: Icon(
+                              LucideIcons.lock,
+                              size: 14,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  x.title,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  'Your independent project · not shared',
+                                  style: AppText.meta,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                for (final x in pending) PrivateProjectRow(x),
+              ],
             ),
           ),
         if (managing.isNotEmpty) eventList('Events you manage', managing),

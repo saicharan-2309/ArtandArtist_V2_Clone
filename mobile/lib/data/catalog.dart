@@ -28,7 +28,9 @@ class Catalog {
     this.roleEdits = const {},
     this.myReviews = const {},
     this.eventEdits = const {},
-  ]) : _people = {
+    Map<String, ProjectEdit> projectEdits = const {},
+  ]) : _projectEdits = projectEdits,
+       _people = {
          for (final p in Sample.people)
            p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
        },
@@ -36,7 +38,8 @@ class Catalog {
          for (final o in [...Sample.orgs, ...mine.orgs]) o.id: o,
        },
        _projects = {
-         for (final p in [...mine.projects, ...Sample.projects]) p.id: p,
+         for (final p in [...mine.projects, ...Sample.projects])
+           p.id: projectEdits[p.id]?.applyTo(p) ?? p,
        };
 
   /// What the viewer created on this device, listed ahead of the samples.
@@ -52,6 +55,17 @@ class Catalog {
   /// Organiser edits, closes and cancellations.
   final Map<String, AppEvent> eventEdits;
 
+  /// House and owner edits to projects (title, logline, stage, sharing).
+  final Map<String, ProjectEdit> _projectEdits;
+
+  /// Roles name their project by title; a retitled project takes its
+  /// roles with it.
+  late final Map<String, String> _renamed = {
+    for (final p in [...mine.projects, ...Sample.projects])
+      if (_projectEdits[p.id]?.title case final t? when t != p.title)
+        p.title: t,
+  };
+
   final Map<String, Person> _people;
   final Map<String, Org> _orgs;
   final Map<String, Project> _projects;
@@ -63,13 +77,15 @@ class Catalog {
 
   List<Person> get people => _people.values.toList();
   List<Org> get orgs => _orgs.values.toList();
-  List<Project> get projects => [...mine.projects, ...Sample.projects];
+  List<Project> get projects => [
+    for (final p in [...mine.projects, ...Sample.projects]) _projects[p.id]!,
+  ];
   List<Opportunity> get opportunities => [
     for (final o in [...mine.opportunities, ...Sample.opportunities])
       switch (roleEdits[o.id]) {
         null => o,
         final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),
-      },
+      }.copyWith(project: _renamed[o.project]),
   ];
   List<AppEvent> get events => [
     for (final e in [...mine.events, ...Sample.events]) eventEdits[e.id] ?? e,
@@ -133,5 +149,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(roleEditsProvider),
     ref.watch(myReviewsProvider),
     ref.watch(eventEditsProvider),
+    ref.watch(projectEditsProvider),
   ),
 );

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/widgets/app_photo.dart';
 import 'models.dart';
 import 'user_content.dart';
 
@@ -292,16 +293,38 @@ final houseAboutProvider = NotifierProvider<_HouseEdits, Map<String, String>>(
 
 /// Project details a house changed (stage, logline, public title).
 class ProjectEdit {
-  const ProjectEdit({this.title, this.logline, this.stage});
+  const ProjectEdit({
+    this.title,
+    this.logline,
+    this.stage,
+    this.media,
+    this.releaseDate,
+    this.shared,
+  });
 
   final String? title;
   final String? logline;
   final String? stage;
+  final Media? media;
+  final DateTime? releaseDate;
+  final bool? shared;
 
   ProjectEdit merge(ProjectEdit o) => ProjectEdit(
     title: o.title ?? title,
     logline: o.logline ?? logline,
     stage: o.stage ?? stage,
+    media: o.media ?? media,
+    releaseDate: o.releaseDate ?? releaseDate,
+    shared: o.shared ?? shared,
+  );
+
+  Project applyTo(Project p) => p.copyWith(
+    title: title,
+    logline: logline,
+    stage: stage,
+    media: media,
+    releaseDate: releaseDate,
+    shared: shared,
   );
 }
 

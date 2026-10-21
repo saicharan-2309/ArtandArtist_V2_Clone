@@ -93,6 +93,7 @@ class _BodyState extends ConsumerState<_Body> {
         media: const Media('covers/salt-water'),
         ownerId: acting == 'self' ? ref.read(catalogProvider).viewer.id : null,
         orgIds: acting == 'self' ? const [] : [acting],
+        shared: false,
       ),
     );
     Navigator.pop(context);

@@ -169,6 +169,30 @@ class Project {
   final List<Media> stills;
 
   bool get isReleased => stage == 'Released';
+
+  Project copyWith({
+    String? title,
+    String? stage,
+    String? logline,
+    Media? media,
+    DateTime? releaseDate,
+    bool? shared,
+  }) => Project(
+    id: id,
+    title: title ?? this.title,
+    year: year,
+    format: format,
+    stage: stage ?? this.stage,
+    media: media ?? this.media,
+    orgIds: orgIds,
+    ownerId: ownerId,
+    logline: logline ?? this.logline,
+    credits: credits,
+    added: added,
+    releaseDate: releaseDate ?? this.releaseDate,
+    shared: shared ?? this.shared,
+    stills: stills,
+  );
 }
 
 enum OpportunityKind { crew, collab, casting }
@@ -230,32 +254,36 @@ class Opportunity {
   final bool? allowDM;
   bool get messageable => allowDM ?? kind == OpportunityKind.collab;
 
-  Opportunity copyWith({String? city, String? dates, String? about}) =>
-      Opportunity(
-        id: id,
-        kind: kind,
-        role: role,
-        project: project,
-        projectType: projectType,
-        city: city ?? this.city,
-        dates: dates ?? this.dates,
-        compensation: compensation,
-        paid: paid,
-        stage: stage,
-        about: about ?? this.about,
-        media: media,
-        postedAgo: postedAgo,
-        orgId: orgId,
-        authorId: authorId,
-        distance: distance,
-        closesInDays: closesInDays,
-        language: language,
-        lookingFor: lookingFor,
-        questions: questions,
-        match: match,
-        highlight: highlight,
-        forCrafts: forCrafts,
-      );
+  Opportunity copyWith({
+    String? city,
+    String? dates,
+    String? about,
+    String? project,
+  }) => Opportunity(
+    id: id,
+    kind: kind,
+    role: role,
+    project: project ?? this.project,
+    projectType: projectType,
+    city: city ?? this.city,
+    dates: dates ?? this.dates,
+    compensation: compensation,
+    paid: paid,
+    stage: stage,
+    about: about ?? this.about,
+    media: media,
+    postedAgo: postedAgo,
+    orgId: orgId,
+    authorId: authorId,
+    distance: distance,
+    closesInDays: closesInDays,
+    language: language,
+    lookingFor: lookingFor,
+    questions: questions,
+    match: match,
+    highlight: highlight,
+    forCrafts: forCrafts,
+  );
 }
 
 enum EventType {
