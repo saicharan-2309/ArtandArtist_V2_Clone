@@ -19,7 +19,10 @@ void toggleSaved(BuildContext context, WidgetRef ref, String id) {
   final notifier = ref.read(savedProvider.notifier);
   final c = ref.read(catalogProvider);
   final isEvent = c.events.any((e) => e.id == id);
-  void view() => context.push(Paths.saved);
+  // The router, not this context: the card that was tapped may have been
+  // rebuilt away (Home's saved strip appears) before "View" is pressed.
+  final router = GoRouter.of(context);
+  void view() => router.push(Paths.saved);
 
   if (saved.contains(id)) {
     notifier.toggle(id);
@@ -34,28 +37,16 @@ void toggleSaved(BuildContext context, WidgetRef ref, String id) {
   final firstEvent =
       isEvent && !saved.any((s) => c.events.any((e) => e.id == s));
   notifier.toggle(id);
-  if (ref.read(actingProvider) != 'self') {
-    showToast(
-      context,
-      'Saved to your account',
-      actionLabel: 'View',
-      onAction: view,
-    );
-  } else if (firstEvent) {
-    showToast(
-      context,
-      "Interested. It's in Saved, and we'll remind you before it starts.",
-      actionLabel: 'View',
-      onAction: view,
-    );
-  } else if (saved.isEmpty) {
-    showToast(
-      context,
-      'Saved. Find it in Saved, on your profile.',
-      actionLabel: 'View',
-      onAction: view,
-    );
-  }
+  final text = ref.read(actingProvider) != 'self'
+      ? 'Saved to your account'
+      : firstEvent
+      ? "Interested. It's in Saved, and we'll remind you before it starts."
+      : saved.isEmpty
+      ? 'Saved. Find it in Saved, on your profile.'
+      : isEvent
+      ? "Interested. We'll remind you before it starts."
+      : 'Saved';
+  showToast(context, text, actionLabel: 'View', onAction: view);
 }
 
 enum SaveStyle {

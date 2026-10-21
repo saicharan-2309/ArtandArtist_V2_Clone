@@ -681,18 +681,27 @@ class _MyRating extends StatelessWidget {
 class PersonCard extends StatelessWidget {
   const PersonCard({required this.person, this.onTap, super.key});
 
+  /// How far the photo ring rises above the card itself.
+  static const _rise = 42.0;
+
+  /// Rail height for a card (108) plus its rising photo.
+  static const railHeight = 108 + _rise + 4;
+
   final Person person;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    // The photo ring and save button rise 42 above the card. They sit
+    // inside the Stack (the card starts 42 down) because Flutter only
+    // delivers taps inside a widget's bounds.
     return Stack(
-      clipBehavior: Clip.none,
       children: [
         // Fill the rail slot; without a width the card shrinks to its
         // text and the photo ring hangs off its edge (`.pcard`, 160x108).
         Container(
           width: double.infinity,
+          margin: const EdgeInsets.only(top: _rise),
           constraints: const BoxConstraints(minHeight: 108),
           decoration: AppDecor.card(radius: 22).copyWith(
             gradient: LinearGradient(
@@ -734,43 +743,46 @@ class PersonCard extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: -42,
+          top: 0,
           left: 0,
           right: 0,
           child: Center(
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: AppColors.fillStrong,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.hairline),
-              ),
-              alignment: Alignment.center,
+            child: GestureDetector(
+              onTap: onTap,
               child: Container(
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
+                  color: AppColors.fillStrong,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: AppColors.surface, spreadRadius: 3),
-                    BoxShadow(
-                      color: Color(0x4D06141B),
-                      offset: Offset(0, 6),
-                      blurRadius: 14,
-                      spreadRadius: -6,
-                    ),
-                  ],
+                  border: Border.all(color: AppColors.hairline),
                 ),
-                child: Avatar(
-                  person.photo,
-                  size: 80,
-                  initials: person.initials,
+                alignment: Alignment.center,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: AppColors.surface, spreadRadius: 3),
+                      BoxShadow(
+                        color: Color(0x4D06141B),
+                        offset: Offset(0, 6),
+                        blurRadius: 14,
+                        spreadRadius: -6,
+                      ),
+                    ],
+                  ),
+                  child: Avatar(
+                    person.photo,
+                    size: 80,
+                    initials: person.initials,
+                  ),
                 ),
               ),
             ),
           ),
         ),
         Positioned(
-          top: -38,
+          top: 4,
           right: 22,
           child: SaveButton(
             id: person.id,

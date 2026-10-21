@@ -134,10 +134,10 @@ class AllView extends ConsumerWidget {
             onSeeAll: () => go(DiscoverView.people),
             child: Rail(
               itemWidth: 160,
-              height: 114,
+              height: PersonCard.railHeight,
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                46,
+                4,
                 AppSpace.gutter,
                 6,
               ),

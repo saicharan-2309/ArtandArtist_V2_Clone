@@ -265,10 +265,10 @@ class HomeScreen extends ConsumerWidget {
                   'People near you',
                   Rail(
                     itemWidth: 160,
-                    height: 112,
+                    height: PersonCard.railHeight,
                     padding: const EdgeInsets.fromLTRB(
                       AppSpace.gutter,
-                      46,
+                      4,
                       AppSpace.gutter,
                       6,
                     ),
