@@ -15,6 +15,7 @@ import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/user_content.dart';
+import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 
 /// View, review interest, edit, change visibility or close a house role.
@@ -106,56 +107,102 @@ Future<void> showCloseRoleSheet(
   WidgetRef ref, {
   required Opportunity role,
 }) {
+  // Reason, whether it fills the role, and what interested people are told.
   const reasons = [
-    'Filled through Art and Artist',
-    'Filled another way',
-    'No longer needed',
-    'Project paused',
+    ('Filled through Art and Artist', true, 'filled'),
+    ('Filled another way', true, 'filled'),
+    ('No longer needed', false, 'no longer needed'),
+    ('Project paused', false, 'project paused'),
   ];
-  String? picked;
-  final n = ref
-      .read(houseInterestsProvider)
-      .where((i) => i.opportunityId == role.id)
-      .length;
+  final interested = [
+    ...ref.read(houseInterestsProvider),
+    ...ref.read(interestsReceivedProvider),
+  ].where((i) => i.opportunityId == role.id).toList();
+  final n = interested.length;
+  int? picked;
+  var choosing = false;
+  void close(BuildContext sheet, int i) {
+    ref.read(closedRolesProvider.notifier).close(role.id, reasons[i].$1);
+    Navigator.pop(sheet);
+    showToast(context, reasons[i].$2 ? 'Role marked as filled' : 'Role closed');
+  }
+
   return showAppSheet<void>(
     context,
     title: 'Close role',
     builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setState) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Group(
+      builder: (sheet, setState) {
+        if (choosing) {
+          final c = ref.read(catalogProvider);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final r in reasons)
-                GroupRow(
-                  label: r,
-                  selected: picked == r,
-                  onTap: () => setState(() => picked = r),
+              Text(
+                'Who did you choose? Everyone else who showed interest is told the role is filled.',
+                style: AppText.meta,
+              ),
+              const SizedBox(height: 12),
+              Group(
+                children: [
+                  for (final i in interested)
+                    GroupRow(
+                      label: c.person(i.personId).name,
+                      detail: c.person(i.personId).role,
+                      onTap: () => close(sheet, 0),
+                    ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  'Skip',
+                  variant: ButtonVariant.plain,
+                  onTap: () => close(sheet, 0),
                 ),
+              ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${n == 0 ? 'No one has' : '$n ${n == 1 ? 'person who showed' : 'people who showed'}'} interest${n == 0 ? ' shown interest yet' : ' will be told the role is closed'}. The role stops appearing on Art and Artist.',
-            style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
-          ),
-          const SizedBox(height: 16),
-          AppButton(
-            'Close role',
-            size: ButtonSize.l,
-            variant: ButtonVariant.solidDanger,
-            onTap: picked == null
-                ? null
-                : () {
-                    ref
-                        .read(closedRolesProvider.notifier)
-                        .close(role.id, picked!);
-                    Navigator.pop(sheet);
-                    showToast(context, '${role.role} closed');
-                  },
-          ),
-        ],
-      ),
+          );
+        }
+        final tells = picked == null ? 'closed' : reasons[picked!].$3;
+        final choose = picked == 0 && n > 0;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Group(
+              children: [
+                for (final (i, r) in reasons.indexed)
+                  GroupRow(
+                    label: r.$1,
+                    selected: picked == i,
+                    onTap: () => setState(() => picked = i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${n > 0 ? '$n ${n == 1 ? 'person' : 'people'} who showed interest will be told the role is $tells. ' : ''}The role stops appearing on Art and Artist.',
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: AppColors.text2,
+              ),
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              choose ? 'Continue' : 'Close role',
+              size: ButtonSize.l,
+              variant: choose
+                  ? ButtonVariant.primary
+                  : ButtonVariant.solidDanger,
+              onTap: picked == null
+                  ? null
+                  : () => choose
+                        ? setState(() => choosing = true)
+                        : close(sheet, picked!),
+            ),
+          ],
+        );
+      },
     ),
   );
 }
@@ -515,3 +562,36 @@ class _AddRoleState extends ConsumerState<_AddRole> {
 
 /// Blank fields keep what the role already says.
 String? _orNull(String s) => s.trim().isEmpty ? null : s.trim();
+
+/// "Open a new role": a fresh copy of a filled role, so the filled one
+/// stays on record. Returns the new role's id.
+String openRoleAgain(WidgetRef ref, Opportunity o) {
+  final user = ref.read(userContentProvider.notifier);
+  final id = user.nextId('role');
+  user.addOpportunity(
+    Opportunity(
+      id: id,
+      kind: o.kind,
+      role: o.role,
+      project: o.project,
+      projectType: o.projectType,
+      city: o.city,
+      dates: o.dates,
+      compensation: o.compensation,
+      paid: o.paid,
+      stage: o.stage,
+      about: o.about,
+      media: o.media,
+      postedAgo: 'now',
+      orgId: o.orgId,
+      authorId: o.authorId,
+      distance: o.distance,
+      closesInDays: o.closesInDays,
+      language: o.language,
+      lookingFor: o.lookingFor,
+      questions: o.questions,
+      forCrafts: o.forCrafts,
+    ),
+  );
+  return id;
+}

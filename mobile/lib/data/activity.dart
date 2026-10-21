@@ -8,15 +8,30 @@ class InterestsSent extends Notifier<Map<String, String>> {
   @override
   Map<String, String> build() => const {};
 
-  void send(String opportunityId, String note) =>
-      state = {...state, opportunityId: note};
+  void send(String opportunityId, String note) {
+    state = {...state, opportunityId: note};
+    ref.read(withdrawnInterestProvider.notifier).clear(opportunityId);
+  }
 
-  void withdraw(String opportunityId) =>
-      state = {...state}..remove(opportunityId);
+  void withdraw(String opportunityId) {
+    state = {...state}..remove(opportunityId);
+    ref.read(withdrawnInterestProvider.notifier).add(opportunityId);
+  }
 }
 
 final interestsSentProvider =
     NotifierProvider<InterestsSent, Map<String, String>>(InterestsSent.new);
+
+/// Roles the viewer withdrew from ("No longer interested").
+class WithdrawnInterest extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+  void add(String id) => state = {...state, id};
+  void clear(String id) => state = {...state}..remove(id);
+}
+
+final withdrawnInterestProvider =
+    NotifierProvider<WithdrawnInterest, Set<String>>(WithdrawnInterest.new);
 
 /// Reviews the viewer wrote this session, by project id. Stars also go to
 /// [myRatingsProvider] so cards elsewhere update.

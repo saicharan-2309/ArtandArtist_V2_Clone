@@ -20,7 +20,9 @@ import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../../data/sample_data.dart';
+import '../../core/format.dart';
 import '../house/identity_sheet.dart';
+import '../house/role_sheets.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 import '../shared/report_sheet.dart';
@@ -58,31 +60,90 @@ class OpportunityScreen extends ConsumerWidget {
     ].where((i) => i.opportunityId == o.id).length;
     final closedReason = ref.watch(closedRolesProvider)[o.id];
 
-    Widget action;
+    final withdrawn = ref.watch(withdrawnInterestProvider).contains(o.id);
+    final blocked = ref.watch(blockedProvider).contains(ownerId);
+    final chat = ref
+        .watch(conversationsProvider)
+        .where((t) => t.context.refId == o.id)
+        .firstOrNull;
+    final filled = closedReason?.startsWith('Filled') ?? false;
+    final edit = ref.watch(roleEditsProvider)[o.id];
+    final edited = [
+      if (edit?.city != null) 'Location',
+      if (edit?.dates != null) 'Dates',
+      if (edit?.about != null) 'About',
+    ];
+    final soon = o.closesInDays != null && o.closesInDays! <= 5;
+
+    // What the bar says on the left, then its action (`yz` booking bar).
+    var title = o.paid ? o.compensation : 'Unpaid';
+    var subtitle = o.closesInDays == null
+        ? o.dates
+        : soon
+        ? 'Closes in ${o.closesInDays} ${o.closesInDays == 1 ? 'day' : 'days'}'
+        : 'Closes ${Fmt.date(DateTime.now().add(Duration(days: o.closesInDays!)))}';
+    var urgent = soon;
+    Widget? action;
     if (closedReason != null) {
-      action = AppButton(
-        'Role closed',
-        variant: ButtonVariant.outline,
-        onTap: null,
-      );
+      title = filled ? 'Role filled' : 'Role closed';
+      subtitle = closedReason;
+      urgent = false;
+      if (mine && !filled) {
+        action = AppButton(
+          'Reopen',
+          variant: ButtonVariant.secondary,
+          onTap: () => ref.read(closedRolesProvider.notifier).reopen(o.id),
+        );
+      } else if (mine) {
+        action = AppButton(
+          'Open a new role',
+          variant: ButtonVariant.secondary,
+          onTap: () {
+            final id = openRoleAgain(ref, o);
+            context.push(Paths.opportunity(id));
+            showToast(
+              context,
+              'New role opened. The filled one stays on record.',
+            );
+          },
+        );
+      }
     } else if (mine) {
       action = AppButton(
-        interestCount > 0
-            ? 'Review interest · $interestCount'
-            : 'No interest yet',
-        onTap: interestCount > 0
-            ? () => showReviewInterestSheet(
-                context,
-                asId: houseRole ? o.orgId : null,
-              )
-            : null,
+        interestCount > 0 ? 'Review $interestCount' : 'Review interest',
+        onTap: () =>
+            showReviewInterestSheet(context, asId: houseRole ? o.orgId : null),
       );
+    } else if (blocked) {
+      title = 'You blocked $owner';
+      subtitle = 'Unblock from their page to respond';
+      urgent = false;
     } else if (acting != 'self') {
       // Interest and messages about roles are personal.
+      title = 'Responses are personal';
+      subtitle = "You're acting as the house";
+      urgent = false;
       action = AppButton(
         'Switch to you',
-        variant: ButtonVariant.outline,
+        variant: ButtonVariant.secondary,
         onTap: () => switchActing(context, ref, 'self'),
+      );
+    } else if (sent && chat != null) {
+      title = 'In conversation';
+      subtitle = 'Changed your mind? Say so in the chat';
+      urgent = false;
+      action = AppButton(
+        'Open chat',
+        onTap: () => context.push(Paths.conversation(chat.id)),
+      );
+    } else if (sent) {
+      title = 'Interest sent ✓';
+      subtitle = "$owner will message you if it's a fit";
+      urgent = false;
+      action = AppButton(
+        'Withdraw',
+        variant: ButtonVariant.secondary,
+        onTap: () => ref.read(interestsSentProvider.notifier).withdraw(o.id),
       );
     } else if (o.kind == OpportunityKind.collab) {
       action = SignatureButton(
@@ -103,14 +164,12 @@ class OpportunityScreen extends ConsumerWidget {
           context.push(Paths.conversation(cid));
         },
       );
-    } else if (sent) {
-      action = AppButton(
-        'Interest sent',
-        icon: LucideIcons.check,
-        variant: ButtonVariant.outline,
-        onTap: () => _withdraw(context, ref, o),
-      );
     } else {
+      if (withdrawn) {
+        title = 'No longer interested';
+        subtitle = 'Withdrawn. You can show interest again.';
+        urgent = false;
+      }
       action = SignatureButton(
         'Show interest',
         onTap: () => showInterestSheet(context, o),
@@ -213,6 +272,45 @@ class OpportunityScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
+                            if (mine && closedReason == null) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  AppButton(
+                                    'Edit role',
+                                    size: ButtonSize.s,
+                                    variant: ButtonVariant.plain,
+                                    onTap: () => showEditRoleSheet(
+                                      context,
+                                      ref,
+                                      role: o,
+                                    ),
+                                  ),
+                                  AppButton(
+                                    'Close role',
+                                    size: ButtonSize.s,
+                                    variant: ButtonVariant.plain,
+                                    onTap: () => showCloseRoleSheet(
+                                      context,
+                                      ref,
+                                      role: o,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (!mine && sent && edited.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              _Note(
+                                'Updated since you showed interest: ${edited.join(', ')}',
+                              ),
+                            ],
+                            if (!mine && closedReason != null) ...[
+                              const SizedBox(height: 10),
+                              const _Note(
+                                'This role is no longer open. Anything you sent stays in your activity.',
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             InfoGroup(
                               rows: [
@@ -330,40 +428,11 @@ class OpportunityScreen extends ConsumerWidget {
             right: 0,
             bottom: 0,
             child: BookingBar(
-              title: o.compensation,
-              subtitle: o.closesInDays != null
-                  ? 'Closes in ${o.closesInDays} day${o.closesInDays == 1 ? '' : 's'}'
-                  : o.dates,
-              urgent: o.closesInDays != null && o.closesInDays! <= 7,
-              action: action,
+              title: title,
+              subtitle: subtitle,
+              urgent: urgent,
+              action: action ?? const SizedBox.shrink(),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _withdraw(BuildContext context, WidgetRef ref, Opportunity o) {
-    showAppSheet<void>(
-      context,
-      title: 'Interest sent',
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            "${ref.read(catalogProvider).ownerName(o.orgId ?? o.authorId!)} can see your profile. If it's a fit, they'll message you.",
-            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
-          ),
-          const SizedBox(height: 20),
-          AppButton(
-            'Withdraw interest',
-            size: ButtonSize.l,
-            variant: ButtonVariant.danger,
-            onTap: () {
-              ref.read(interestsSentProvider.notifier).withdraw(o.id);
-              Navigator.pop(sheet);
-              showToast(context, 'Interest withdrawn');
-            },
           ),
         ],
       ),
@@ -490,6 +559,26 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A quiet note in the role's header (`.inline-note`).
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.fill,
+        borderRadius: BorderRadius.circular(AppRadii.m),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 14, height: 1.4)),
     );
   }
 }
