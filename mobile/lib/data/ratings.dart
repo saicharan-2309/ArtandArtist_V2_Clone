@@ -7,6 +7,8 @@ class MyRatings extends Notifier<Map<String, double>> {
 
   void rate(String projectId, int stars) =>
       state = {...state, projectId: stars.toDouble()};
+
+  void clear(String projectId) => state = {...state}..remove(projectId);
 }
 
 final myRatingsProvider = NotifierProvider<MyRatings, Map<String, double>>(

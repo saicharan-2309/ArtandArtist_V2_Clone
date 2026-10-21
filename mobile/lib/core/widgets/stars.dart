@@ -5,10 +5,22 @@ import '../theme/tokens.dart';
 
 /// Five stars with a partial gold fill, e.g. 3.5 (`.stars`).
 class StarRating extends StatelessWidget {
-  const StarRating(this.value, {this.size = 14, super.key});
+  const StarRating(
+    this.value, {
+    this.size = 14,
+    this.color,
+    this.empty = const Color(0x2906141B),
+    super.key,
+  });
 
   final double value;
   final double size;
+
+  /// Filled stars; the theme's star gold when null.
+  final Color? color;
+
+  /// Unfilled stars (lighter over photos).
+  final Color empty;
 
   @override
   Widget build(BuildContext context) {
@@ -19,12 +31,15 @@ class StarRating extends StatelessWidget {
       excludeSemantics: true,
       child: Stack(
         children: [
-          Text(stars, style: style.copyWith(color: const Color(0x2906141B))),
+          Text(stars, style: style.copyWith(color: empty)),
           ClipRect(
             child: Align(
               alignment: Alignment.centerLeft,
               widthFactor: (value / 5).clamp(0, 1),
-              child: Text(stars, style: style.copyWith(color: AppColors.star)),
+              child: Text(
+                stars,
+                style: style.copyWith(color: color ?? AppColors.star),
+              ),
             ),
           ),
         ],

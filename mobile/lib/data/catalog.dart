@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'activity.dart';
 import 'house.dart';
 import 'models.dart';
 import 'sample_data.dart';
@@ -24,6 +25,7 @@ class Catalog {
     this.mine = const UserContent(),
     Person? viewerEdit,
     this.roleEdits = const {},
+    this.myReviews = const {},
   ]) : _people = {
          for (final p in Sample.people)
            p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
@@ -40,6 +42,10 @@ class Catalog {
 
   /// A house's edits to its open roles (city, dates, about).
   final Map<String, RoleEdit> roleEdits;
+
+  /// Reviews the viewer posted on this device; they replace any sample
+  /// review of theirs and count towards a film's rating.
+  final Map<String, FilmReview> myReviews;
 
   final Map<String, Person> _people;
   final Map<String, Org> _orgs;
@@ -71,8 +77,12 @@ class Catalog {
 
   bool isOrg(String id) => _orgs.containsKey(id);
 
-  List<FilmReview> reviews(String projectId) =>
-      Sample.reviews[projectId] ?? const [];
+  List<FilmReview> reviews(String projectId) {
+    final sample = Sample.reviews[projectId] ?? const <FilmReview>[];
+    final mine = myReviews[projectId];
+    if (mine == null) return sample;
+    return [mine, ...sample.where((r) => r.personId != Sample.viewerId)];
+  }
 
   /// Average rating rounded to one decimal, as shown on film cards ("★ 3.9").
   double rating(String projectId) {
@@ -113,5 +123,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(userContentProvider),
     ref.watch(viewerEditProvider),
     ref.watch(roleEditsProvider),
+    ref.watch(myReviewsProvider),
   ),
 );

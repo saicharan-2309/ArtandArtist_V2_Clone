@@ -42,7 +42,10 @@ class MyReviews extends Notifier<Map<String, FilmReview>> {
     ref.read(myRatingsProvider.notifier).rate(projectId, r.stars.round());
   }
 
-  void delete(String projectId) => state = {...state}..remove(projectId);
+  void delete(String projectId) {
+    state = {...state}..remove(projectId);
+    ref.read(myRatingsProvider.notifier).clear(projectId);
+  }
 }
 
 final myReviewsProvider = NotifierProvider<MyReviews, Map<String, FilmReview>>(

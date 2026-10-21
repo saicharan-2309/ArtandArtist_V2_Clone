@@ -767,18 +767,24 @@ class _Stills extends StatelessWidget {
 }
 
 /// Stars and an optional short review (`review`).
-Future<void> showRateSheet(BuildContext context, String projectId) =>
-    showAppSheet<void>(
-      context,
-      title: 'Your review',
-      builder: (_) => _RateBody(projectId: projectId, outer: context),
-    );
+/// [stars] preselects a rating tapped on a film card.
+Future<void> showRateSheet(
+  BuildContext context,
+  String projectId, {
+  int? stars,
+}) => showAppSheet<void>(
+  context,
+  title: 'Your review',
+  builder: (_) =>
+      _RateBody(projectId: projectId, outer: context, initial: stars),
+);
 
 class _RateBody extends ConsumerStatefulWidget {
-  const _RateBody({required this.projectId, required this.outer});
+  const _RateBody({required this.projectId, required this.outer, this.initial});
 
   final String projectId;
   final BuildContext outer;
+  final int? initial;
 
   @override
   ConsumerState<_RateBody> createState() => _RateBodyState();
@@ -801,6 +807,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
               .viewerReview(widget.projectId)
               ?.stars
               .round() ??
+          widget.initial ??
           0);
   late final _text = TextEditingController(
     text:
@@ -808,7 +815,13 @@ class _RateBodyState extends ConsumerState<_RateBody> {
         ref.read(catalogProvider).viewerReview(widget.projectId)?.text ??
         '',
   );
-  bool _spoiler = false;
+  late bool _spoiler = _existing?.spoiler ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -822,11 +835,9 @@ class _RateBodyState extends ConsumerState<_RateBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: Text(
-            p.title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
+        Text(
+          p.title,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 14),
         Row(
@@ -843,7 +854,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Icon(
                       Icons.star_rounded,
-                      size: 44,
+                      size: 36,
                       color: i <= _stars
                           ? AppColors.star
                           : AppColors.fillStrong,
@@ -869,8 +880,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
           textCapitalization: TextCapitalization.sentences,
           style: const TextStyle(fontSize: 17, height: 1.4),
           decoration: InputDecoration(
-            hintText: 'What stayed with you? Keep it about the work.',
-            hintStyle: TextStyle(color: AppColors.text3),
+            counterText: '',
             filled: true,
             fillColor: AppColors.fill,
             border: OutlineInputBorder(
@@ -879,19 +889,40 @@ class _RateBodyState extends ConsumerState<_RateBody> {
             ),
           ),
         ),
-        Row(
-          children: [
-            Checkbox(
-              value: _spoiler,
-              activeColor: AppColors.action,
-              onChanged: (v) => setState(() => _spoiler = v ?? false),
+        // Characters left, red near the limit (`.rv-count`).
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${280 - _text.text.length}',
+              style: AppText.meta.copyWith(
+                color: 280 - _text.text.length < 20 ? AppColors.danger : null,
+              ),
             ),
-            const Text('Contains spoilers', style: TextStyle(fontSize: 15)),
-          ],
+          ),
         ),
-        const SizedBox(height: 8),
+        if (_text.text.trim().isNotEmpty)
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Contains spoilers',
+                    style: TextStyle(fontSize: 15),
+                  ),
+                ),
+                Switch.adaptive(
+                  value: _spoiler,
+                  onChanged: (v) => setState(() => _spoiler = v),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
         AppButton(
-          'Post',
+          _existing == null ? 'Post' : 'Save',
           size: ButtonSize.l,
           expand: true,
           onTap: _stars == 0
@@ -906,19 +937,24 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                           stars: _stars.toDouble(),
                           text: _text.text.trim(),
                           hoursAgo: _sinceRelease(),
-                          spoiler: _spoiler,
+                          spoiler: _spoiler && _text.text.trim().isNotEmpty,
                         ),
                       );
                   Navigator.pop(context);
-                  showToast(widget.outer, 'Review posted');
+                  showToast(
+                    widget.outer,
+                    _existing == null ? 'Review posted' : 'Review updated',
+                  );
                 },
         ),
         if (_existing != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Center(
             child: AppButton(
               'Delete review',
-              variant: ButtonVariant.plain,
+              size: ButtonSize.l,
+              expand: true,
+              variant: ButtonVariant.outline,
               onTap: () {
                 ref.read(myReviewsProvider.notifier).delete(widget.projectId);
                 Navigator.pop(context);

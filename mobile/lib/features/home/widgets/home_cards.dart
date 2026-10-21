@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +10,7 @@ import '../../../core/widgets/app_photo.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/save_button.dart';
 import '../../../core/widgets/snap_physics.dart';
+import '../../../core/widgets/stars.dart';
 import '../../../data/models.dart';
 import '../home_feed.dart';
 
@@ -500,7 +503,9 @@ class FilmTalkCard extends StatelessWidget {
 
   final FilmTalk film;
   final Person quoteBy;
-  final ValueChanged<int> onRate;
+
+  /// Opens the review sheet: with stars chosen, or null to edit.
+  final ValueChanged<int?> onRate;
   final VoidCallback? onTap;
 
   @override
@@ -620,61 +625,91 @@ class FilmTalkCard extends StatelessWidget {
   }
 }
 
+/// The frosted pill at the foot of a film card (`.fcard-rate`,
+/// `.fcard-mine`). Before rating, each star opens the review sheet with
+/// that many stars chosen; after, the whole pill reopens it to edit.
 class _MyRating extends StatelessWidget {
   const _MyRating({required this.stars, required this.onRate});
 
   final double? stars;
-  final ValueChanged<int> onRate;
+  final ValueChanged<int?> onRate;
 
   @override
   Widget build(BuildContext context) {
     final rated = stars != null;
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: const Color(0x29FFFFFF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x33FFFFFF)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 1; i <= 5; i++)
-            Semantics(
-              button: true,
-              label: '$i star${i == 1 ? '' : 's'}',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onRate(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0.5),
-                  child: Text(
-                    '★',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.15,
-                      color: rated && i <= stars!.round()
-                          ? Colors.white
-                          : const Color(0x66FFFFFF),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(width: 10),
-          Text(
-            rated ? 'You rated it ${Fmt.rating(stars!)}' : 'Rate it',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Colors.white,
-            ),
+    final pill = ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: const Color(0x8C06141B),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0x33FFFFFF)),
           ),
-        ],
+          child: rated
+              ? Row(
+                  children: [
+                    StarRating(
+                      stars!,
+                      size: 15,
+                      empty: const Color(0x66FFFFFF),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('You rated it ${Fmt.rating(stars!)}', style: _label),
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Rate it', style: _label),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 1; i <= 5; i++)
+                          Semantics(
+                            button: true,
+                            label: '$i star${i == 1 ? '' : 's'}',
+                            excludeSemantics: true,
+                            child: Pressable(
+                              scale: 1.2,
+                              onTap: () => onRate(i),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                  vertical: 6,
+                                ),
+                                child: Icon(
+                                  LucideIcons.star,
+                                  size: 20,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
+    if (!rated) return pill;
+    return Semantics(
+      button: true,
+      label: 'You rated it ${Fmt.rating(stars!)} out of 5. Edit your review',
+      excludeSemantics: true,
+      child: Pressable(scale: 0.98, onTap: () => onRate(null), child: pill),
+    );
   }
+
+  static const _label = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: Colors.white,
+  );
 }
 
 /// Person card with a haloed round photo breaking out of the top (`.pcard`).

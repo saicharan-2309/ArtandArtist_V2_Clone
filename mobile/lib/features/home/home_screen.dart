@@ -9,6 +9,7 @@ import '../../core/widgets/section_head.dart';
 import '../../data/catalog.dart';
 import '../../data/ratings.dart';
 import '../../shell/glass_tab_bar.dart';
+import '../detail/project_screen.dart';
 import '../discover/discover_data.dart';
 import '../notifications/notifications_data.dart';
 import '../notifications/notifications_sheet.dart';
@@ -251,9 +252,11 @@ class HomeScreen extends ConsumerWidget {
                                 )
                               : f,
                           quoteBy: catalog.person(f.quote.personId),
-                          onRate: (stars) => ref
-                              .read(myRatingsProvider.notifier)
-                              .rate(f.project.id, stars),
+                          onRate: (stars) => showRateSheet(
+                            context,
+                            f.project.id,
+                            stars: stars,
+                          ),
                           onTap: () =>
                               context.push(Paths.project(f.project.id)),
                         ),
