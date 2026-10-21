@@ -80,6 +80,7 @@ class SettingsScreen extends ConsumerWidget {
     if (page == 'data' || page == 'delete') {
       return YourDataPage(startAtDelete: page == 'delete');
     }
+    final acting = ref.watch(actingProvider);
     final (title, body) = switch (page) {
       'houses' => ('Houses you act for', _houses(context, ref)),
       'account' => ('Account', _account(context, ref)),
@@ -89,6 +90,10 @@ class SettingsScreen extends ConsumerWidget {
       'help' => ('Help and support', _help(context)),
       'about' => ('About Art and Artist', _about(context)),
       'blocked' => ('Blocked accounts', _blocked(ref)),
+      _ when acting != 'self' => (
+        'House settings',
+        _house(context, ref, acting),
+      ),
       _ => ('Settings', _root(context, ref)),
     };
 
@@ -98,7 +103,12 @@ class SettingsScreen extends ConsumerWidget {
           bottom: 32 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          LargeTitle(title),
+          LargeTitle(
+            title,
+            subtitle: page == null && acting != 'self'
+                ? 'For ${ref.watch(catalogProvider).org(acting).name}. Your personal settings are on your own profile.'
+                : null,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
             child: Column(
@@ -255,6 +265,176 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// The house's page, people, credit authority and notifications (`eO`).
+  List<Widget> _house(BuildContext context, WidgetRef ref, String orgId) {
+    final c = ref.watch(catalogProvider);
+    final house = c.org(orgId);
+    final pending = ref.watch(pendingHousesProvider).contains(orgId);
+    final me = ref
+        .watch(membershipsProvider)
+        .where((m) => m.orgId == orgId)
+        .firstOrNull;
+    final viewer = c.viewer;
+    final people = [
+      if (me != null) ('${viewer.name} (you)', me.role, me.canIssueCredits),
+      for (final (id, role) in houseTeams[orgId] ?? const <(String, String)>[])
+        (c.person(id).name, role, false),
+    ];
+    final p = ref.watch(prefsProvider);
+    Widget sw(String k, String label, String? detail) => SwitchRow(
+      grouped: true,
+      label: label,
+      detail: detail,
+      value: p.toggles[k] ?? true,
+      onChanged: (_) => ref
+          .read(prefsProvider.notifier)
+          .set(p.copyWith(toggles: {...p.toggles, k: !(p.toggles[k] ?? true)})),
+    );
+    return [
+      Group(
+        flat: true,
+        title: 'Page',
+        children: [
+          GroupRow(
+            inset: 0,
+            leading: OrgMark(house.initials, size: 32),
+            label: house.name,
+            value: 'View',
+            onTap: () => context.push(Paths.org(orgId)),
+          ),
+          _row(
+            'Verification',
+            value: pending ? 'Pending' : 'Verified',
+            onTap: () => showAppSheet<void>(
+              context,
+              title: pending ? 'Verification pending' : 'Verified house',
+              builder: (_) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    pending
+                        ? "Art and Artist is checking ${house.name}'s company documents. Until then the house can prepare privately: its page, private projects and members."
+                        : "Art and Artist checked ${house.name}'s company documents. The house can publish roles, issue credits, share projects and appear in search.",
+                    style: AppText.meta,
+                  ),
+                  if (pending) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      "Public roles, credits, sharing and search unlock once it's verified. We'll tell you here and by email.",
+                      style: AppText.meta,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'Who can act for this house',
+        note:
+            'Members can open roles, review interest and message as the house. Only the owner can add or remove people.',
+        children: [
+          for (final (name, role, _) in people)
+            GroupRow(inset: 0, label: name, detail: role, chevron: false),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'Credit authority',
+        note:
+            "Credits on this house's projects are issued by the house, never by the person credited.",
+        children: [
+          GroupRow(
+            inset: 0,
+            label: 'Can issue credits',
+            value: [
+              for (final (name, _, can) in people)
+                if (can) name.split(' ').first,
+            ].join(', '),
+            chevron: false,
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        title: 'House notifications',
+        note: 'These go to everyone who acts for the house.',
+        children: [
+          sw('h-$orgId-interest', 'Interest in our roles', null),
+          sw(
+            'h-$orgId-corrections',
+            'Credit corrections',
+            'Someone asks to correct a credit we issued',
+          ),
+          sw('h-$orgId-messages', 'Messages to the house', null),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'This device',
+        children: [
+          _row(
+            'Appearance',
+            icon: LucideIcons.palette,
+            value: ref.watch(appearanceProvider),
+            onTap: () => context.push(Paths.settings('appearance')),
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        children: [
+          _row(
+            'Stop acting for ${house.name}',
+            danger: true,
+            onTap: () => showAppSheet<void>(
+              context,
+              title: 'Stop acting for ${house.name}?',
+              builder: (sheet) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    "You'll no longer be able to open roles, review interest, message or issue credits as ${house.name}. Everything you did for the house stays with the house. Your own profile and credits don't change.",
+                    style: AppText.meta,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'To act for it again, the owner has to add you.',
+                    style: AppText.meta,
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    'Stop acting for ${house.name}',
+                    size: ButtonSize.l,
+                    variant: ButtonVariant.danger,
+                    onTap: () {
+                      ref.read(actingProvider.notifier).set('self');
+                      ref.read(membershipsProvider.notifier).leave(orgId);
+                      Navigator.pop(sheet);
+                      context.pop();
+                      showToast(context, 'You no longer act for ${house.name}');
+                    },
+                  ),
+                  AppButton(
+                    'Cancel',
+                    variant: ButtonVariant.plain,
+                    onTap: () => Navigator.pop(sheet),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 
   /// Houses the viewer can act for; tapping one switches to it.

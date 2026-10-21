@@ -103,7 +103,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
 
     final media = MediaQuery.of(context);
     final heroH = media.size.height - 64;
-    final now = making.firstOrNull;
+    final now = making.firstOrNull ?? made.firstOrNull;
     final blocked = ref.watch(blockedProvider).contains(org.id);
 
     void toggleFollow() => ref.read(followingProvider.notifier).toggle(org.id);
@@ -137,7 +137,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           mark: Column(
                             children: [
                               if (now != null) ...[
-                                _NowPill(now),
+                                _NowPill(now, released: making.isEmpty),
                                 const SizedBox(height: 22),
                               ],
                               Container(
@@ -256,6 +256,11 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                   'You blocked ${org.name}',
                                   style: AppText.sectionTitle,
                                 ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Unblock from More to see their work and roles again.',
+                                  style: AppText.meta,
+                                ),
                                 const SizedBox(height: 12),
                                 AppButton(
                                   'Unblock',
@@ -272,6 +277,19 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                     interested: interested,
                                     pending: pending,
                                   ),
+                                if (projects.isEmpty) ...[
+                                  const Text(
+                                    'Nothing public yet',
+                                    style: AppText.sectionTitle,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    widget.manage
+                                        ? 'Projects appear here once you share them on Art and Artist.'
+                                        : "${org.name} hasn't shared any projects yet.",
+                                    style: AppText.meta,
+                                  ),
+                                ],
                                 if (making.isNotEmpty)
                                   PSection(
                                     title: 'Now making',
@@ -590,9 +608,12 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
 
 /// "Now making · Neela Akasham · Pre-production" over the hero.
 class _NowPill extends StatelessWidget {
-  const _NowPill(this.p);
+  const _NowPill(this.p, {this.released = false});
 
   final Project p;
+
+  /// "Latest release · Title · Year" when nothing is being made.
+  final bool released;
 
   @override
   Widget build(BuildContext context) {
@@ -612,15 +633,15 @@ class _NowPill extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
-            child: const Text(
-              'Now making',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            child: Text(
+              released ? 'Latest release' : 'Now making',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              '${p.title} · ${p.stage}',
+              released ? '${p.title} · ${p.year}' : '${p.title} · ${p.stage}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
