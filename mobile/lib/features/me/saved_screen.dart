@@ -54,6 +54,22 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         projects.isEmpty &&
         events.isEmpty &&
         posts.isEmpty;
+    // Saved things that were removed, or belong to someone you blocked.
+    final hidden =
+        ids.length -
+        people.length -
+        opps.length -
+        projects.length -
+        events.length -
+        posts.length;
+    final (kindEmpty, kindLabel) = switch (_k) {
+      _Kind.people => (people.isEmpty, 'people'),
+      _Kind.opportunities => (opps.isEmpty, 'opportunities'),
+      _Kind.projects => (projects.isEmpty, 'projects'),
+      _Kind.events => (events.isEmpty, 'events'),
+      _Kind.posts => (posts.isEmpty, 'posts'),
+      _Kind.all => (false, ''),
+    };
 
     Widget head(String t) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 4),
@@ -144,6 +160,28 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                       ],
                     ),
                   ),
+                if (!empty && kindEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 56),
+                    child: Column(
+                      children: [
+                        Text(
+                          'No saved $kindLabel',
+                          style: AppText.sectionTitle,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Use the bookmark to keep one here.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.4,
+                            color: AppColors.text2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (show(_Kind.people) && people.isNotEmpty) ...[
                   head('People'),
                   for (final p in people) PersonListRow(person: p),
@@ -175,6 +213,14 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   const SizedBox(height: 8),
                   PostGrid(posts: posts),
                 ],
+                if (hidden > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Text(
+                      '$hidden saved ${hidden == 1 ? 'item is' : 'items are'} no longer available to you.',
+                      style: AppText.small,
+                    ),
+                  ),
               ],
             ),
           ),

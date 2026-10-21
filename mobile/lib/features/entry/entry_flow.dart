@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -7,6 +9,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/media_pick.dart';
+import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../profile/edit_profile_screen.dart'
@@ -17,7 +20,34 @@ import '../profile/profile_fields.dart';
 import '../settings/legal.dart';
 import 'entry_state.dart';
 
-enum _Stage { intro, welcome, email, code, consent, about, intent, place, work }
+enum _Stage {
+  intro,
+  welcome,
+  email,
+  code,
+  consent,
+  about,
+  intent,
+  place,
+  work,
+  signin,
+  notFound,
+}
+
+/// Accounts the simulated Apple and Google sign-in offers (`y_`).
+const _providerAccounts = {
+  'apple': [
+    ('Kiran Varma', 'k3n8w@privaterelay.appleid.com', true),
+    ('Nila Varghese', 'x7p2k@privaterelay.appleid.com', false),
+  ],
+  'google': [
+    ('Kiran Varma', 'kiran.varma@gmail.com', true),
+    ('Nila Varghese', 'nila.varghese@gmail.com', false),
+  ],
+};
+
+/// The email that already has an account in this build.
+const _knownEmail = 'kiran@example.com';
 
 String _img(String name) => 'assets/images/brand/entry/$name.jpg';
 
@@ -72,6 +102,132 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   static const _testCode = '246810';
 
+  /// Signing in (rather than creating an account), and who we couldn't find.
+  bool _signingIn = false;
+  String _notFound = '';
+
+  /// Seconds before the email code can be sent again.
+  int _resendIn = 0;
+  Timer? _resendTimer;
+
+  void _startResend() {
+    _resendTimer?.cancel();
+    _resendIn = 30;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _resendIn <= 1) {
+        t.cancel();
+        if (mounted) setState(() => _resendIn = 0);
+        return;
+      }
+      setState(() => _resendIn--);
+    });
+  }
+
+  /// An existing account: straight in (`Zr`).
+  void _welcomeBack() {
+    final name = ref.read(catalogProvider).viewer.name.split(' ').first;
+    ref.read(onboardedProvider.notifier).finish();
+    showToast(context, 'Welcome back, $name');
+  }
+
+  /// After the provider or the email code (`ji`).
+  void _identified({required bool known, required String label, String? name}) {
+    if (known) return _welcomeBack();
+    if (_signingIn) {
+      setState(() => _notFound = label);
+      return _go(_Stage.notFound);
+    }
+    if (name != null && _name.text.isEmpty) _name.text = name;
+    _go(_Stage.consent);
+  }
+
+  /// "Choose an account" / "Sign in with Apple" (`j_`).
+  void _pickAccount(String kind) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              kind == 'google' ? 'Choose an account' : 'Sign in with Apple',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'to continue to Art and Artist',
+              style: TextStyle(fontSize: 15, color: AppColors.text2),
+            ),
+            const SizedBox(height: 12),
+            for (final (name, email, known) in _providerAccounts[kind]!)
+              Pressable(
+                semanticLabel: name,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _identified(known: known, label: email, name: name);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.fill,
+                        child: Text(
+                          name[0],
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              kind == 'apple' ? 'Hide my email' : email,
+                              style: AppText.meta,
+                            ),
+                            Text(
+                              known
+                                  ? 'Has an account'
+                                  : 'New to Art and Artist',
+                              style: AppText.small,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            AppButton(
+              'Cancel',
+              size: ButtonSize.l,
+              variant: ButtonVariant.plain,
+              onTap: () => Navigator.pop(sheet),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -82,17 +238,28 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     for (final c in [_email, _code, _name, _cityText]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  void _go(_Stage s) => setState(() => _stage = s);
+  void _go(_Stage s) {
+    if (s == _Stage.code && _stage != _Stage.code) {
+      _code.clear();
+      _codeError = null;
+      _startResend();
+    }
+    setState(() => _stage = s);
+  }
 
   void _back() {
     final order = _Stage.values;
     final i = order.indexOf(_stage);
+    if (_stage == _Stage.signin) return _go(_Stage.welcome);
+    if (_stage == _Stage.notFound) return _go(_Stage.signin);
+    if (_stage == _Stage.code && _signingIn) return _go(_Stage.signin);
     if (_stage == _Stage.consent) return _go(_Stage.welcome);
     if (i > 1) _go(order[i - 1]);
   }
@@ -199,6 +366,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             _Stage.intent => _intentStep(),
             _Stage.place => _placeStep(),
             _Stage.work => _workStep(),
+            _Stage.signin => _signInPage(),
+            _Stage.notFound => _notFoundPage(),
           },
         ),
       ),
@@ -429,7 +598,10 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       ),
     );
 
-    void signIn() => _go(_Stage.consent);
+    void provider(String kind) {
+      _signingIn = false;
+      _pickAccount(kind);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -483,7 +655,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                     'Continue with Apple',
                     const Icon(Icons.apple, color: Colors.white, size: 22),
                     dark: true,
-                    onTap: signIn,
+                    onTap: () => provider('apple'),
                   ),
                   const SizedBox(height: 12),
                   option(
@@ -496,18 +668,24 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         color: Color(0xFF4285F4),
                       ),
                     ),
-                    onTap: signIn,
+                    onTap: () => provider('google'),
                   ),
                   const SizedBox(height: 12),
                   option(
                     'Continue with email',
                     const Icon(LucideIcons.mail, size: 20),
-                    onTap: () => _go(_Stage.email),
+                    onTap: () {
+                      _signingIn = false;
+                      _go(_Stage.email);
+                    },
                   ),
                   const SizedBox(height: 20),
                   Center(
                     child: GestureDetector(
-                      onTap: () => _go(_Stage.email),
+                      onTap: () {
+                        _signingIn = true;
+                        _go(_Stage.signin);
+                      },
                       child: const Text.rich(
                         TextSpan(
                           text: 'Already on Art and Artist? ',
@@ -673,7 +851,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         controller: _code,
         keyboardType: TextInputType.number,
         maxLength: 6,
-        hint: '6-digit code',
+        hint: '••••••',
       ),
       if (_codeError != null)
         Text(
@@ -689,7 +867,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             ? () {
                 if (_code.text == _testCode) {
                   _codeError = null;
-                  _go(_Stage.consent);
+                  final email = _email.text.trim().toLowerCase();
+                  _identified(known: email == _knownEmail, label: email);
                 } else {
                   setState(
                     () => _codeError =
@@ -700,18 +879,179 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             : null,
       ),
       const SizedBox(height: 16),
-      Center(
-        child: GestureDetector(
-          onTap: () => _go(_Stage.email),
-          child: Text(
-            'Change email',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppColors.text2,
-              decoration: TextDecoration.underline,
+      Wrap(
+        alignment: WrapAlignment.center,
+        children: [
+          if (_resendIn > 0)
+            Text(
+              'Resend code in ${_resendIn}s',
+              style: TextStyle(fontSize: 14, color: AppColors.text2),
+            )
+          else
+            GestureDetector(
+              onTap: () {
+                _startResend();
+                _code.clear();
+                setState(() => _codeError = null);
+              },
+              child: Text(
+                'Resend code',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.text,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+          Text('  ·  ', style: TextStyle(fontSize: 14, color: AppColors.text2)),
+          GestureDetector(
+            onTap: () => _go(_signingIn ? _Stage.signin : _Stage.email),
+            child: Text(
+              'Change email',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.text,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _providerButton(
+    String label,
+    Widget icon, {
+    bool dark = false,
+    required VoidCallback onTap,
+  }) => Pressable(
+    semanticLabel: label,
+    onTap: onTap,
+    child: Container(
+      height: 52,
+      decoration: BoxDecoration(
+        color: dark ? Colors.black : AppColors.bg,
+        borderRadius: BorderRadius.circular(16),
+        border: dark
+            ? null
+            : Border.all(color: AppColors.fillStrong, width: 1.5),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: dark ? Colors.white : AppColors.text,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// "Sign in": Apple, Google, or an email code (`w_`).
+  Widget _signInPage() => _plainPage(
+    title: 'Sign in',
+    children: [
+      Text(
+        'Welcome back. Use the way you joined.',
+        style: TextStyle(fontSize: 16, color: AppColors.text2),
+      ),
+      const SizedBox(height: 20),
+      _providerButton(
+        'Continue with Apple',
+        const Icon(Icons.apple, color: Colors.white, size: 22),
+        dark: true,
+        onTap: () => _pickAccount('apple'),
+      ),
+      const SizedBox(height: 12),
+      _providerButton(
+        'Continue with Google',
+        const Text(
+          'G',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF4285F4),
+          ),
         ),
+        onTap: () => _pickAccount('google'),
+      ),
+      const SizedBox(height: 16),
+      Center(
+        child: Text(
+          'or',
+          style: TextStyle(fontSize: 14, color: AppColors.text2),
+        ),
+      ),
+      const SizedBox(height: 8),
+      const FieldLabel('Email'),
+      AppField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        textCapitalization: TextCapitalization.none,
+        hint: 'you@example.com',
+      ),
+      const SizedBox(height: 10),
+      Text(
+        "We'll send you a 6-digit code. No password needed.",
+        style: TextStyle(fontSize: 15, color: AppColors.text2),
+      ),
+      const SizedBox(height: 24),
+      AppButton(
+        'Continue',
+        size: ButtonSize.l,
+        expand: true,
+        onTap: _emailOk ? () => _go(_Stage.code) : null,
+      ),
+    ],
+  );
+
+  /// Signing in with an identity that has no account (`notfound`).
+  Widget _notFoundPage() => _plainPage(
+    title: 'No account yet',
+    children: [
+      Text.rich(
+        TextSpan(
+          text: "We couldn't find an Art and Artist account for ",
+          children: [
+            TextSpan(
+              text: _notFound,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const TextSpan(text: '. Nothing was created.'),
+          ],
+        ),
+        style: const TextStyle(fontSize: 17, height: 1.4),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        "If you've used Art and Artist before, try the way you signed up the first time: Apple, Google or another email.",
+        style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
+      ),
+      const SizedBox(height: 24),
+      AppButton(
+        'Create an account',
+        size: ButtonSize.l,
+        expand: true,
+        onTap: () {
+          _signingIn = false;
+          _go(_Stage.consent);
+        },
+      ),
+      const SizedBox(height: 10),
+      AppButton(
+        'Try another way',
+        size: ButtonSize.l,
+        expand: true,
+        variant: ButtonVariant.secondary,
+        onTap: () => _go(_Stage.signin),
       ),
     ],
   );

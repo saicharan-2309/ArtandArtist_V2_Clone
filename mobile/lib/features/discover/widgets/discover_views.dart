@@ -306,13 +306,29 @@ class PeopleView extends ConsumerWidget {
         if (!houses)
           FilterBar(
             facets: [
-              Facet(
-                'people.craft',
-                'Any craft',
-                craftLabels,
-                title: 'Craft',
-                groups: craftGroups,
-              ),
+              if (d.forHouse && d.houseRoles.isNotEmpty)
+                Facet(
+                  'people.role',
+                  'Any role',
+                  {
+                    'our-roles': 'All our roles',
+                    for (final r in d.houseRoles)
+                      r.id: '${r.role} · ${r.project}',
+                  },
+                  title: 'People for a role',
+                  chipLabels: {
+                    'our-roles': 'Our roles',
+                    for (final r in d.houseRoles) r.id: r.role,
+                  },
+                )
+              else
+                Facet(
+                  'people.craft',
+                  'Any craft',
+                  craftLabels,
+                  title: 'Craft',
+                  groups: craftGroups,
+                ),
             ],
             toggles: const [Toggle('people.open', 'Open to work')],
             more: MoreFilters(
@@ -386,7 +402,10 @@ class PeopleView extends ConsumerWidget {
         else if (people.isEmpty)
           _Empty('No one matches', filtered ? 'Try removing a filter.' : null)
         else
-          _Divided([for (final p in people) PersonListRow(person: p)]),
+          _Divided([
+            for (final p in people)
+              PersonListRow(person: p, forRole: d.matchedRoles[p.id]?.role),
+          ]),
       ],
     );
   }

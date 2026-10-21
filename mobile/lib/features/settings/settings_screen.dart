@@ -666,7 +666,7 @@ class SettingsScreen extends ConsumerWidget {
     if (blocked.isEmpty) {
       return [
         Text(
-          "You haven't blocked anyone. Block from a profile's More menu.",
+          'No one blocked.',
           style: TextStyle(fontSize: 15, color: AppColors.text2),
         ),
       ];
@@ -697,9 +697,9 @@ class SettingsScreen extends ConsumerWidget {
       Group(
         children: [
           for (final (v, d) in const [
-            ('System', 'Follow device appearance'),
-            ('Light', 'Always use light mode'),
-            ('Dark', 'Always use dark mode'),
+            ('System', "Follows your phone's appearance setting."),
+            ('Light', 'Always light, whatever your phone is set to.'),
+            ('Dark', 'Always dark, whatever your phone is set to.'),
           ])
             GroupRow(
               label: v,

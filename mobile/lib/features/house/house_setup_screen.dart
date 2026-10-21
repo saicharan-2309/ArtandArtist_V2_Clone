@@ -433,7 +433,6 @@ class HouseListScreen extends ConsumerWidget {
     final c = ref.watch(catalogProvider);
     final houses = ref.watch(membershipsProvider);
     final pending = ref.watch(pendingHousesProvider);
-    final acting = ref.watch(actingProvider);
     return PageScaffold(
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -466,10 +465,9 @@ class HouseListScreen extends ConsumerWidget {
                   GroupRow(
                     leading: OrgMark(c.org(m.orgId).initials, size: 36),
                     label: c.org(m.orgId).name,
-                    detail: pending.contains(m.orgId)
-                        ? 'Waiting for verification'
-                        : m.role,
-                    value: acting == m.orgId ? 'Acting' : null,
+                    value: pending.contains(m.orgId)
+                        ? 'Verification pending'
+                        : 'Member',
                     onTap: () => context.push(HousePaths.members(m.orgId)),
                   ),
               ],

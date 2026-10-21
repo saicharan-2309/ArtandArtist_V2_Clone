@@ -17,6 +17,7 @@ class Facet {
     this.options, {
     this.title = '',
     this.groups = const [],
+    this.chipLabels = const {},
   });
 
   final String key;
@@ -30,6 +31,9 @@ class Facet {
 
   /// Optional headed groups of [options] keys (crafts by family).
   final List<(String, List<String>)> groups;
+
+  /// Shorter labels for the chip than in the picker ("Our roles").
+  final Map<String, String> chipLabels;
 }
 
 /// A big on/off tile in a filter sheet (`.filter-tile`).
@@ -139,7 +143,10 @@ class FilterBar extends ConsumerWidget {
   ) => [
     for (final f in facets) ...[
       _FilterChip(
-        label: f.options[selected[f.key]] ?? f.anyLabel,
+        label:
+            f.chipLabels[selected[f.key]] ??
+            f.options[selected[f.key]] ??
+            f.anyLabel,
         on: selected.containsKey(f.key),
         trailing: LucideIcons.chevronDown,
         semanticLabel: '${f.anyLabel}: ${f.options[selected[f.key]] ?? 'any'}',

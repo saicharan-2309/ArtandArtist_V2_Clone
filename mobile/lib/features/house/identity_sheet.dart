@@ -99,7 +99,7 @@ class _Identity extends ConsumerWidget {
             avatar: OrgMark(c.org(m.orgId).initials, size: 44),
             title: c.org(m.orgId).name,
             sub: pending.contains(m.orgId)
-                ? 'Waiting for verification'
+                ? 'Private projects · verification pending'
                 : 'Roles, projects and credits',
             on: acting == m.orgId,
             onTap: () {

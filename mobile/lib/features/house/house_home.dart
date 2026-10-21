@@ -188,12 +188,13 @@ class HouseHome extends ConsumerWidget {
     final decisions = desk.decisions;
     final events = desk.events;
     final following = ref.watch(followingProvider);
-    final people = ref
-        .watch(discoverDataProvider)
-        .allPeople
-        .where((p) => p.city == house.city)
-        .take(6)
-        .toList();
+    final ranked = rankForRoles(
+      c,
+      ref.watch(discoverDataProvider).allPeople,
+      roles,
+      house.city,
+    ).take(6).toList();
+    final people = [for (final (p, _) in ranked) p];
     final insets = MediaQuery.paddingOf(context);
 
     void seeAll(String kind) => context.push(HouseList.path(orgId, kind));
@@ -427,7 +428,7 @@ class HouseHome extends ConsumerWidget {
             section(
               roles.isEmpty ? 'People worth knowing' : 'People for your roles',
               SizedBox(
-                height: 214,
+                height: 236,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
@@ -477,6 +478,34 @@ class HouseHome extends ConsumerWidget {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 4),
+                          if (ranked[i].$2 case final r?)
+                            Pressable(
+                              onTap: () {
+                                ref
+                                    .read(discoverViewProvider.notifier)
+                                    .set(DiscoverView.people);
+                                ref
+                                    .read(discoverFacetsProvider.notifier)
+                                    .set('people.role', r.id);
+                                context.go('/discover');
+                              },
+                              child: Text(
+                                'For ${r.role}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.selected,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(switch (c.verifiedCredits(p.id)) {
+                              0 => p.city,
+                              final n => '$n verified credits',
+                            }, style: AppText.meta),
                           const Spacer(),
                           AppButton(
                             on ? 'Following' : 'Follow',
@@ -499,6 +528,9 @@ class HouseHome extends ConsumerWidget {
                 ref
                     .read(discoverViewProvider.notifier)
                     .set(DiscoverView.people);
+                ref
+                    .read(discoverFacetsProvider.notifier)
+                    .set('people.role', roles.isEmpty ? null : 'our-roles');
                 context.go('/discover');
               },
             ),

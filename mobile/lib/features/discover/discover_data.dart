@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog.dart';
+import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 
@@ -138,13 +139,85 @@ extension EventKindLabel on EventType {
   String get kindLabel => kind;
 }
 
+/// How well a person fits a role: their craft is asked for (3), or is in
+/// the same family (2).
+int _fit(Person p, Opportunity r) {
+  final crafts = [p.craft];
+  if (r.forCrafts.any(crafts.contains)) return 3;
+  for (final (_, family) in craftGroups) {
+    if (r.forCrafts.any(family.contains) && crafts.any(family.contains)) {
+      return 2;
+    }
+  }
+  return 0;
+}
+
+/// People ranked for a house's roles (`sv`): best fit, then in the
+/// house's city, then open to work, then verified credits. With [roles]
+/// given, only people who fit one of them stay.
+List<(Person, Opportunity?)> rankForRoles(
+  Catalog c,
+  Iterable<Person> people,
+  List<Opportunity> roles,
+  String city,
+) {
+  final ranked = [
+    for (final p in people)
+      () {
+        Opportunity? best;
+        var fit = 0;
+        for (final r in [...roles]..sort((a, b) => a.id.compareTo(b.id))) {
+          final f = _fit(p, r);
+          if (f > fit) (best, fit) = (r, f);
+        }
+        return (p, best, fit);
+      }(),
+  ].where((e) => roles.isEmpty || e.$3 > 0).toList();
+  int b(bool v) => v ? 1 : 0;
+  ranked.sort(
+    (x, y) => switch (y.$3 - x.$3) {
+      0 => switch (b(y.$1.city == city) - b(x.$1.city == city)) {
+        0 => switch (b(y.$1.isAvailable) - b(x.$1.isAvailable)) {
+          0 => switch (c.verifiedCredits(y.$1.id) -
+              c.verifiedCredits(x.$1.id)) {
+            0 => x.$1.id.compareTo(y.$1.id),
+            final d => d,
+          },
+          final d => d,
+        },
+        final d => d,
+      },
+      final d => d,
+    },
+  );
+  return [for (final e in ranked) (e.$1, e.$2)];
+}
+
 /// Lists shown on Discover, already filtered by search and facets.
 class DiscoverData {
-  DiscoverData(this.c, this.query, this.facets);
+  DiscoverData(
+    this.c,
+    this.query,
+    this.facets, {
+    this.houseRoles = const [],
+    this.houseCity,
+  });
 
   final Catalog c;
   final String query;
   final Map<String, String> facets;
+
+  /// Acting as a house: its open roles and city. People are ranked for
+  /// those roles and can be narrowed to one ("For role").
+  final List<Opportunity> houseRoles;
+  final String? houseCity;
+
+  bool get forHouse => houseCity != null;
+
+  /// The role each person is shown "For", acting as a house.
+  late final Map<String, Opportunity> matchedRoles = {
+    for (final (p, r) in _ranked) p.id: ?r,
+  };
 
   bool _match(Iterable<String?> fields) {
     if (query.trim().isEmpty) return true;
@@ -156,7 +229,18 @@ class DiscoverData {
   List<Person> get allPeople =>
       c.people.where((p) => p.id != Sample.viewerId && !p.isPrivate).toList();
 
-  List<Person> get people => allPeople
+  List<Person> get people =>
+      forHouse ? [for (final (p, _) in _ranked) p] : _filteredPeople;
+
+  late final List<(Person, Opportunity?)> _ranked = forHouse
+      ? rankForRoles(c, _filteredPeople, switch (facets['people.role']) {
+          null => const <Opportunity>[],
+          'our-roles' => houseRoles,
+          final id => houseRoles.where((r) => r.id == id).toList(),
+        }, houseCity!)
+      : const [];
+
+  List<Person> get _filteredPeople => allPeople
       .where(
         (p) =>
             facets['people.craft'] == null || p.craft == facets['people.craft'],
@@ -425,10 +509,31 @@ class DiscoverData {
   }
 }
 
-final discoverDataProvider = Provider<DiscoverData>(
-  (ref) => DiscoverData(
-    ref.watch(catalogProvider),
+final discoverDataProvider = Provider<DiscoverData>((ref) {
+  final c = ref.watch(catalogProvider);
+  final acting = ref.watch(actingProvider);
+  if (acting == 'self') {
+    return DiscoverData(
+      c,
+      ref.watch(discoverQueryProvider),
+      ref.watch(discoverFacetsProvider),
+    );
+  }
+  final closed = ref.watch(closedRolesProvider);
+  final private = ref.watch(privateRolesProvider);
+  return DiscoverData(
+    c,
     ref.watch(discoverQueryProvider),
     ref.watch(discoverFacetsProvider),
-  ),
-);
+    houseRoles: c.opportunities
+        .where(
+          (o) =>
+              o.orgId == acting &&
+              !closed.containsKey(o.id) &&
+              !private.contains(o.id) &&
+              (o.closesInDays == null || o.closesInDays! >= 0),
+        )
+        .toList(),
+    houseCity: c.org(acting).city,
+  );
+});

@@ -237,10 +237,18 @@ class OpportunityListRow extends ConsumerWidget {
 
 /// Person list row with facts and a Follow button (`.prow`).
 class PersonListRow extends ConsumerWidget {
-  const PersonListRow({required this.person, this.onTap, super.key});
+  const PersonListRow({
+    required this.person,
+    this.onTap,
+    this.forRole,
+    super.key,
+  });
 
   final Person person;
   final VoidCallback? onTap;
+
+  /// Acting as a house: the role this person fits ("For Gaffer").
+  final String? forRole;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -272,6 +280,14 @@ class PersonListRow extends ConsumerWidget {
                 children: [
                   Text(p.name, style: _itemTitle),
                   Text('${p.role} · ${p.city}', style: _meta),
+                  if (forRole != null)
+                    Text(
+                      'For $forRole',
+                      style: _meta.copyWith(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   if (facts.isNotEmpty || credits > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
