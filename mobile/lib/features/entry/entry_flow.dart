@@ -11,7 +11,9 @@ import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../profile/edit_profile_screen.dart'
     show crafts, languages, viewerCraftsProvider;
+import '../../data/profiles.dart';
 import '../profile/profile_data.dart';
+import '../profile/profile_fields.dart';
 import '../settings/legal.dart';
 import 'entry_state.dart';
 
@@ -48,6 +50,24 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   final Set<String> _langs = {};
   bool _travel = true;
   bool _startNow = true;
+  DateTime? _startFrom;
+  late final _cityText = TextEditingController();
+
+  // "Show your work": optional, kept on this device for now.
+  String? _reelLink;
+  String? _reelFile;
+  final List<Media> _work = [];
+  String _workLink = '';
+
+  /// Languages people in each city usually work in (`z$`).
+  static const _cityLanguages = {
+    'Hyderabad': ['Telugu', 'Hindi', 'English'],
+    'Mumbai': ['Hindi', 'Marathi', 'English'],
+    'Chennai': ['Tamil', 'English'],
+    'Kochi': ['Malayalam', 'English'],
+    'Bengaluru': ['Kannada', 'English'],
+    'Kolkata': ['Bengali', 'Hindi', 'English'],
+  };
   Media? _photo;
 
   static const _testCode = '246810';
@@ -55,14 +75,14 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_email, _code, _name]) {
+    for (final c in [_email, _code, _name, _cityText]) {
       c.addListener(() => setState(() {}));
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_email, _code, _name]) {
+    for (final c in [_email, _code, _name, _cityText]) {
       c.dispose();
     }
     super.dispose();
@@ -107,10 +127,54 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 _intents.contains('work') ||
                 _intents.contains('collab') ||
                 a.open,
-            fromNow: _startNow,
+            fromNow: _startNow || _startFrom == null,
+            from: _startNow ? null : _startFrom,
             where: '${_city ?? base.city}${_travel ? ' · will travel' : ''}',
           ),
         );
+    // Work added during sign-up goes straight to the profile.
+    if (_work.isNotEmpty) {
+      ref.read(viewerPortfolioProvider.notifier).set([
+        for (final m in _work) WorkImage(m, ''),
+        ...ref.read(portfolioProvider(c.viewer.id)),
+      ]);
+    }
+    final edit = ref.read(viewerEditProfileProvider);
+    ref
+        .read(viewerEditProfileProvider.notifier)
+        .set(
+          edit.copyWith(
+            openToTravel: _travel,
+            featured: [
+              if (_workLink.isNotEmpty)
+                FeaturedWork.external('w-onboard', 'Selected work', _workLink),
+              ...edit.featured,
+            ],
+            reelDraft: () => _reelFile == null
+                ? edit.reelDraft
+                : Reel(
+                    'Showreel',
+                    const Media('covers/neela'),
+                    '',
+                    file: _reelFile,
+                  ),
+          ),
+        );
+    if (_reelLink != null) {
+      final extra = ref.read(profileExtraProvider(c.viewer.id));
+      ref
+          .read(viewerExtraProvider.notifier)
+          .set(
+            extra.copyWith(
+              reel: Reel(
+                'Showreel',
+                extra.reel?.cover ?? const Media('covers/neela'),
+                extra.reel?.duration ?? '',
+                url: _reelLink,
+              ),
+            ),
+          );
+    }
     ref.read(onboardedProvider.notifier).finish();
   }
 
@@ -1237,11 +1301,26 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     onContinue: _city == null ? null : () => _go(_Stage.work),
     children: [
       const FieldLabel('Where are you based?'),
+      AppField(
+        controller: _cityText,
+        hint: 'Your base city',
+        textCapitalization: TextCapitalization.words,
+        onChanged: (v) =>
+            setState(() => _city = v.trim().isEmpty ? null : v.trim()),
+      ),
+      const SizedBox(height: 10),
       ChoicePills<String>(
         options: _cities,
         value: _city,
         label: (c) => c,
-        onChanged: (c) => setState(() => _city = c),
+        onChanged: (c) => setState(() {
+          _city = c;
+          _cityText.text = c;
+          // Fill languages from the city the first time (`z$`).
+          if (_langs.isEmpty) {
+            _langs.addAll(_cityLanguages[c] ?? const []);
+          }
+        }),
       ),
       const SizedBox(height: 22),
       const FieldLabel('Languages you work in'),
@@ -1266,36 +1345,57 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         value: _travel,
         onChanged: (v) => setState(() => _travel = v),
       ),
-      const SizedBox(height: 22),
-      const FieldLabel('When can you start?'),
-      Row(
-        children: [
-          PillChip(
-            label: 'Now',
-            bold: true,
-            on: _startNow,
-            onTap: () => setState(() => _startNow = true),
-          ),
-          const SizedBox(width: 8),
-          PillChip(
-            label: 'From a date',
-            bold: true,
-            on: !_startNow,
-            onTap: () => setState(() => _startNow = false),
+      // Only people looking for work or collaborations say when.
+      if (_intents.contains('work') || _intents.contains('collab')) ...[
+        const SizedBox(height: 22),
+        const FieldLabel('When can you start?'),
+        Row(
+          children: [
+            PillChip(
+              label: 'Now',
+              bold: true,
+              on: _startNow,
+              onTap: () => setState(() => _startNow = true),
+            ),
+            const SizedBox(width: 8),
+            PillChip(
+              label: 'From a date',
+              bold: true,
+              on: !_startNow,
+              onTap: () => setState(() => _startNow = false),
+            ),
+          ],
+        ),
+        if (!_startNow) ...[
+          const SizedBox(height: 12),
+          AppButton(
+            _startFrom == null
+                ? 'Choose a start date'
+                : 'From ${_startFrom!.day}/${_startFrom!.month}/${_startFrom!.year}',
+            icon: LucideIcons.calendar,
+            variant: ButtonVariant.outline,
+            onTap: () async {
+              final now = DateTime.now();
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _startFrom ?? now.add(const Duration(days: 7)),
+                firstDate: now,
+                lastDate: now.add(const Duration(days: 365)),
+              );
+              if (d != null) setState(() => _startFrom = d);
+            },
           ),
         ],
-      ),
+      ],
     ],
   );
 
   Widget _workStep() {
-    void soon(String what) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$what arrives with media storage. Add it later from Edit profile.',
-        ),
-      ),
-    );
+    final added =
+        _reelLink != null ||
+        _reelFile != null ||
+        _work.isNotEmpty ||
+        _workLink.isNotEmpty;
     return _step(
       n: 4,
       image: 'moodboard',
@@ -1303,34 +1403,173 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       title: 'Show your work',
       subtitle:
           'Add something that helps people understand what you do. Everything here is optional.',
-      cta: 'Show me Art and Artist',
+      cta: added ? 'Finish' : 'Show me Art and Artist',
       onContinue: _finish,
       children: [
         AppButton(
-          'Add showreel',
-          icon: LucideIcons.plus,
+          _reelLink != null || _reelFile != null
+              ? 'Showreel added'
+              : '+ Add showreel',
+          icon: _reelLink != null || _reelFile != null
+              ? LucideIcons.check
+              : null,
           size: ButtonSize.l,
           expand: true,
           variant: ButtonVariant.outline,
-          onTap: () => soon('Showreels'),
+          onTap: _addReel,
         ),
         const SizedBox(height: 12),
+        if (_work.isNotEmpty) ...[
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _work.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadii.s),
+                child: SizedBox.square(
+                  dimension: 76,
+                  child: AppPhoto(_work[i]),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         AppButton(
           'Add portfolio images',
           size: ButtonSize.l,
           expand: true,
           variant: ButtonVariant.outline,
-          onTap: () => soon('Portfolio images'),
+          onTap: () async {
+            final picked = await pickPhotos(context);
+            if (picked.isNotEmpty) setState(() => _work.addAll(picked));
+          },
         ),
         const SizedBox(height: 12),
         AppButton(
-          'Add work link',
+          _workLink.isEmpty ? 'Add work link' : 'Edit work link',
           size: ButtonSize.l,
           expand: true,
           variant: ButtonVariant.outline,
-          onTap: () => soon('Work links'),
+          onTap: _editWorkLink,
         ),
       ],
+    );
+  }
+
+  static final _https = RegExp(r'^https://[^\s]+\.[^\s]+');
+
+  void _addReel() => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.upload),
+            title: const Text('Upload video'),
+            subtitle: const Text('Choose a video from your device'),
+            onTap: () async {
+              Navigator.pop(sheet);
+              final path = await pickVideoFile(context);
+              if (path != null) setState(() => _reelFile = path);
+            },
+          ),
+          ListTile(
+            leading: const Icon(LucideIcons.link),
+            title: const Text('Add video link'),
+            subtitle: const Text('YouTube or Vimeo'),
+            onTap: () {
+              Navigator.pop(sheet);
+              _linkSheet(
+                title: 'Showreel',
+                label: 'Video link',
+                hint: 'YouTube or Vimeo',
+                initial: _reelLink ?? '',
+                onDone: (v) => setState(() => _reelLink = v.isEmpty ? null : v),
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  void _editWorkLink() => _linkSheet(
+    title: 'Work link',
+    label: 'A project, sample or selected work',
+    hint: 'https://',
+    initial: _workLink,
+    onDone: (v) => setState(() => _workLink = v),
+  );
+
+  void _linkSheet({
+    required String title,
+    required String label,
+    required String hint,
+    required String initial,
+    required ValueChanged<String> onDone,
+  }) {
+    final ctl = TextEditingController(text: initial);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, set) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            0,
+            AppSpace.gutter,
+            16 + MediaQuery.viewInsetsOf(sheet).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FieldLabel(label),
+              AppField(
+                controller: ctl,
+                keyboardType: TextInputType.url,
+                hint: hint,
+                onChanged: (_) => set(() {}),
+                errorText:
+                    ctl.text.trim().isNotEmpty &&
+                        !_https.hasMatch(ctl.text.trim())
+                    ? 'Use a full web address starting with https://'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              AppButton(
+                'Done',
+                size: ButtonSize.l,
+                onTap:
+                    ctl.text.trim().isNotEmpty &&
+                        !_https.hasMatch(ctl.text.trim())
+                    ? null
+                    : () {
+                        onDone(ctl.text.trim());
+                        Navigator.pop(sheet);
+                      },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
