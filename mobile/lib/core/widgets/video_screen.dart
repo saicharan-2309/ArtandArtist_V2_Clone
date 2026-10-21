@@ -103,7 +103,7 @@ class _VideoScreenState extends State<_VideoScreen> {
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text(
-                    "Video couldn't load. Check your connection and try again.",
+                    'Video unavailable. Check your connection and try again.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, color: Colors.white),
                   ),
@@ -144,6 +144,17 @@ class _VideoScreenState extends State<_VideoScreen> {
                         child: Row(
                           children: [
                             IconButton(
+                              tooltip: 'Back 10 seconds',
+                              icon: const Icon(
+                                Icons.replay_10_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                              onPressed: () => _c.seekTo(
+                                v.position - const Duration(seconds: 10),
+                              ),
+                            ),
+                            IconButton(
                               tooltip: v.isPlaying ? 'Pause' : 'Play',
                               icon: Icon(
                                 v.isPlaying
@@ -154,6 +165,17 @@ class _VideoScreenState extends State<_VideoScreen> {
                               ),
                               onPressed: () =>
                                   v.isPlaying ? _c.pause() : _c.play(),
+                            ),
+                            IconButton(
+                              tooltip: 'Forward 10 seconds',
+                              icon: const Icon(
+                                Icons.forward_10_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                              onPressed: () => _c.seekTo(
+                                v.position + const Duration(seconds: 10),
+                              ),
                             ),
                             Expanded(
                               child: VideoProgressIndicator(

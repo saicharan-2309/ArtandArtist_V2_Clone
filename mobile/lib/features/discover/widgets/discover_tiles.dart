@@ -989,6 +989,8 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                         : showReportSheet(
                             context,
                             subject: "${who.name}'s review",
+                            kind: ReportKind.review,
+                            partyId: who.id,
                           ),
                     child: SizedBox.square(
                       dimension: 40,

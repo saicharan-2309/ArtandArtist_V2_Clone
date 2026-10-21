@@ -378,8 +378,11 @@ class OpportunityScreen extends ConsumerWidget {
                               ),
                             ],
                             TrustNote(
-                              onReport: () =>
-                                  showReportSheet(context, subject: o.role),
+                              onReport: () => showReportSheet(
+                                context,
+                                subject: '${o.role} · ${o.project}',
+                                partyId: ownerId,
+                              ),
                             ),
                           ],
                         ),

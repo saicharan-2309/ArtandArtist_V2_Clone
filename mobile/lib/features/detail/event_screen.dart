@@ -420,8 +420,14 @@ class EventScreen extends ConsumerWidget {
                   GroupRow(
                     icon: LucideIcons.flag,
                     label: 'Report event',
-                    onTap: () =>
-                        then(() => showReportSheet(context, subject: e.title)),
+                    onTap: () => then(
+                      () => showReportSheet(
+                        context,
+                        subject: e.title,
+                        kind: ReportKind.event,
+                        partyId: e.hostId,
+                      ),
+                    ),
                   ),
                 ],
         );

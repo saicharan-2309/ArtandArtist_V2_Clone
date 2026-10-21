@@ -12,8 +12,13 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/save_button.dart';
 import '../../data/catalog.dart';
 import '../../data/saved.dart';
+import '../../core/widgets/form_bits.dart';
+import '../../data/house.dart';
+import '../../data/models.dart';
+import '../discover/discover_data.dart';
 import '../inbox/inbox_data.dart';
 
+/// Reasons by what is reported (`UO`, `zO`, `OO`).
 const _reasons = [
   'Fake profile or impersonation',
   'Asking for money to apply or audition',
@@ -22,41 +27,131 @@ const _reasons = [
   'Stolen or misused work',
   'Something else',
 ];
+const _eventReasons = [
+  'Asks for money for a role or audition',
+  'Not a real event',
+  'Misleading price or details',
+  'Involves a child',
+  'Something else',
+];
+const _reviewReasons = [
+  'Personal attack or harassment',
+  'Spoilers not marked',
+  'Not about the film',
+  'Fake or paid review',
+  'Something else',
+];
 
-/// "What's wrong with …?" — pick a reason, then send.
-Future<void> showReportSheet(BuildContext context, {required String subject}) =>
-    showAppSheet<void>(
-      context,
-      title: 'Report',
-      builder: (_) => _ReportBody(subject: subject, outer: context),
-    );
+enum ReportKind { other, event, review }
 
-class _ReportBody extends StatefulWidget {
-  const _ReportBody({required this.subject, required this.outer});
+/// "What's wrong with …?" — a reason, optional details, then "Thanks"
+/// with Also block (`report`). [partyId] is who can be blocked.
+Future<void> showReportSheet(
+  BuildContext context, {
+  required String subject,
+  ReportKind kind = ReportKind.other,
+  String? partyId,
+}) => showAppSheet<void>(
+  context,
+  title: 'Report',
+  builder: (_) => _ReportBody(
+    subject: subject,
+    kind: kind,
+    partyId: partyId,
+    outer: context,
+  ),
+);
+
+class _ReportBody extends ConsumerStatefulWidget {
+  const _ReportBody({
+    required this.subject,
+    required this.kind,
+    required this.partyId,
+    required this.outer,
+  });
 
   final String subject;
+  final ReportKind kind;
+  final String? partyId;
   final BuildContext outer;
 
   @override
-  State<_ReportBody> createState() => _ReportBodyState();
+  ConsumerState<_ReportBody> createState() => _ReportBodyState();
 }
 
-class _ReportBodyState extends State<_ReportBody> {
+class _ReportBodyState extends ConsumerState<_ReportBody> {
   String? _reason;
+  final _details = TextEditingController();
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_done) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            "Thanks. We'll look at it.",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Art and Artist reviews reports within 24 hours. ${widget.kind == ReportKind.review ? 'The author' : widget.subject} won't be told who reported. If we act, you'll get a notification.",
+            style: const TextStyle(fontSize: 16, height: 1.45),
+          ),
+          const SizedBox(height: 18),
+          if (widget.partyId != null) ...[
+            AppButton(
+              'Also block',
+              size: ButtonSize.l,
+              variant: ButtonVariant.danger,
+              onTap: () {
+                Navigator.pop(context);
+                showBlockSheet(widget.outer, ref, id: widget.partyId!);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          AppButton(
+            'Done',
+            size: ButtonSize.l,
+            variant: ButtonVariant.secondary,
+            onTap: () => Navigator.pop(context),
+          ),
+        ],
+      );
+    }
+    final reasons = switch (widget.kind) {
+      ReportKind.event => _eventReasons,
+      ReportKind.review => _reviewReasons,
+      ReportKind.other => _reasons,
+    };
+    final acting = ref.watch(actingProvider);
+    final c = ref.watch(catalogProvider);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           "What's wrong with ${widget.subject}?",
           style: TextStyle(fontSize: 15, color: AppColors.text2),
         ),
+        if (acting != 'self') ...[
+          const SizedBox(height: 6),
+          Text(
+            'This is a personal action: the report comes from you, ${c.viewer.name.split(' ').first}, not ${c.org(acting).name}.',
+            style: AppText.meta,
+          ),
+        ],
         const SizedBox(height: 16),
         Group(
           children: [
-            for (final r in _reasons)
+            for (final r in reasons)
               GroupRow(
                 label: r,
                 selected: _reason == r,
@@ -64,20 +159,22 @@ class _ReportBodyState extends State<_ReportBody> {
               ),
           ],
         ),
+        if (_reason != null) ...[
+          const SizedBox(height: 16),
+          const FieldLabel('Details', optional: true),
+          AppField(
+            controller: _details,
+            maxLines: 3,
+            minLines: 2,
+            hint: 'Anything that helps us check',
+          ),
+        ],
         const SizedBox(height: 16),
         AppButton(
           'Send report',
           size: ButtonSize.l,
           expand: true,
-          onTap: _reason == null
-              ? null
-              : () {
-                  Navigator.pop(context);
-                  showToast(
-                    widget.outer,
-                    "Report sent. We'll review it within 24 hours.",
-                  );
-                },
+          onTap: _reason == null ? null : () => setState(() => _done = true),
         ),
       ],
     );
@@ -166,19 +263,19 @@ Future<void> showShareSheet(
   required String path,
 }) {
   final catalog = ref.read(catalogProvider);
-  final people = [
-    for (final id in const [
-      'arjun',
-      'meera',
-      'rhea',
-      'vikram',
-      'devika',
-      'sameer',
-      'ishaan',
-      'nandini',
-    ])
-      catalog.person(id),
+  final blocked = ref.read(blockedProvider);
+  // People you talk with, then people you follow (`MO`).
+  final ids = [
+    for (final t in ref.read(conversationsProvider)) t.withId,
+    ...ref.read(followingProvider),
   ];
+  final people = [
+    for (final (i, id) in ids.indexed)
+      if (ids.indexOf(id) == i &&
+          !blocked.contains(id) &&
+          catalog.people.any((p) => p.id == id))
+        catalog.person(id),
+  ].take(8).toList();
   final url = 'https://artandartist.in$path';
   return showAppSheet<void>(
     context,
@@ -206,8 +303,19 @@ Future<void> showShareSheet(
               final p = people[i];
               return GestureDetector(
                 onTap: () {
+                  final convos = ref.read(conversationsProvider.notifier);
+                  final id = convos.start(
+                    p.id,
+                    const ThreadContext(
+                      ThreadKind.direct,
+                      'Direct',
+                      'Direct message',
+                      refId: 'direct',
+                    ),
+                  );
+                  convos.send(id, '$label · $url');
                   Navigator.pop(sheet);
-                  showToast(context, 'Sent to ${p.name}');
+                  showToast(context, 'Sent to ${p.name.split(' ').first}');
                 },
                 child: SizedBox(
                   width: 62,
@@ -253,7 +361,7 @@ Future<void> showShareSheet(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: url));
                   Navigator.pop(sheet);
-                  showToast(context, 'Link copied to share');
+                  showToast(context, 'Link copied. Paste it into any app.');
                 },
               ),
             ],
@@ -290,7 +398,7 @@ Future<void> showPartyMoreSheet(
           label: 'Report $name',
           onTap: () {
             Navigator.pop(sheet);
-            showReportSheet(context, subject: name);
+            showReportSheet(context, subject: name, partyId: id);
           },
         ),
         GroupRow(

@@ -168,7 +168,11 @@ class PostItem extends ConsumerWidget {
                           label: 'Report post',
                           onTap: () {
                             Navigator.pop(sheet);
-                            showReportSheet(context, subject: 'this post');
+                            showReportSheet(
+                              context,
+                              subject: 'this post',
+                              partyId: p.authorId,
+                            );
                           },
                         ),
                       ],
