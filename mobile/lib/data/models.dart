@@ -44,6 +44,7 @@ class Person {
   Person copyWith({
     String? name,
     String? role,
+    String? craft,
     String? city,
     List<String>? languages,
     String? availableFrom,
@@ -55,7 +56,7 @@ class Person {
     id: id,
     name: name ?? this.name,
     role: role ?? this.role,
-    craft: craft,
+    craft: craft ?? this.craft,
     city: city ?? this.city,
     years: years,
     languages: languages ?? this.languages,

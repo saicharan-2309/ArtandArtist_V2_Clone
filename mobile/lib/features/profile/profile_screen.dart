@@ -21,7 +21,8 @@ import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
 import '../../data/house.dart';
 import '../house/identity_sheet.dart';
-import 'edit_profile_screen.dart';
+import 'edit_work_page.dart';
+import 'profile_fields.dart';
 import 'org_screen.dart';
 import 'profile_data.dart';
 import 'profile_sheets.dart';
@@ -89,6 +90,15 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final media = MediaQuery.of(context);
     final heroH = media.size.height - 64;
     final blocked = ref.watch(blockedProvider).contains(widget.id);
+    final hero = _self
+        ? resolveCover(
+            ref.watch(viewerEditProfileProvider).cover,
+            person: p,
+            portfolio: ref.watch(portfolioProvider(widget.id)),
+            reel: ref.watch(profileExtraProvider(widget.id)).reel,
+            catalog: ref.watch(catalogProvider),
+          )
+        : (p.photo, const Alignment(0, -0.5));
 
     final trailing = <Widget>[
       if (!_self)
@@ -144,15 +154,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                       left: 0,
                       right: 0,
                       child: ProfileHero(
-                        media: p.photo,
+                        media: hero.$1,
                         height: heroH,
-                        alignment: !_self
-                            ? const Alignment(0, -0.5)
-                            : switch (ref.watch(heroCropProvider)) {
-                                'Face high' => const Alignment(0, -0.9),
-                                'Face low' => const Alignment(0, 0.2),
-                                _ => const Alignment(0, -0.5),
-                              },
+                        alignment: hero.$2,
                         child: _identity(p),
                       ),
                     ),

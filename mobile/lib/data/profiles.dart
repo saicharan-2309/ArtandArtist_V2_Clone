@@ -6,10 +6,13 @@ import 'sample_data.dart';
 
 /// A portfolio still with its caption ("Neeli Raat · night exterior").
 class WorkImage {
-  const WorkImage(this.media, this.caption);
+  const WorkImage(this.media, this.caption, {this.align = Alignment.center});
 
   final Media media;
   final String caption;
+
+  /// Framing chosen with "Reposition".
+  final Alignment align;
 }
 
 class Skill {
@@ -31,11 +34,17 @@ class Detail {
 }
 
 class Reel {
-  const Reel(this.title, this.cover, this.duration);
+  const Reel(this.title, this.cover, this.duration, {this.url, this.file});
 
   final String title;
   final Media cover;
   final String duration;
+
+  /// YouTube or Vimeo address, for linked reels.
+  final String? url;
+
+  /// A video on this device (private draft until uploads exist).
+  final String? file;
 }
 
 /// The parts of a profile beyond [Person]: bio, work, skills and details.

@@ -78,7 +78,16 @@ class AppPhoto extends StatelessWidget {
 
 /// Circular person photo, or initials on a soft fill when there is none.
 class Avatar extends StatelessWidget {
-  const Avatar(this.media, {this.size = 40, this.initials = '', super.key});
+  const Avatar(
+    this.media, {
+    this.size = 40,
+    this.initials = '',
+    this.alignment = Alignment.center,
+    super.key,
+  });
+
+  /// Where the photo sits in the circle ("Reposition photo").
+  final Alignment alignment;
 
   final Media? media;
   final double size;
@@ -90,7 +99,7 @@ class Avatar extends StatelessWidget {
       dimension: size,
       child: ClipOval(
         child: media != null
-            ? AppPhoto(media)
+            ? AppPhoto(media, alignment: alignment)
             : ColoredBox(
                 color: AppColors.tint,
                 child: Center(

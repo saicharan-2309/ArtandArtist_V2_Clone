@@ -78,6 +78,19 @@ Future<Media?> pickPhoto(
   }
 }
 
+/// A video from the gallery; its path, or null.
+Future<String?> pickVideoFile(BuildContext context) async {
+  try {
+    final file = await _picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 3),
+    );
+    return file?.path;
+  } on Exception {
+    return null;
+  }
+}
+
 /// Several photos from the gallery at once (portfolio).
 Future<List<Media>> pickPhotos(BuildContext context) async {
   try {
