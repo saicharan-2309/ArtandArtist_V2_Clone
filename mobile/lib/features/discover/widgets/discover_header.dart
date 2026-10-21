@@ -98,9 +98,11 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                         isCollapsed: true,
                         border: InputBorder.none,
                         hintText: view.placeholder,
+                        // A placeholder clips at the edge; no ellipsis.
                         hintStyle: TextStyle(
                           fontSize: 17,
                           color: AppColors.text2,
+                          overflow: TextOverflow.clip,
                         ),
                         hintMaxLines: 1,
                       ),

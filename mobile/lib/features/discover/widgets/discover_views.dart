@@ -154,75 +154,82 @@ class AllView extends ConsumerWidget {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (people.isNotEmpty)
-          _Section(
-            title: 'People',
-            onSeeAll: () => go(DiscoverView.people),
-            child: Rail(
-              itemWidth: 160,
-              height: PersonCard.railHeight,
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.gutter,
-                4,
-                AppSpace.gutter,
-                6,
-              ),
+    // `.dall` puts 28 between sections.
+    final sections = <Widget>[
+      if (people.isNotEmpty)
+        _Section(
+          title: 'People',
+          onSeeAll: () => go(DiscoverView.people),
+          child: Rail(
+            itemWidth: 160,
+            height: PersonCard.railHeight,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              4,
+              AppSpace.gutter,
+              6,
+            ),
+            children: [
+              for (final p in people)
+                PersonCard(
+                  person: p,
+                  onTap: () => context.push(Paths.person(p.id)),
+                ),
+            ],
+          ),
+        ),
+      if (posts.isNotEmpty)
+        _Section(
+          title: 'Posts',
+          onSeeAll: () => go(DiscoverView.posts),
+          child: Rail(
+            itemWidth: 132,
+            height: 176,
+            children: [for (final p in posts) RailPost(post: p)],
+          ),
+        ),
+      if (projects.isNotEmpty)
+        _Section(
+          title: 'Projects',
+          onSeeAll: () => go(DiscoverView.projects),
+          child: Rail(
+            itemWidth: 128,
+            height: 262,
+            children: [for (final p in projects) RailProject(project: p)],
+          ),
+        ),
+      if (events.isNotEmpty)
+        _Section(
+          title: 'Events',
+          onSeeAll: () => go(DiscoverView.events),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            child: Column(
               children: [
-                for (final p in people)
-                  PersonCard(
-                    person: p,
-                    onTap: () => context.push(Paths.person(p.id)),
-                  ),
+                for (final e in events) ...[
+                  EventTicket(event: e),
+                  const SizedBox(height: 10),
+                ],
               ],
             ),
           ),
-        if (posts.isNotEmpty)
-          _Section(
-            title: 'Posts',
-            onSeeAll: () => go(DiscoverView.posts),
-            child: Rail(
-              itemWidth: 132,
-              height: 176,
-              children: [for (final p in posts) RailPost(post: p)],
-            ),
-          ),
-        if (projects.isNotEmpty)
-          _Section(
-            title: 'Projects',
-            onSeeAll: () => go(DiscoverView.projects),
-            child: Rail(
-              itemWidth: 128,
-              height: 262,
-              children: [for (final p in projects) RailProject(project: p)],
-            ),
-          ),
-        if (events.isNotEmpty)
-          _Section(
-            title: 'Events',
-            onSeeAll: () => go(DiscoverView.events),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-              child: Column(
-                children: [
-                  for (final e in events) ...[
-                    EventTicket(event: e),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        if (opps.isNotEmpty)
-          _Section(
-            title: 'Opportunities',
-            onSeeAll: () => go(DiscoverView.opportunities),
-            child: _Divided([
-              for (final o in opps) OpportunityListRow(opportunity: o),
-            ]),
-          ),
+        ),
+      if (opps.isNotEmpty)
+        _Section(
+          title: 'Opportunities',
+          onSeeAll: () => go(DiscoverView.opportunities),
+          child: _Divided([
+            for (final o in opps) OpportunityListRow(opportunity: o),
+          ]),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, w) in sections.indexed) ...[
+          if (i > 0) const SizedBox(height: 28),
+          w,
+        ],
       ],
     );
   }
@@ -358,7 +365,9 @@ class PeopleView extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: 10),
-        Padding(
+        // `.fbar-count`: as tall as the 32px "Production houses" link.
+        Container(
+          constraints: const BoxConstraints(minHeight: 32),
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
           child: Row(
             children: [
@@ -629,6 +638,12 @@ class ReviewsView extends ConsumerWidget {
     final fresh = d.freshFilms;
     final top = d.topRated;
     final recent = d.recentReviews;
+    // `.fri-card` is a `.csoon-card`: min(76%, 300px) of the scroller.
+    final friW =
+        ((MediaQuery.sizeOf(context).width - AppSpace.gutter * 2) * 0.76).clamp(
+          0.0,
+          300.0,
+        );
 
     Widget head(String t) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
@@ -654,8 +669,8 @@ class ReviewsView extends ConsumerWidget {
             head('Out this Friday'),
             const SizedBox(height: 8),
             Rail(
-              itemWidth: 266,
-              height: 266 * 4.1 / 3,
+              itemWidth: friW,
+              height: friW * 4.1 / 3,
               children: [
                 for (final p in fresh)
                   FreshFilmCard(project: p, quote: d.quoteFor(p.id)),

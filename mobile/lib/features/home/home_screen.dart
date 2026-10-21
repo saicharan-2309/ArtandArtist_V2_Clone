@@ -41,6 +41,12 @@ class HomeScreen extends ConsumerWidget {
     final catalog = ref.watch(catalogProvider);
     final myRatings = ref.watch(myRatingsProvider);
     final insets = MediaQuery.paddingOf(context);
+    // Rail cards are a share of the scroller's inner width, as in the
+    // prototype's `flex: 0 0 min(88%, 340px)` and friends.
+    final inner = MediaQuery.sizeOf(context).width - AppSpace.gutter * 2;
+    final netW = (inner * 0.88).clamp(0.0, 340.0);
+    final soonW = (inner * 0.76).clamp(0.0, 300.0);
+    final filmW = (inner * 0.88).clamp(0.0, 350.0);
 
     Widget section(
       String title,
@@ -183,7 +189,7 @@ class HomeScreen extends ConsumerWidget {
                 section(
                   'From your network',
                   Rail(
-                    itemWidth: 308,
+                    itemWidth: netW,
                     height: 370,
                     children: [
                       for (final card in feed.network)
@@ -197,17 +203,16 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 section(
                   'Coming soon',
-                  Rail(
-                    itemWidth: 266,
-                    height: 266 * 4.1 / 3,
-                    children: [
-                      for (final c in feed.comingSoon)
-                        ComingSoonCard(
-                          item: c,
-                          onTap: () =>
-                              context.push(Paths.project(c.project.id)),
-                        ),
-                    ],
+                  CentredRail(
+                    itemWidth: soonW,
+                    height: soonW * 4.1 / 3,
+                    count: feed.comingSoon.length,
+                    itemBuilder: (context, i) => ComingSoonCard(
+                      item: feed.comingSoon[i],
+                      onTap: () => context.push(
+                        Paths.project(feed.comingSoon[i].project.id),
+                      ),
+                    ),
                   ),
                 ),
                 section(
@@ -242,8 +247,8 @@ class HomeScreen extends ConsumerWidget {
                 section(
                   'Film talk',
                   Rail(
-                    itemWidth: 308,
-                    height: 308 * 4.2 / 4,
+                    itemWidth: filmW,
+                    height: filmW * 4.2 / 4,
                     children: [
                       for (final f in feed.films)
                         FilmTalkCard(

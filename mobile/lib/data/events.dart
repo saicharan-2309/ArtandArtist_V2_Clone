@@ -41,7 +41,7 @@ class EventRequests extends Notifier<List<EventRequest>> {
   List<EventRequest> build() => const [
     EventRequest(
       id: 'er-sameer',
-      eventId: 'ev-northstar-crew',
+      eventId: 'ev-konark-crew',
       personId: 'sameer',
       email: 'sameer.event@example.com',
       note:
@@ -49,7 +49,7 @@ class EventRequests extends Notifier<List<EventRequest>> {
     ),
     EventRequest(
       id: 'er-sana',
-      eventId: 'ev-northstar-crew',
+      eventId: 'ev-konark-crew',
       personId: 'sana',
       email: 'sana.event@example.com',
       note:

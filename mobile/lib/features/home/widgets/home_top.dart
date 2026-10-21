@@ -60,14 +60,15 @@ class HomeHeader extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Icon(LucideIcons.bell, size: 22, color: AppColors.text),
+                    Icon(LucideIcons.bell, size: 21, color: AppColors.text),
+                    // `.dot`: 9px at 8/9 in a 40px button, ringed 2px.
                     if (unread > 0)
                       Positioned(
-                        top: 9,
+                        top: 8,
                         right: 9,
                         child: Container(
-                          width: 8,
-                          height: 8,
+                          width: 13,
+                          height: 13,
                           decoration: BoxDecoration(
                             color: AppColors.selected,
                             shape: BoxShape.circle,

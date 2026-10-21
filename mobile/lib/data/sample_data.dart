@@ -1049,22 +1049,6 @@ abstract final class Sample {
       summary:
           'The premiere screening, followed by a conversation with the camera and colour team.',
     ),
-    // The house the viewer acts for hosts one, so the organiser side
-    // (requests, close, cancel, edit) has something to manage.
-    AppEvent(
-      id: 'ev-northstar-crew',
-      type: EventType.meetup,
-      title: 'Ad film crew evening',
-      hostId: 'northstar',
-      city: 'Hyderabad',
-      venue: 'Northstar Ad Films, Banjara Hills',
-      start: at(4, 18, 30),
-      media: media['chai']!,
-      capacity: 12,
-      summary:
-          'Meet the team behind Morning Ritual before the next shoot. Request a place with your email and an optional note; Northstar confirms each request.',
-      audience: const ['Cinematography', 'Camera crew', 'Production'],
-    ),
     AppEvent(
       id: 'ev-konark-crew',
       type: EventType.meetup,

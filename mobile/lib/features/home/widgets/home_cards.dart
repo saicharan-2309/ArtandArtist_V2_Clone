@@ -53,6 +53,91 @@ class Rail extends StatelessWidget {
   }
 }
 
+/// A rail that knows which card is nearest the middle; the others sit
+/// at 94% (`.csoon-card` / `.is-centred`).
+class CentredRail extends StatefulWidget {
+  const CentredRail({
+    required this.itemWidth,
+    required this.height,
+    required this.count,
+    required this.itemBuilder,
+    this.gap = 12,
+    super.key,
+  });
+
+  final double itemWidth;
+  final double height;
+  final double gap;
+  final int count;
+  final Widget Function(BuildContext context, int index) itemBuilder;
+
+  @override
+  State<CentredRail> createState() => _CentredRailState();
+}
+
+class _CentredRailState extends State<CentredRail> {
+  final _scroll = ScrollController();
+  int _centred = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_update);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    final p = _scroll.position;
+    final middle = p.pixels + p.viewportDimension / 2;
+    var best = 0;
+    var dist = double.infinity;
+    for (var i = 0; i < widget.count; i++) {
+      final c =
+          AppSpace.gutter +
+          i * (widget.itemWidth + widget.gap) +
+          widget.itemWidth / 2;
+      final d = (c - middle).abs();
+      if (d < dist) (best, dist) = (i, d);
+    }
+    if (best != _centred) setState(() => _centred = best);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height + 8,
+      child: ListView.separated(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        physics: SnapPhysics(extent: widget.itemWidth + widget.gap),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.gutter,
+          2,
+          AppSpace.gutter,
+          6,
+        ),
+        itemCount: widget.count,
+        separatorBuilder: (_, _) => SizedBox(width: widget.gap),
+        itemBuilder: (context, i) => SizedBox(
+          width: widget.itemWidth,
+          child: AnimatedScale(
+            scale: i == _centred ? 1 : 0.94,
+            duration: const Duration(milliseconds: 300),
+            curve: const Cubic(0.22, 1, 0.36, 1),
+            child: widget.itemBuilder(context, i),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opportunity row with thumbnail and save (`.dh-irow`).
 class OpportunityRow extends StatelessWidget {
   const OpportunityRow({
@@ -652,9 +737,11 @@ class _MyRating extends StatelessWidget {
           child: rated
               ? Row(
                   children: [
+                    // `.fcard .stars-fill` is white.
                     StarRating(
                       stars!,
                       size: 15,
+                      color: Colors.white,
                       empty: const Color(0x66FFFFFF),
                     ),
                     const SizedBox(width: 10),

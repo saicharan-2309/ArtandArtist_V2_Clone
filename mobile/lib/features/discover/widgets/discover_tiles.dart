@@ -816,23 +816,27 @@ class FreshFilmCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '“${quote.text}”',
+                  // `.fri-quote`: the author is inside the 3-line clamp, so
+                  // a long quote pushes the name out of view.
+                  Text.rich(
+                    TextSpan(
+                      text: '“${quote.text}”',
+                      children: [
+                        TextSpan(
+                          text: '\n${c.person(quote.personId).name}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xB3FFFFFF),
+                          ),
+                        ),
+                      ],
+                    ),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14,
                       height: 1.4,
                       color: Color(0xEBFFFFFF),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    c.person(quote.personId).name,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: Color(0xB3FFFFFF),
                     ),
                   ),
                 ],
@@ -886,7 +890,7 @@ class RankRow extends ConsumerWidget {
             child: SizedBox(
               width: 52,
               height: 52 * 4 / 3,
-              child: AppPhoto(Sample.poster(p.id) ?? p.media),
+              child: AppPhoto(p.media),
             ),
           ),
           const SizedBox(width: 12),

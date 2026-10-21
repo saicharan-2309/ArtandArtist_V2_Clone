@@ -172,12 +172,13 @@ class GlassTabBar extends StatelessWidget {
                             color: ink(2),
                           ),
                           if (inboxUnread > 0)
+                            // `.tab-dot`: 9px with a 2px white ring outside.
                             Positioned(
-                              top: -1,
-                              right: -3,
+                              top: -3,
+                              right: -5,
                               child: Container(
-                                width: 9,
-                                height: 9,
+                                width: 13,
+                                height: 13,
                                 decoration: BoxDecoration(
                                   color: AppColors.accent,
                                   shape: BoxShape.circle,

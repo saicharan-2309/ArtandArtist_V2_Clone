@@ -11,7 +11,6 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/group_list.dart';
 import '../../data/house.dart';
@@ -741,7 +740,7 @@ class _MadePoster extends StatelessWidget {
               child: SizedBox(
                 height: 216,
                 width: 144,
-                child: AppPhoto(Sample.poster(p.id) ?? p.media),
+                child: AppPhoto(p.media),
               ),
             ),
             const SizedBox(height: 9),
