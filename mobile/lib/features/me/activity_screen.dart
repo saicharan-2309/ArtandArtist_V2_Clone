@@ -1,150 +1,86 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/nav_bar.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/group_list.dart';
 import '../../data/activity.dart';
-import '../../data/events.dart';
 import '../../data/catalog.dart';
-import '../../data/sample_data.dart';
+import '../../data/models.dart';
+import '../../data/saved.dart';
 import '../discover/widgets/discover_tiles.dart';
-import '../profile/widgets/profile_widgets.dart';
 
-/// What the viewer has done: interest sent, events requested, reviews
-/// written (`activity`).
-class ActivityScreen extends ConsumerWidget {
-  const ActivityScreen({super.key});
+/// "Your activity": Saved, roles you sent interest to, and collaborations
+/// you posted (`activity`).
+Future<void> showActivitySheet(BuildContext context) => showAppSheet<void>(
+  context,
+  title: 'Your activity',
+  tall: true,
+  builder: (_) => _Activity(outer: context),
+);
+
+class _Activity extends ConsumerWidget {
+  const _Activity({required this.outer});
+
+  final BuildContext outer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
-    final sent = ref.watch(interestsSentProvider);
-    final requests = [
-      for (final r in ref.watch(eventRequestsProvider))
-        if (r.personId == Sample.viewerId &&
-            r.status != EventRequestStatus.withdrawn)
-          r.eventId,
+    final saved = ref.watch(savedProvider).length;
+    final sent = [
+      for (final id in ref.watch(interestsSentProvider).keys)
+        ?c.opportunities.where((o) => o.id == id).firstOrNull,
     ];
-    final myReviews = ref.watch(myReviewsProvider);
-    final reviews = [
-      for (final e in myReviews.entries) (e.key, e.value),
-      ...reviewsBy(Sample.viewerId).where((r) => !myReviews.containsKey(r.$1)),
-    ];
+    final collabs = c.opportunities
+        .where((o) => o.authorId == c.viewer.id)
+        .toList();
 
-    Widget head(String t, String sub) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t, style: AppText.sectionTitle),
-          Text(sub, style: AppText.meta),
-        ],
-      ),
-    );
+    Widget section(String title, List<Opportunity> items, String empty) =>
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: AppText.sectionTitle),
+              const SizedBox(height: 6),
+              if (items.isEmpty)
+                Text(empty, style: AppText.meta)
+              else
+                for (final o in items)
+                  OpportunityListRow(
+                    opportunity: o,
+                    onTap: () {
+                      Navigator.pop(context);
+                      outer.push(Paths.opportunity(o.id));
+                    },
+                  ),
+            ],
+          ),
+        );
 
-    Widget empty(String t, String cta, VoidCallback onTap) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              t,
-              style: TextStyle(fontSize: 15, color: AppColors.text2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Group(
+          children: [
+            GroupRow(
+              icon: LucideIcons.bookmark,
+              label: 'Saved',
+              value: saved == 0 ? null : '$saved',
+              onTap: () {
+                Navigator.pop(context);
+                outer.push(Paths.saved);
+              },
             ),
-          ),
-          AppButton(
-            cta,
-            size: ButtonSize.s,
-            variant: ButtonVariant.outline,
-            onTap: onTap,
-          ),
-        ],
-      ),
-    );
-
-    return PageScaffold(
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          0,
-          AppSpace.gutter,
-          32 + MediaQuery.paddingOf(context).bottom,
+          ],
         ),
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 0),
-            child: Text(
-              'Your activity',
-              style: TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.34,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          head('Interest you showed', 'Only the production sees these'),
-          if (sent.isEmpty)
-            empty(
-              'No interest sent yet.',
-              'Find roles',
-              () => context.go('/discover'),
-            )
-          else ...[
-            for (final id in sent.keys)
-              OpportunityListRow(opportunity: c.opportunity(id)),
-            const SizedBox(height: 20),
-          ],
-          head('Events you asked to attend', 'Organisers confirm places'),
-          if (requests.isEmpty)
-            empty(
-              'No requests yet.',
-              'Browse events',
-              () => context.go('/discover'),
-            )
-          else ...[
-            for (final id in requests)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: EventTicket(event: c.event(id)),
-              ),
-            const SizedBox(height: 24),
-          ],
-          head('Film reviews', 'Public on each film'),
-          const SizedBox(height: 8),
-          for (final (id, r) in reviews)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ProfileReviewCard(
-                projectId: id,
-                review: r,
-                width: double.infinity,
-              ),
-            ),
-          if (reviews.length > 1)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: AppButton(
-                'See all your reviews',
-                variant: ButtonVariant.plain,
-                onTap: () => context.push('/person/${Sample.viewerId}/reviews'),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Text('Saved items live in Saved.', style: AppText.meta),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              'Open Saved',
-              variant: ButtonVariant.plain,
-              onTap: () => context.push(Paths.saved),
-            ),
-          ),
-        ],
-      ),
+        section('Sent', sent, 'Roles you respond to appear here.'),
+        section('Your collaborations', collabs, 'Nothing posted yet.'),
+      ],
     );
   }
 }

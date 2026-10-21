@@ -18,6 +18,7 @@ import '../../data/saved.dart';
 import '../../data/sample_data.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../discover/discover_data.dart';
+import '../me/activity_screen.dart';
 import '../entry/entry_state.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
@@ -607,7 +608,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 icon: LucideIcons.list,
                 size: ButtonSize.s,
                 variant: ButtonVariant.plain,
-                onTap: () => context.push(Paths.activity),
+                onTap: () => showActivitySheet(context),
               ),
             ],
           ),

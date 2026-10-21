@@ -19,7 +19,6 @@ import '../../features/house/house_project_screen.dart';
 import '../../features/house/house_setup_screen.dart';
 import '../../features/inbox/conversation_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
-import '../../features/me/activity_screen.dart';
 import '../../features/me/network_screen.dart';
 import '../../features/me/saved_screen.dart';
 import '../../features/profile/credits_screen.dart';
@@ -103,7 +102,6 @@ final routerProvider = Provider<GoRouter>(
       _page('/edit-profile', (_) => const EditProfileScreen()),
       _page('/saved', (_) => const SavedScreen()),
       _page('/network', (_) => const NetworkScreen()),
-      _page('/activity', (_) => const ActivityScreen()),
       _compose('/compose/post', (_) => const ComposePostScreen()),
       _compose(
         '/compose/collab/:intent',

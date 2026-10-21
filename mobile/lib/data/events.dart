@@ -45,7 +45,7 @@ class EventRequests extends Notifier<List<EventRequest>> {
       personId: 'sameer',
       email: 'sameer.event@example.com',
       note:
-          'I would love to meet the camera and lighting team before the next shoot.',
+          'I would love to meet the camera and lighting team before the Araku shoot.',
     ),
     EventRequest(
       id: 'er-sana',

@@ -24,7 +24,6 @@ abstract final class Paths {
   static const saved = '/saved';
   static const network = '/network';
   static const editProfile = '/edit-profile';
-  static const activity = '/activity';
   static const composePost = '/compose/post';
 
   /// [edit] reopens an event the viewer runs; [project] links a new one.
