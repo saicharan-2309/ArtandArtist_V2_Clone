@@ -158,7 +158,6 @@ class LegalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = _docs[doc]!;
     return PageScaffold(
       body: ListView(
         padding: EdgeInsets.only(
@@ -168,57 +167,80 @@ class LegalScreen extends StatelessWidget {
           LargeTitle(doc.title),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${doc.title} · ${d.version}', style: AppText.meta),
-                const SizedBox(height: 18),
-                Text('In short', style: AppText.sectionTitle),
-                const SizedBox(height: 8),
-                for (final line in d.summary)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('•  ', style: TextStyle(fontSize: 16)),
-                        Expanded(
-                          child: Text(
-                            line,
-                            style: const TextStyle(fontSize: 16, height: 1.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (d.sections.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Text('Full text', style: AppText.sectionTitle),
-                  const SizedBox(height: 8),
-                  for (final (h, body) in d.sections)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            h,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(body, style: AppText.meta),
-                        ],
-                      ),
-                    ),
-                ],
-              ],
-            ),
+            child: LegalDocBody(doc),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Terms of Service · Draft 0.3", In short and Full text (`Wp`).
+class LegalDocBody extends StatelessWidget {
+  const LegalDocBody(this.doc, {super.key});
+
+  final LegalDoc doc;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _docs[doc]!;
+    final h = const TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('${doc.title} · ${d.version}', style: AppText.meta),
+        const SizedBox(height: 18),
+        Text('In short', style: h),
+        const SizedBox(height: 8),
+        for (final (i, line) in d.summary.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8, left: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  width: 14,
+                  child: Text('•', style: TextStyle(fontSize: 15, height: 1.4)),
+                ),
+                Expanded(
+                  child: Text(
+                    line,
+                    style: const TextStyle(fontSize: 15, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (d.sections.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Full text', style: h),
+          const SizedBox(height: 8),
+          for (final (title, body) in d.sections)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppColors.text.withValues(alpha: 0.08),
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(body, style: AppText.meta),
+                ],
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

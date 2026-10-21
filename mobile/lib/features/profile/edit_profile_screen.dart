@@ -1575,38 +1575,10 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
                 : null,
           )
         else ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.fill,
-              borderRadius: BorderRadius.circular(AppRadii.m),
-            ),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text:
-                          'This is a test version, so no text message is sent.',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                      children: [
-                        TextSpan(
-                          text: ' Use this code: 246 810',
-                          style: TextStyle(fontWeight: FontWeight.w400),
-                        ),
-                      ],
-                    ),
-                    style: TextStyle(fontSize: 14, height: 1.4),
-                  ),
-                ),
-                AppButton(
-                  'Use code',
-                  size: ButtonSize.s,
-                  variant: ButtonVariant.outline,
-                  onTap: () => _code.text = _testCode,
-                ),
-              ],
-            ),
+          TestCodeNote(
+            what: 'text message',
+            code: _testCode,
+            onUse: () => _code.text = _testCode,
           ),
           const SizedBox(height: 10),
           AppField(

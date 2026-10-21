@@ -342,7 +342,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                       ],
                     ),
                   ),
-                  Switch.adaptive(
+                  AppToggle(
                     value: _toPortfolio,
                     onChanged: (v) => setState(() => _toPortfolio = v),
                   ),

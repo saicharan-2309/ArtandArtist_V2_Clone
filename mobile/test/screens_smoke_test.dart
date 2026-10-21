@@ -40,9 +40,9 @@ void main() {
     await serif.load();
     final telugu = FontLoader('NotoSansTelugu')
       ..addFont(
-        File('assets/fonts/NotoSansTelugu.ttf')
-            .readAsBytes()
-            .then((b) => ByteData.sublistView(b)),
+        File(
+          'assets/fonts/NotoSansTelugu.ttf',
+        ).readAsBytes().then((b) => ByteData.sublistView(b)),
       );
     await telugu.load();
 

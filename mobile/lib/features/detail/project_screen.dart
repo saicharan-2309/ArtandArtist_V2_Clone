@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/media_viewer.dart';
@@ -943,7 +944,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                     style: TextStyle(fontSize: 15),
                   ),
                 ),
-                Switch.adaptive(
+                AppToggle(
                   value: _spoiler,
                   onChanged: (v) => setState(() => _spoiler = v),
                 ),

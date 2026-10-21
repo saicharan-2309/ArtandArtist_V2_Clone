@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/nav_bar.dart';
@@ -16,6 +19,7 @@ import '../profile/edit_profile_screen.dart'
     show crafts, languages, viewerCraftsProvider;
 import '../../data/profiles.dart';
 import '../profile/profile_data.dart';
+import '../profile/edit_work_page.dart' show ReelField;
 import '../profile/profile_fields.dart';
 import '../settings/legal.dart';
 import 'entry_state.dart';
@@ -74,18 +78,23 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   bool _adult = false;
   bool _productEmails = false;
   String? _craft;
+
+  /// The chosen craft's id ("cinematographer"); tiles hold labels.
+  String get _craftId =>
+      craftCatalog.where((c) => c.label == _craft).firstOrNull?.id ??
+      'cinematographer';
   bool _moreCrafts = false;
   final Set<String> _intents = {};
   String? _city;
   final Set<String> _langs = {};
-  bool _travel = true;
+  bool _travel = false;
   bool _startNow = true;
   DateTime? _startFrom;
   late final _cityText = TextEditingController();
 
   // "Show your work": optional, kept on this device for now.
-  String? _reelLink;
-  String? _reelFile;
+  Reel? _reel;
+  Reel? _reelDraft;
   final List<Media> _work = [];
   String _workLink = '';
 
@@ -317,30 +326,12 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 FeaturedWork.external('w-onboard', 'Selected work', _workLink),
               ...edit.featured,
             ],
-            reelDraft: () => _reelFile == null
-                ? edit.reelDraft
-                : Reel(
-                    'Showreel',
-                    const Media('covers/neela'),
-                    '',
-                    file: _reelFile,
-                  ),
+            reelDraft: () => _reelDraft ?? edit.reelDraft,
           ),
         );
-    if (_reelLink != null) {
+    if (_reel != null) {
       final extra = ref.read(profileExtraProvider(c.viewer.id));
-      ref
-          .read(viewerExtraProvider.notifier)
-          .set(
-            extra.copyWith(
-              reel: Reel(
-                'Showreel',
-                extra.reel?.cover ?? const Media('covers/neela'),
-                extra.reel?.duration ?? '',
-                url: _reelLink,
-              ),
-            ),
-          );
+      ref.read(viewerExtraProvider.notifier).set(extra.copyWith(reel: _reel));
     }
     ref.read(onboardedProvider.notifier).finish();
   }
@@ -397,10 +388,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     ),
   ];
 
+  /// `.intro`: the art in the top 70%, a shade to #111, Skip, then the
+  /// text, dots and the white button 34 from the bottom.
   Widget _intro() {
     final (img, title, body, chip) = _slides[_slide];
     final last = _slide == _slides.length - 1;
     final pad = MediaQuery.paddingOf(context);
+    final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
       backgroundColor: const Color(0xFF111111),
       body: GestureDetector(
@@ -412,102 +406,140 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(_img(img), fit: BoxFit.cover),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: h * 0.7,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                child: Image.asset(
+                  _img(img),
+                  key: ValueKey(img),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, 0.24),
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              ),
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.45, 0.68, 1],
+                  stops: [0, 0.18, 0.52, 0.70, 1],
                   colors: [
-                    Color(0x00111111),
-                    Color(0xE6111111),
+                    Color(0x40000000),
+                    Color(0x00000000),
+                    Color(0x00000000),
+                    Color(0xFF111111),
                     Color(0xFF111111),
                   ],
                 ),
               ),
             ),
             Positioned(
-              top: pad.top + 12,
-              right: 16,
+              top: pad.top + 10,
+              right: 18,
               child: _pillButton('Skip', () => _go(_Stage.welcome)),
             ),
             Positioned(
               left: 24,
               right: 24,
-              bottom: pad.bottom + 24,
+              bottom: 34 + pad.bottom,
               child: Column(
                 children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                      height: 1.15,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    body,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      height: 1.45,
-                      color: Color(0xDBFFFFFF),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0x26FFFFFF),
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 176),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        const Icon(
-                          LucideIcons.check,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 6),
                         Text(
-                          chip,
+                          title,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 31,
                             fontWeight: FontWeight.w600,
+                            height: 1.08,
+                            letterSpacing: -0.31,
                             color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 320),
+                          child: Text(
+                            body,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.45,
+                              color: Color(0xD9FFFFFF),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0x24FFFFFF),
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.check,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                chip,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (var i = 0; i < _slides.length; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: i == _slide ? 22 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: i == _slide
-                                ? Colors.white
-                                : const Color(0x66FFFFFF),
-                            borderRadius: BorderRadius.circular(3),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _slide = i),
+                          child: SizedBox.square(
+                            dimension: 24,
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: i == _slide ? 22 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: i == _slide
+                                      ? Colors.white
+                                      : const Color(0x66FFFFFF),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                   Pressable(
                     semanticLabel: last ? 'Get started' : 'Next',
                     onTap: () =>
@@ -524,7 +556,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
+                          color: Color(0xFF111111),
                         ),
                       ),
                     ),
@@ -544,7 +576,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0x40FFFFFF),
+        color: const Color(0x2EFFFFFF),
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Text(
@@ -560,43 +592,14 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   // ── Welcome / sign-in ───────────────────────────────────────────────
 
+  /// `.entry-home`: the chair art (60% of the screen, the body rising
+  /// 120 over it), the line, three sign-in buttons, Sign in, legal links.
   Widget _welcome() {
     final pad = MediaQuery.paddingOf(context);
     final h = MediaQuery.sizeOf(context).height;
-    Widget option(
-      String label,
-      Widget icon, {
-      bool dark = false,
-      required VoidCallback onTap,
-    }) => Pressable(
-      semanticLabel: label,
-      onTap: onTap,
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          color: dark ? Colors.black : AppColors.bg,
-          borderRadius: BorderRadius.circular(16),
-          border: dark
-              ? null
-              : Border.all(color: AppColors.fillStrong, width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            icon,
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: dark ? Colors.white : AppColors.text,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    final w = MediaQuery.sizeOf(context).width;
+    final art = (h * 0.6).clamp(340.0, 600.0);
+    final surface = AppColors.surface;
 
     void provider(String kind) {
       _signingIn = false;
@@ -604,13 +607,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: surface,
       body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
             SizedBox(
-              height: h * 0.52,
+              height: art,
+              width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -620,17 +623,24 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: [0.55, 1],
-                        colors: [Color(0x00F3F3F5), AppColors.bg],
+                        stops: const [0, 0.16, 0.42, 0.62, 0.80, 0.96],
+                        colors: [
+                          const Color(0x52000000),
+                          const Color(0x00000000),
+                          const Color(0x00000000),
+                          surface.withValues(alpha: 0.35),
+                          surface.withValues(alpha: 0.82),
+                          surface,
+                        ],
                       ),
                     ),
                   ),
                   Positioned(
                     top: pad.top + 14,
-                    left: 24,
+                    left: 22,
                     child: Image.asset(
                       'assets/images/brand/logo.png',
-                      width: 30,
+                      height: 30,
                       color: Colors.white,
                     ),
                   ),
@@ -638,48 +648,54 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, pad.bottom + 24),
+              padding: EdgeInsets.fromLTRB(
+                24,
+                art - 120,
+                24,
+                (pad.bottom).clamp(24.0, double.infinity),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Where film people find each other and build a record of their work.',
                     style: TextStyle(
-                      fontSize: 30,
+                      fontSize: (w * 0.072).clamp(24.0, 29.0),
                       fontWeight: FontWeight.w600,
-                      height: 1.2,
+                      height: 1.16,
+                      letterSpacing: -0.29,
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  option(
+                  const SizedBox(height: 4 + 14),
+                  _providerButton(
                     'Continue with Apple',
-                    const Icon(Icons.apple, color: Colors.white, size: 22),
+                    const Icon(Icons.apple, color: Colors.white, size: 19),
                     dark: true,
                     onTap: () => provider('apple'),
                   ),
-                  const SizedBox(height: 12),
-                  option(
+                  const SizedBox(height: 10),
+                  _providerButton(
                     'Continue with Google',
                     const Text(
                       'G',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                         color: Color(0xFF4285F4),
                       ),
                     ),
                     onTap: () => provider('google'),
                   ),
-                  const SizedBox(height: 12),
-                  option(
+                  const SizedBox(height: 10),
+                  _providerButton(
                     'Continue with email',
-                    const Icon(LucideIcons.mail, size: 20),
+                    const Icon(LucideIcons.mail, size: 17),
                     onTap: () {
                       _signingIn = false;
                       _go(_Stage.email);
                     },
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14 + 4),
                   Center(
                     child: GestureDetector(
                       onTap: () {
@@ -692,15 +708,15 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                           children: [
                             TextSpan(
                               text: 'Sign in',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
-                        style: TextStyle(fontSize: 15),
+                        style: TextStyle(fontSize: 15, height: 1.4),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14 + 6),
                   Wrap(
                     alignment: WrapAlignment.center,
                     children: [
@@ -711,7 +727,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                       ].indexed) ...[
                         if (i > 0)
                           Text(
-                            '  ·  ',
+                            ' · ',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.text2,
@@ -729,6 +745,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                               fontSize: 13,
                               color: AppColors.text2,
                               decoration: TextDecoration.underline,
+                              decorationColor: AppColors.text2,
                             ),
                           ),
                         ),
@@ -746,146 +763,207 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   // ── Email + code ────────────────────────────────────────────────────
 
-  Widget _plainPage({required String title, required List<Widget> children}) {
+  /// `.auth`: back, a 28px title with an optional lede, then a 16px-gap
+  /// stack. [low] pushes the heading and content to the bottom.
+  Widget _plainPage({
+    required String title,
+    String? lede,
+    bool low = false,
+    required List<Widget> children,
+  }) {
+    final pad = MediaQuery.paddingOf(context);
+    final head = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 28,
+            height: 1.1,
+            letterSpacing: -0.28,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (lede != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            lede,
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
+          ),
+        ],
+      ],
+    );
+    final body = [
+      for (final (i, c) in children.indexed) ...[
+        if (i > 0) const SizedBox(height: 16),
+        c,
+      ],
+    ];
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                tooltip: 'Back',
-                padding: EdgeInsets.zero,
-                icon: const Icon(LucideIcons.chevronLeft, size: 26),
-                onPressed: _back,
+      body: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            pad.top + 6,
+            24,
+            (low ? 56 : 34) + pad.bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  box.maxHeight - pad.top - 6 - (low ? 56 : 34) - pad.bottom,
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Transform.translate(
+                      offset: const Offset(-8, 0),
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: IconButton(
+                          tooltip: 'Back',
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(LucideIcons.chevronLeft, size: 26),
+                          onPressed: _back,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (low) const Spacer() else const SizedBox(height: 18),
+                  if (low) const SizedBox(height: 18),
+                  head,
+                  const SizedBox(height: 24),
+                  ...body,
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 16),
-            ...children,
-          ],
+          ),
         ),
       ),
     );
   }
 
   bool get _emailOk =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(_email.text.trim());
 
-  Widget _emailPage() => _plainPage(
-    title: 'Continue with email',
-    children: [
-      const FieldLabel('Email'),
-      AppField(
-        controller: _email,
-        autofocus: true,
-        keyboardType: TextInputType.emailAddress,
-        textCapitalization: TextCapitalization.none,
-        hint: 'you@example.com',
-      ),
-      const SizedBox(height: 10),
-      Text(
-        "We'll send you a 6-digit code. No password needed.",
-        style: TextStyle(fontSize: 15, color: AppColors.text2),
-      ),
-      const SizedBox(height: 24),
-      AppButton(
-        'Continue',
-        size: ButtonSize.l,
-        expand: true,
-        onTap: _emailOk ? () => _go(_Stage.code) : null,
-      ),
-    ],
-  );
+  /// Set once Continue is pressed with a bad address (`$4`).
+  bool _emailTried = false;
+
+  /// Field label, email field, the no-password note and Continue (`$4`).
+  List<Widget> _emailForm() => [
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const FieldLabel('Email'),
+        AppField(
+          controller: _email,
+          autofocus: true,
+          keyboardType: TextInputType.emailAddress,
+          textCapitalization: TextCapitalization.none,
+          hint: 'you@example.com',
+          errorText: _emailTried && !_emailOk
+              ? 'Enter an email address, like name@example.com.'
+              : null,
+        ),
+      ],
+    ),
+    Text(
+      "We'll send you a 6-digit code. No password needed.",
+      style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
+    ),
+    AppButton(
+      'Continue',
+      size: ButtonSize.l,
+      expand: true,
+      onTap: () {
+        if (!_emailOk) return setState(() => _emailTried = true);
+        _emailTried = false;
+        _go(_Stage.code);
+      },
+    ),
+  ];
+
+  Widget _emailPage() =>
+      _plainPage(title: 'Continue with email', children: _emailForm());
 
   String? _codeError;
 
+  void _checkCode(String code) {
+    if (code != _testCode) {
+      return setState(
+        () => _codeError = "That code didn't match. Check it and try again.",
+      );
+    }
+    _codeError = null;
+    final email = _email.text.trim().toLowerCase();
+    _identified(known: email == _knownEmail, label: email);
+  }
+
+  /// "Check your email" with the test code (`C_`).
   Widget _codePage() => _plainPage(
     title: 'Check your email',
     children: [
-      Text(
-        'Enter the 6-digit code for ${_email.text.trim()}.',
-        style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
-      ),
-      const SizedBox(height: 16),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.fill,
-          borderRadius: BorderRadius.circular(AppRadii.m),
-        ),
-        child: Row(
+      Text.rich(
+        TextSpan(
+          text: 'Enter the 6-digit code for ',
           children: [
-            const Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text:
-                      'This is a test version, so no email is sent. Use this code: ',
-                  children: [
-                    TextSpan(
-                      text: '246 810',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-                style: TextStyle(fontSize: 14, height: 1.4),
+            TextSpan(
+              text: _email.text.trim(),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.text,
               ),
             ),
-            AppButton(
-              'Use code',
-              size: ButtonSize.s,
-              variant: ButtonVariant.outline,
-              onTap: () => _code.text = _testCode,
-            ),
+            const TextSpan(text: '.'),
           ],
         ),
+        style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
       ),
-      const SizedBox(height: 16),
-      AppField(
-        controller: _code,
-        keyboardType: TextInputType.number,
-        maxLength: 6,
-        hint: '••••••',
+      TestCodeNote(
+        what: 'email',
+        code: _testCode,
+        onUse: () {
+          _code.text = _testCode;
+          _checkCode(_testCode);
+        },
       ),
-      if (_codeError != null)
-        Text(
-          _codeError!,
-          style: TextStyle(fontSize: 14, color: AppColors.danger),
-        ),
-      const SizedBox(height: 12),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppField(
+            controller: _code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            hint: '••••••',
+            textAlign: TextAlign.center,
+            fontSize: 26,
+            errorText: _codeError,
+            onChanged: (v) {
+              final d = v.replaceAll(RegExp(r'\D'), '');
+              if (d != v) _code.text = d;
+              setState(() => _codeError = null);
+              if (d.length == 6) _checkCode(d);
+            },
+          ),
+        ],
+      ),
       AppButton(
         'Verify',
         size: ButtonSize.l,
         expand: true,
-        onTap: _code.text.length == 6
-            ? () {
-                if (_code.text == _testCode) {
-                  _codeError = null;
-                  final email = _email.text.trim().toLowerCase();
-                  _identified(known: email == _knownEmail, label: email);
-                } else {
-                  setState(
-                    () => _codeError =
-                        "That code didn't match. Check it and try again.",
-                  );
-                }
-              }
-            : null,
+        onTap: _code.text.length == 6 ? () => _checkCode(_code.text) : null,
       ),
-      const SizedBox(height: 16),
       Wrap(
-        alignment: WrapAlignment.center,
         children: [
           if (_resendIn > 0)
             Text(
               'Resend code in ${_resendIn}s',
-              style: TextStyle(fontSize: 14, color: AppColors.text2),
+              style: TextStyle(fontSize: 15, color: AppColors.text2),
             )
           else
             GestureDetector(
@@ -894,25 +972,17 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 _code.clear();
                 setState(() => _codeError = null);
               },
-              child: Text(
+              child: const Text(
                 'Resend code',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.text,
-                  decoration: TextDecoration.underline,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
-          Text('  ·  ', style: TextStyle(fontSize: 14, color: AppColors.text2)),
+          Text(' · ', style: TextStyle(fontSize: 15, color: AppColors.text2)),
           GestureDetector(
             onTap: () => _go(_signingIn ? _Stage.signin : _Stage.email),
-            child: Text(
+            child: const Text(
               'Change email',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.text,
-                decoration: TextDecoration.underline,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -920,6 +990,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     ],
   );
 
+  /// `.auth-btn`: 52 tall, 14 radius, a 1px edge, 15px semibold.
   Widget _providerButton(
     String label,
     Widget icon, {
@@ -931,21 +1002,21 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     child: Container(
       height: 52,
       decoration: BoxDecoration(
-        color: dark ? Colors.black : AppColors.bg,
-        borderRadius: BorderRadius.circular(16),
+        color: dark ? Colors.black : AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
         border: dark
             ? null
-            : Border.all(color: AppColors.fillStrong, width: 1.5),
+            : Border.all(color: AppColors.text.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           icon,
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Text(
             label,
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               color: dark ? Colors.white : AppColors.text,
             ),
@@ -955,63 +1026,67 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     ),
   );
 
+  Widget get _appleButton => _providerButton(
+    'Continue with Apple',
+    const Icon(Icons.apple, color: Colors.white, size: 19),
+    dark: true,
+    onTap: () => _pickAccount('apple'),
+  );
+
+  Widget get _googleButton => _providerButton(
+    'Continue with Google',
+    const Text(
+      'G',
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFF4285F4),
+      ),
+    ),
+    onTap: () => _pickAccount('google'),
+  );
+
   /// "Sign in": Apple, Google, or an email code (`w_`).
   Widget _signInPage() => _plainPage(
     title: 'Sign in',
+    lede: 'Welcome back. Use the way you joined.',
+    low: true,
     children: [
-      Text(
-        'Welcome back. Use the way you joined.',
-        style: TextStyle(fontSize: 16, color: AppColors.text2),
-      ),
-      const SizedBox(height: 20),
-      _providerButton(
-        'Continue with Apple',
-        const Icon(Icons.apple, color: Colors.white, size: 22),
-        dark: true,
-        onTap: () => _pickAccount('apple'),
-      ),
-      const SizedBox(height: 12),
-      _providerButton(
-        'Continue with Google',
-        const Text(
-          'G',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF4285F4),
+      _appleButton,
+      _googleButton,
+      Row(
+        children: [
+          Expanded(
+            child: Divider(
+              height: 1,
+              color: AppColors.text.withValues(alpha: 0.12),
+            ),
           ),
-        ),
-        onTap: () => _pickAccount('google'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'or',
+              style: TextStyle(fontSize: 13, color: AppColors.text2),
+            ),
+          ),
+          Expanded(
+            child: Divider(
+              height: 1,
+              color: AppColors.text.withValues(alpha: 0.12),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 16),
-      Center(
-        child: Text(
-          'or',
-          style: TextStyle(fontSize: 14, color: AppColors.text2),
-        ),
-      ),
-      const SizedBox(height: 8),
-      const FieldLabel('Email'),
-      AppField(
-        controller: _email,
-        keyboardType: TextInputType.emailAddress,
-        textCapitalization: TextCapitalization.none,
-        hint: 'you@example.com',
-      ),
-      const SizedBox(height: 10),
-      Text(
-        "We'll send you a 6-digit code. No password needed.",
-        style: TextStyle(fontSize: 15, color: AppColors.text2),
-      ),
-      const SizedBox(height: 24),
-      AppButton(
-        'Continue',
-        size: ButtonSize.l,
-        expand: true,
-        onTap: _emailOk ? () => _go(_Stage.code) : null,
-      ),
+      ..._emailForm(),
     ],
   );
+
+  /// "n•••@example.com" (`z7`).
+  static String _masked(String email) {
+    final at = email.indexOf('@');
+    if (at < 1) return email;
+    return '${email[0]}•••${email.substring(at)}';
+  }
 
   /// Signing in with an identity that has no account (`notfound`).
   Widget _notFoundPage() => _plainPage(
@@ -1022,20 +1097,18 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           text: "We couldn't find an Art and Artist account for ",
           children: [
             TextSpan(
-              text: _notFound,
+              text: _masked(_notFound),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const TextSpan(text: '. Nothing was created.'),
           ],
         ),
-        style: const TextStyle(fontSize: 17, height: 1.4),
+        style: const TextStyle(fontSize: 17, height: 1.45),
       ),
-      const SizedBox(height: 10),
       Text(
         "If you've used Art and Artist before, try the way you signed up the first time: Apple, Google or another email.",
-        style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
+        style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
       ),
-      const SizedBox(height: 24),
       AppButton(
         'Create an account',
         size: ButtonSize.l,
@@ -1045,7 +1118,6 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           _go(_Stage.consent);
         },
       ),
-      const SizedBox(height: 10),
       AppButton(
         'Try another way',
         size: ButtonSize.l,
@@ -1058,90 +1130,171 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   // ── Consent ─────────────────────────────────────────────────────────
 
+  /// "Before you join" (`b_`): what to know, the two required checks,
+  /// optional product emails, then Agree and continue.
   Widget _consentPage() {
-    Widget know(IconData icon, String title, String body, LegalDoc doc) =>
-        InkWell(
-          onTap: () => openLegal(context, doc),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.fill,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 18),
+    final hair = AppColors.text.withValues(alpha: 0.08);
+    Widget h(String text, {String? tag, bool quiet = false}) => Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
+            ),
+          ),
+          if (tag != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: quiet
+                    ? AppColors.text.withValues(alpha: 0.08)
+                    : AppColors.action.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                tag,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: quiet ? AppColors.text2 : AppColors.action,
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    Widget know(
+      IconData icon,
+      String title,
+      String line,
+      String full,
+      LegalDoc doc,
+    ) => InkWell(
+      onTap: () => showAppSheet<void>(
+        context,
+        title: '',
+        tall: true,
+        builder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 28,
+                height: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(full, style: const TextStyle(fontSize: 17, height: 1.45)),
+            const SizedBox(height: 16),
+            LegalDocBody(doc),
+          ],
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.actionTint,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 20, color: AppColors.action),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
-                      Text(
-                        body,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.4,
-                          color: AppColors.text2,
-                        ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      line,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: AppColors.text2,
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text3),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    Widget check(bool value, ValueChanged<bool> onChanged, Widget label) =>
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(!value),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: value ? AppColors.text : Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: value
+                            ? AppColors.text
+                            : AppColors.text.withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: value
+                        ? Icon(
+                            LucideIcons.check,
+                            size: 14,
+                            color: AppColors.surface,
+                          )
+                        : null,
                   ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 18,
-                  color: AppColors.text2,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(child: label),
+                ],
+              ),
             ),
           ),
         );
 
-    Widget check(bool value, ValueChanged<bool> onChanged, Widget label) =>
-        InkWell(
-          onTap: () => onChanged(!value),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: value ? AppColors.action : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: value ? AppColors.action : AppColors.text3,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: value
-                      ? const Icon(
-                          LucideIcons.check,
-                          size: 16,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 14),
-                Expanded(child: label),
-              ],
-            ),
-          ),
-        );
+    TextSpan link(String text, LegalDoc doc) => TextSpan(
+      text: text,
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: AppColors.action,
+        decoration: TextDecoration.underline,
+      ),
+      recognizer: TapGestureRecognizer()..onTap = () => openLegal(context, doc),
+    );
 
     final missing = [
       if (!_terms) 'agreement to the Terms',
@@ -1151,63 +1304,108 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     return _plainPage(
       title: 'Before you join',
       children: [
-        Text(
-          'A few things to know about how Art and Artist works.',
-          style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.text2),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'What to know',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        know(
-          LucideIcons.badgeCheck,
-          'Your work and credits',
-          'Credits come from productions. You accept or correct them.',
-          LegalDoc.terms,
-        ),
-        Divider(height: 1, color: AppColors.line),
-        know(
-          LucideIcons.lock,
-          'Your privacy',
-          'Your phone number is never public. We never sell personal data.',
-          LegalDoc.privacy,
-        ),
-        Divider(height: 1, color: AppColors.line),
-        know(
-          LucideIcons.users,
-          'How people treat each other',
-          'Real identities, honest roles, no fees to apply or audition.',
-          LegalDoc.guidelines,
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'To join, confirm · Required',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        check(
-          _terms,
-          (v) => setState(() => _terms = v),
-          const Text(
-            'I agree to the Terms of Service and have read the Privacy Policy',
-            style: TextStyle(fontSize: 16, height: 1.4),
+        Transform.translate(
+          offset: const Offset(0, -4),
+          child: Text(
+            'A few things to know about how Art and Artist works.',
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
         ),
-        check(
-          _adult,
-          (v) => setState(() => _adult = v),
-          const Text("I'm 18 or older", style: TextStyle(fontSize: 16)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            h('What to know'),
+            const SizedBox(height: 4),
+            know(
+              LucideIcons.badgeCheck,
+              'Your work and credits',
+              'Credits come from productions. You accept or correct them.',
+              'Finding each other, working together, and a true record of work. Credits come from productions; you accept or correct them.',
+              LegalDoc.terms,
+            ),
+            Divider(height: 1, color: hair),
+            know(
+              LucideIcons.lock,
+              'Your privacy',
+              'Your phone number is never public. We never sell personal data.',
+              'Your profile, work and messages, to run Art and Artist. Your phone number is never public. We never sell personal data.',
+              LegalDoc.privacy,
+            ),
+            Divider(height: 1, color: hair),
+            know(
+              LucideIcons.users,
+              'How people treat each other',
+              'Real identities, honest roles, no fees to apply or audition.',
+              'Real identities, no fees to apply or audition, no harassment, honest roles.',
+              LegalDoc.guidelines,
+            ),
+          ],
         ),
-        Divider(height: 24, color: AppColors.line),
-        SwitchRow(
-          grouped: true,
-          label: 'Product emails · optional',
-          detail:
-              'Occasional emails about new features. Off unless you turn it on.',
-          value: _productEmails,
-          onChanged: (v) => setState(() => _productEmails = v),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            h('To join, confirm', tag: 'Required'),
+            const SizedBox(height: 4),
+            check(
+              _terms,
+              (v) => setState(() => _terms = v),
+              Text.rich(
+                TextSpan(
+                  text: 'I agree to the ',
+                  children: [
+                    link('Terms of Service', LegalDoc.terms),
+                    const TextSpan(text: ' and have read the '),
+                    link('Privacy Policy', LegalDoc.privacy),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 15, height: 1.4),
+              ),
+            ),
+            check(
+              _adult,
+              (v) => setState(() => _adult = v),
+              const Text(
+                "I'm 18 or older",
+                style: TextStyle(fontSize: 15, height: 1.4),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.only(top: 10, bottom: 2),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: hair)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: h('Product emails', tag: 'Optional', quiet: true),
+                    ),
+                    Text(
+                      'Occasional emails about new features. Off unless you turn it on.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.35,
+                        color: AppColors.text2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              AppToggle(
+                value: _productEmails,
+                onChanged: (v) => setState(() => _productEmails = v),
+                label: 'Product emails (optional)',
+              ),
+            ],
+          ),
+        ),
         AppButton(
           'Agree and continue',
           size: ButtonSize.l,
@@ -1215,12 +1413,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           onTap: missing.isEmpty ? () => _go(_Stage.about) : null,
         ),
         if (missing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              'To continue, add ${missing.join(' and ')}.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, color: AppColors.text2),
+          Text(
+            'To continue, add ${missing.join(' and ')}.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.35,
+              color: AppColors.text2,
             ),
           ),
       ],
@@ -1229,6 +1428,9 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   // ── Setup steps ─────────────────────────────────────────────────────
 
+  /// `.ob`: art (34% of the screen), back and skip over it, then the
+  /// body rising 26 into it: progress, "Step n of 4", title, lede, the
+  /// step, and a sticky footer with the button and what's missing.
   Widget _step({
     required int n,
     required String image,
@@ -1241,196 +1443,240 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     bool optional = false,
   }) {
     final pad = MediaQuery.paddingOf(context);
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                SizedBox(
-                  height: 260 + pad.top,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(_img(image), fit: BoxFit.cover),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: [0.55, 1],
-                            colors: [Color(0x00F3F3F5), AppColors.bg],
-                          ),
+    final h = MediaQuery.sizeOf(context).height;
+    final surface = AppColors.surface;
+    final top = (h * 0.34).clamp(200.0, 320.0);
+    const total = 4;
+    const optionalSteps = {4};
+
+    Widget floatBtn(
+      Widget child, {
+      required VoidCallback onTap,
+      String? label,
+    }) => Pressable(semanticLabel: label, onTap: onTap, child: child);
+
+    final content = <Widget>[
+      // The body rises 26 into the art (`margin-top: -26px`).
+      SizedBox(
+        height: top - 26,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: top,
+          maxHeight: top,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(_img(image), fit: BoxFit.cover),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.28, 0.58, 0.84, 1],
+                    colors: [
+                      const Color(0x42000000),
+                      const Color(0x00000000),
+                      const Color(0x00000000),
+                      surface.withValues(alpha: 0.7),
+                      surface,
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: pad.top + 4,
+                left: 16,
+                right: 16,
+                child: Row(
+                  children: [
+                    floatBtn(
+                      label: 'Back',
+                      onTap: _back,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: Color(0xF0FFFFFF),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x2E000000),
+                              blurRadius: 10,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          LucideIcons.chevronLeft,
+                          size: 24,
+                          color: AppColors.ink,
                         ),
                       ),
-                      Positioned(
-                        top: pad.top + 8,
-                        left: 16,
-                        child: Pressable(
-                          semanticLabel: 'Back',
-                          onTap: _back,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                              color: Color(0xF0FFFFFF),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              LucideIcons.chevronLeft,
-                              size: 22,
+                    ),
+                    const Spacer(),
+                    if (optional)
+                      floatBtn(
+                        label: 'Skip for now',
+                        onTap: _finish,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xE6FFFFFF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'Skip for now',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.ink,
                             ),
                           ),
                         ),
                       ),
-                      if (optional)
-                        Positioned(
-                          top: pad.top + 8,
-                          right: 16,
-                          child: Pressable(
-                            semanticLabel: 'Skip for now',
-                            onTap: _finish,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 9,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xF0FFFFFF),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.pill,
-                                ),
-                              ),
-                              child: const Text(
-                                'Skip for now',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      Positioned(
-                        left: 24,
-                        right: 24,
-                        bottom: 0,
-                        child: Row(
-                          children: [
-                            for (var i = 1; i <= 4; i++) ...[
-                              if (i > 1) const SizedBox(width: 5),
-                              Expanded(
-                                child: Container(
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: i <= n
-                                        ? AppColors.text
-                                        : AppColors.fillStrong,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Step $n of 4',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text2,
-                            ),
-                          ),
-                          if (optional) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.fill,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.pill,
-                                ),
-                              ),
-                              child: Text(
-                                'Optional',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.text2,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
+              ),
+            ],
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              label: 'Profile setup',
+              value: 'Step $n of $total${optional ? ', optional' : ''}',
+              child: Row(
+                children: [
+                  for (var i = 1; i <= total; i++) ...[
+                    if (i > 1) const SizedBox(width: 5),
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: i <= n
+                              ? AppColors.action
+                              : optionalSteps.contains(i)
+                              ? Colors.transparent
+                              : AppColors.text.withValues(alpha: 0.12),
+                          border: i > n && optionalSteps.contains(i)
+                              ? Border.all(
+                                  color: AppColors.text.withValues(alpha: 0.22),
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        subtitle,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 10 + 2),
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  Text(
+                    'Step $n of $total',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                  if (optional) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.text.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'Optional',
                         style: TextStyle(
-                          fontSize: 16,
-                          height: 1.4,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.text2,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      ...children,
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(24, 8, 24, pad.bottom + 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppButton(
-                  cta,
-                  size: ButtonSize.l,
-                  expand: true,
-                  onTap: onContinue,
-                ),
-                if (onContinue == null && hint != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: AppColors.text2),
                     ),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                height: 1.1,
+                letterSpacing: -0.28,
+              ),
+            ),
+            const SizedBox(height: 10 - 2),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: AppColors.text2,
+              ),
+            ),
+            const SizedBox(height: 6 + 10),
+            ...children,
+          ],
+        ),
+      ),
+    ];
+    final footer = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.22],
+          colors: [surface.withValues(alpha: 0), surface],
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        14,
+        24,
+        (pad.bottom).clamp(14.0, double.infinity),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppButton(cta, size: ButtonSize.l, expand: true, onTap: onContinue),
+          if (onContinue == null && hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.35,
+                  color: AppColors.text2,
+                ),
+              ),
+            ),
         ],
       ),
+    );
+    return Scaffold(
+      backgroundColor: surface,
+      body: _StickyFooter(content: content, footer: footer),
     );
   }
 
@@ -1454,7 +1700,10 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       image: 'badge',
       title: 'About you',
       subtitle: "The name you're credited by, and the craft you're known for.",
-      hint: 'To continue, add your name and your main craft.',
+      hint: missingHint([
+        if (_name.text.trim().isEmpty) 'your name',
+        if (_craft == null) 'your main craft',
+      ]),
       onContinue: name.isNotEmpty && _craft != null
           ? () => _go(_Stage.intent)
           : null,
@@ -1475,7 +1724,14 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                   shape: BoxShape.circle,
                 ),
                 child: Text(
-                  name.isEmpty ? 'Y' : name[0].toUpperCase(),
+                  name.isEmpty
+                      ? 'Y'
+                      : name
+                            .split(RegExp(r'\s+'))
+                            .where((w) => w.isNotEmpty)
+                            .take(2)
+                            .map((w) => w[0].toUpperCase())
+                            .join(),
                   style: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w600,
@@ -1484,18 +1740,30 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 ),
               ),
             const SizedBox(width: 16),
-            TextButton.icon(
-              onPressed: () async {
-                final m = await pickPhoto(context, title: 'Your photo');
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                final m = await pickPhoto(context, title: 'Profile photo');
                 if (m != null) setState(() => _photo = m);
               },
-              icon: Icon(LucideIcons.camera, size: 18, color: AppColors.text),
-              label: Text(
-                'Add a photo (optional)',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.text,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.camera, size: 14, color: AppColors.text),
+                    const SizedBox(width: 4),
+                    Text(
+                      _photo == null
+                          ? 'Add a photo (optional)'
+                          : 'Change photo',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1505,19 +1773,22 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         const FieldLabel('Your name'),
         AppField(
           controller: _name,
+          autofocus: true,
           hint: 'As it appears in credits',
           textCapitalization: TextCapitalization.words,
         ),
         const SizedBox(height: 20),
         const FieldLabel('Your main craft'),
-        GridView.count(
-          crossAxisCount: 3,
+        GridView(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 58,
+          ),
           padding: EdgeInsets.zero,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.9,
           children: [
             for (final c in shown)
               _Tile(
@@ -1559,67 +1830,100 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     ('explore', 'Just exploring', 'Not looking right now'),
   ];
 
+  /// "What brings you here?": up to three (`intent-list--multi`).
   Widget _intentStep() => _step(
     n: 2,
     image: 'search',
     title: 'What brings you here?',
-    subtitle: 'Choose up to 3',
+    subtitle: _intents.length == 3
+        ? '3 selected. Deselect one to change.'
+        : 'Choose up to 3',
     hint: 'To continue, add what brings you here.',
     onContinue: _intents.isEmpty ? null : () => _go(_Stage.place),
     children: [
-      for (final (id, title, body) in _intentOptions)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Pressable(
-            scale: 0.98,
-            semanticLabel: title,
-            onTap: () => setState(() {
-              if (_intents.contains(id)) {
-                _intents.remove(id);
-              } else if (_intents.length < 3) {
-                _intents.add(id);
-              }
-            }),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              decoration: BoxDecoration(
-                color: _intents.contains(id)
-                    ? AppColors.actionTint
-                    : AppColors.bg,
-                borderRadius: BorderRadius.circular(AppRadii.m),
-                border: Border.all(
-                  color: _intents.contains(id)
-                      ? AppColors.action
-                      : AppColors.fillStrong,
-                  width: _intents.contains(id) ? 1.5 : 1,
+      for (final (i, (id, title, body)) in _intentOptions.indexed) ...[
+        if (i > 0) const SizedBox(height: 8),
+        () {
+          final on = _intents.contains(id);
+          final full = _intents.length == 3 && !on && id != 'explore';
+          return Opacity(
+            opacity: full ? 0.55 : 1,
+            child: Semantics(
+              checked: on,
+              label: '$title. $body',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // "Just exploring" stands alone (`s_`).
+                onTap: () => setState(() {
+                  if (on) {
+                    _intents.remove(id);
+                  } else if (id == 'explore') {
+                    _intents
+                      ..clear()
+                      ..add(id);
+                  } else {
+                    _intents.remove('explore');
+                    if (_intents.length < 3) _intents.add(id);
+                  }
+                }),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(14, 12, 42, 12),
+                  decoration: BoxDecoration(
+                    color: on ? AppColors.actionTint : AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: on
+                          ? AppColors.action
+                          : AppColors.text.withValues(alpha: 0.14),
+                      width: on ? 2 : 1,
+                    ),
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            body,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.35,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (on)
+                        Positioned(
+                          right: -28,
+                          top: 2,
+                          child: Icon(
+                            LucideIcons.check,
+                            size: 18,
+                            color: AppColors.action,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    body,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.35,
-                      color: AppColors.text2,
-                    ),
-                  ),
-                ],
-              ),
             ),
-          ),
-        ),
+          );
+        }(),
+      ],
     ],
   );
 
@@ -1648,7 +1952,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         onChanged: (v) =>
             setState(() => _city = v.trim().isEmpty ? null : v.trim()),
       ),
-      const SizedBox(height: 10),
+      // Stack gap 16 plus `.chips--tight` 8.
+      const SizedBox(height: 24),
       ChoicePills<String>(
         options: _cities,
         value: _city,
@@ -1662,8 +1967,9 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           }
         }),
       ),
-      const SizedBox(height: 22),
+      const SizedBox(height: 16),
       const FieldLabel('Languages you work in'),
+      const SizedBox(height: 24),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -1679,41 +1985,46 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             ),
         ],
       ),
-      const SizedBox(height: 18),
-      SwitchRow(
-        label: 'Open to travel for work',
-        value: _travel,
-        onChanged: (v) => setState(() => _travel = v),
-      ),
-      // Only people looking for work or collaborations say when.
-      if (_intents.contains('work') || _intents.contains('collab')) ...[
-        const SizedBox(height: 22),
-        const FieldLabel('When can you start?'),
-        Row(
+      const SizedBox(height: 12),
+      // `.ob-toggle-row`
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
           children: [
-            PillChip(
-              label: 'Now',
-              bold: true,
-              on: _startNow,
-              onTap: () => setState(() => _startNow = true),
+            const Expanded(
+              child: Text(
+                'Open to travel for work',
+                style: TextStyle(fontSize: 15),
+              ),
             ),
-            const SizedBox(width: 8),
-            PillChip(
-              label: 'From a date',
-              bold: true,
-              on: !_startNow,
-              onTap: () => setState(() => _startNow = false),
+            AppToggle(
+              value: _travel,
+              onChanged: (v) => setState(() => _travel = v),
+              label: 'Open to travel for work',
             ),
           ],
         ),
+      ),
+      // Only people looking for work or collaborations say when.
+      if (_intents.contains('work') || _intents.contains('collab')) ...[
+        const SizedBox(height: 16),
+        const FieldLabel('When can you start?'),
+        SegControl<bool>(
+          options: const {true: 'Now', false: 'From a date'},
+          value: _startNow,
+          onChanged: (v) => setState(() {
+            _startNow = v;
+            if (v) _startFrom = null;
+          }),
+        ),
         if (!_startNow) ...[
-          const SizedBox(height: 12),
-          AppButton(
-            _startFrom == null
-                ? 'Choose a start date'
-                : 'From ${_startFrom!.day}/${_startFrom!.month}/${_startFrom!.year}',
-            icon: LucideIcons.calendar,
-            variant: ButtonVariant.outline,
+          const SizedBox(height: 16),
+          AppField(
+            readOnly: true,
+            hint: 'Choose a start date',
+            controller: TextEditingController(
+              text: _startFrom == null ? '' : Fmt.dayDate(_startFrom!),
+            ),
             onTap: () async {
               final now = DateTime.now();
               final d = await showDatePicker(
@@ -1721,6 +2032,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 initialDate: _startFrom ?? now.add(const Duration(days: 7)),
                 firstDate: now,
                 lastDate: now.add(const Duration(days: 365)),
+                helpText: 'Open to work from',
               );
               if (d != null) setState(() => _startFrom = d);
             },
@@ -1730,12 +2042,23 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     ],
   );
 
+  /// "Show your work" (`p_`): showreel, portfolio images and a work
+  /// link, 20 apart.
   Widget _workStep() {
     final added =
-        _reelLink != null ||
-        _reelFile != null ||
+        _reel != null ||
+        _reelDraft != null ||
         _work.isNotEmpty ||
         _workLink.isNotEmpty;
+    final work = craftWork(_craftId);
+    Widget gap() => const SizedBox(height: 20);
+    final reel = ReelField(
+      reel: _reel,
+      draft: _reelDraft,
+      onReel: (r) => setState(() => _reel = r),
+      onDraft: (r) => setState(() => _reelDraft = r),
+      fill: true,
+    );
     return _step(
       n: 4,
       image: 'moodboard',
@@ -1746,53 +2069,67 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       cta: added ? 'Finish' : 'Show me Art and Artist',
       onContinue: _finish,
       children: [
-        AppButton(
-          _reelLink != null || _reelFile != null
-              ? 'Showreel added'
-              : '+ Add showreel',
-          icon: _reelLink != null || _reelFile != null
-              ? LucideIcons.check
-              : null,
-          size: ButtonSize.l,
-          expand: true,
-          variant: ButtonVariant.outline,
-          onTap: _addReel,
-        ),
-        const SizedBox(height: 12),
-        if (_work.isNotEmpty) ...[
-          SizedBox(
-            height: 76,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _work.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.s),
-                child: SizedBox.square(
-                  dimension: 76,
-                  child: AppPhoto(_work[i]),
+        if (work.reel != null)
+          reel
+        else
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.hairline),
+            ),
+            child: Theme(
+              data: Theme.of(
+                context,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: 12),
+                title: const Text(
+                  'Showreel (optional)',
+                  style: TextStyle(fontSize: 15),
                 ),
+                children: [reel],
               ),
             ),
           ),
-          const SizedBox(height: 10),
+        if (work.images != null) ...[
+          gap(),
+          if (_work.isEmpty)
+            gap()
+          else ...[
+            GridView.count(
+              crossAxisCount: 4,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (final m in _work)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: AppPhoto(m),
+                  ),
+              ],
+            ),
+            gap(),
+          ],
+          AppButton(
+            'Add portfolio images',
+            expand: true,
+            variant: ButtonVariant.secondary,
+            onTap: () async {
+              final picked = await pickPhotos(context);
+              if (picked.isNotEmpty) setState(() => _work.addAll(picked));
+            },
+          ),
         ],
-        AppButton(
-          'Add portfolio images',
-          size: ButtonSize.l,
-          expand: true,
-          variant: ButtonVariant.outline,
-          onTap: () async {
-            final picked = await pickPhotos(context);
-            if (picked.isNotEmpty) setState(() => _work.addAll(picked));
-          },
-        ),
-        const SizedBox(height: 12),
+        gap(),
         AppButton(
           _workLink.isEmpty ? 'Add work link' : 'Edit work link',
-          size: ButtonSize.l,
           expand: true,
-          variant: ButtonVariant.outline,
+          variant: ButtonVariant.secondary,
           onTap: _editWorkLink,
         ),
       ],
@@ -1800,44 +2137,6 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   }
 
   static final _https = RegExp(r'^https://[^\s]+\.[^\s]+');
-
-  void _addReel() => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    showDragHandle: true,
-    builder: (sheet) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(LucideIcons.upload),
-            title: const Text('Upload video'),
-            subtitle: const Text('Choose a video from your device'),
-            onTap: () async {
-              Navigator.pop(sheet);
-              final path = await pickVideoFile(context);
-              if (path != null) setState(() => _reelFile = path);
-            },
-          ),
-          ListTile(
-            leading: const Icon(LucideIcons.link),
-            title: const Text('Add video link'),
-            subtitle: const Text('YouTube or Vimeo'),
-            onTap: () {
-              Navigator.pop(sheet);
-              _linkSheet(
-                title: 'Showreel',
-                label: 'Video link',
-                hint: 'YouTube or Vimeo',
-                initial: _reelLink ?? '',
-                onDone: (v) => setState(() => _reelLink = v.isEmpty ? null : v),
-              );
-            },
-          ),
-        ],
-      ),
-    ),
-  );
 
   void _editWorkLink() => _linkSheet(
     title: 'Work link',
@@ -1934,12 +2233,14 @@ class _Tile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: on ? AppColors.action : AppColors.bg,
-            borderRadius: BorderRadius.circular(AppRadii.m),
+            color: on ? AppColors.text : AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: on ? AppColors.action : AppColors.fillStrong,
+              color: on
+                  ? AppColors.text
+                  : AppColors.text.withValues(alpha: 0.14),
             ),
           ),
           child: FittedBox(
@@ -1949,14 +2250,81 @@ class _Tile extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: on ? Colors.white : AppColors.text,
+                color: on ? AppColors.surface : AppColors.text,
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// `position: sticky` for the step footer: it follows the content when
+/// everything fits, and pins to the bottom once the content would scroll.
+/// The choice comes from measured heights, so it never flips back and
+/// forth.
+class _StickyFooter extends StatefulWidget {
+  const _StickyFooter({required this.content, required this.footer});
+
+  final List<Widget> content;
+  final Widget footer;
+
+  @override
+  State<_StickyFooter> createState() => _StickyFooterState();
+}
+
+class _StickyFooterState extends State<_StickyFooter> {
+  final _contentKey = GlobalKey();
+  final _footerKey = GlobalKey();
+  bool _pinned = true;
+
+  /// `.ob-body` gap 10 plus the footer's 6 top margin.
+  static const _gap = 16.0;
+
+  void _check(double height) {
+    if (!mounted) return;
+    final c = _contentKey.currentContext?.size?.height;
+    final f = _footerKey.currentContext?.size?.height;
+    if (c == null || f == null) return;
+    final pinned = c + _gap + f > height + 0.5;
+    if (pinned != _pinned) setState(() => _pinned = pinned);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _check(box.maxHeight),
+        );
+        final content = Column(
+          key: _contentKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: widget.content,
+        );
+        final footer = KeyedSubtree(key: _footerKey, child: widget.footer);
+        if (_pinned) {
+          return Column(
+            children: [
+              Expanded(child: SingleChildScrollView(child: content)),
+              footer,
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              content,
+              const SizedBox(height: _gap),
+              footer,
+            ],
+          ),
+        );
+      },
     );
   }
 }

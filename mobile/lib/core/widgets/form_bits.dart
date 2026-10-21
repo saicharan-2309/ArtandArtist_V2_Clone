@@ -113,7 +113,7 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
       child: Text.rich(
         TextSpan(
           text: text,
@@ -149,8 +149,15 @@ class AppField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.sentences,
     this.errorText,
     this.showCounter = false,
+    this.textAlign = TextAlign.start,
+    this.fontSize = 17,
     super.key,
   });
+
+  final TextAlign textAlign;
+
+  /// 17 (`--t-3`); the code input uses 26 (`.code-input`).
+  final double fontSize;
 
   /// The prototype enforces limits silently; a few fields show the count.
   final bool showCounter;
@@ -186,10 +193,11 @@ class AppField extends StatelessWidget {
       onTap: onTap,
       autofocus: autofocus,
       textCapitalization: textCapitalization,
-      style: const TextStyle(fontSize: 17, height: 1.4),
+      textAlign: textAlign,
+      style: TextStyle(fontSize: fontSize, height: 1.4),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: AppColors.text3),
+        hintStyle: TextStyle(color: AppColors.text3, fontSize: fontSize),
         filled: true,
         fillColor: AppColors.fill,
         isDense: true,
@@ -198,7 +206,10 @@ class AppField extends StatelessWidget {
         suffixIcon: suffix,
         errorText: errorText,
         errorMaxLines: 3,
-        errorStyle: TextStyle(fontSize: 14, color: AppColors.danger),
+        errorStyle: TextStyle(
+          fontSize: 13,
+          color: Color.lerp(AppColors.danger, AppColors.text, 0.2),
+        ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.m),
           borderSide: BorderSide(color: AppColors.danger, width: 1.5),
@@ -207,9 +218,10 @@ class AppField extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.m),
           borderSide: BorderSide(color: AppColors.danger, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(
+        // `.field` is 50 tall whatever the text size.
+        contentPadding: EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 14,
+          vertical: fontSize > 17 ? 8 : 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.m),
@@ -217,8 +229,96 @@ class AppField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.m),
-          borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: BorderSide(color: AppColors.text, width: 1.5),
         ),
+      ),
+    );
+  }
+}
+
+/// "This is a test version, so no email is sent. Use this code:" with a
+/// tappable 246 810 (`.test-code`).
+class TestCodeNote extends StatelessWidget {
+  const TestCodeNote({
+    required this.what,
+    required this.code,
+    required this.onUse,
+    super.key,
+  });
+
+  /// "email" or "text message".
+  final String what;
+  final String code;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4D6),
+        borderRadius: BorderRadius.circular(AppRadii.m),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'This is a test version, so no $what is sent.',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const TextSpan(text: ' Use this code:'),
+              ],
+            ),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: Color(0xFF3D2C00),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Semantics(
+            button: true,
+            label: 'Use code ${code.split('').join(' ')}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: onUse,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xD9FFFFFF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${code.substring(0, 3)} ${code.substring(3)}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A1400),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Use code',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.action,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -258,15 +358,7 @@ class SwitchRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.available,
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor: AppColors.fillStrong,
-            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-          ),
+          AppToggle(value: value, onChanged: onChanged, label: label),
         ],
       ),
     );
@@ -305,3 +397,144 @@ class FieldError extends StatelessWidget {
     );
   }
 }
+
+/// `.toggle`: a 51×31 track, fill-strong off and green on, with a 27px
+/// white knob that slides across.
+class AppToggle extends StatelessWidget {
+  const AppToggle({
+    required this.value,
+    required this.onChanged,
+    this.label,
+    super.key,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: value,
+      label: label,
+      button: true,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          // A 44-tall hit area around the 31-tall track.
+          padding: const EdgeInsets.symmetric(vertical: 6.5),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 51,
+            height: 31,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: value ? AppColors.available : AppColors.fillStrong,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 27,
+                height: 27,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x2E000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.seg`: a segmented choice on a 6% tint; the chosen one is raised.
+class SegControl<T> extends StatelessWidget {
+  const SegControl({
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final Map<T, String> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.text.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          for (final MapEntry(key: k, value: label) in options.entries)
+            Expanded(
+              child: Semantics(
+                selected: k == value,
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(k),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 9,
+                      horizontal: 4,
+                    ),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: k == value ? AppColors.surface : null,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: k == value
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x1F000000),
+                                blurRadius: 3,
+                                offset: Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: k == value ? AppColors.text : AppColors.text2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "To continue, add your name and your main craft." (`oc`); null when
+/// nothing is missing.
+String? missingHint(List<String> items) => switch (items.length) {
+  0 => null,
+  1 => 'To continue, add ${items.first}.',
+  _ =>
+    'To continue, add ${items.sublist(0, items.length - 1).join(', ')} and ${items.last}.',
+};

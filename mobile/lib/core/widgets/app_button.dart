@@ -7,7 +7,7 @@ enum ButtonVariant { primary, outline, secondary, plain, danger, solidDanger }
 
 enum ButtonSize {
   s(34, 14, 15),
-  m(44, 18, 15),
+  m(46, 22, 17),
   l(54, 28, 17);
 
   const ButtonSize(this.height, this.pad, this.font);
@@ -17,7 +17,7 @@ enum ButtonSize {
 }
 
 /// Pill button (`.btn`): primary is solid ink, outline has a 1px edge,
-/// secondary sits on the fill colour, plain is text only.
+/// secondary looks the same as outline, danger is solid red, plain is text.
 class AppButton extends StatelessWidget {
   const AppButton(
     this.label, {
@@ -52,13 +52,15 @@ class AppButton extends StatelessWidget {
         AppColors.text,
         AppColors.btnEdge,
       ),
-      ButtonVariant.secondary => (AppColors.fill, AppColors.text, null),
-      ButtonVariant.plain => (Colors.transparent, AppColors.text2, null),
-      ButtonVariant.danger => (
+      // `.btn--secondary` and `.btn--outline` share one look.
+      ButtonVariant.secondary => (
         AppColors.bg,
-        AppColors.danger,
+        AppColors.text,
         AppColors.btnEdge,
       ),
+      ButtonVariant.plain => (Colors.transparent, AppColors.text2, null),
+      // `.btn--danger`: solid red, white text.
+      ButtonVariant.danger => (AppColors.danger, Colors.white, null),
       ButtonVariant.solidDanger => (AppColors.danger, Colors.white, null),
     };
 

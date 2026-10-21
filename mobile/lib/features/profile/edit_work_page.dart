@@ -139,7 +139,7 @@ class _EditWorkPageState extends ConsumerState<EditWorkPage> {
       ],
     );
 
-    final reelEditor = _ReelField(
+    final reelEditor = ReelField(
       reel: _reel,
       draft: _draft,
       onReel: (r) => setState(() => _reel = r),
@@ -889,13 +889,19 @@ class _CoverPicker extends StatelessWidget {
 }
 
 /// Showreel: play it, edit it, or add one by upload or link (`ep`).
-class _ReelField extends StatelessWidget {
-  const _ReelField({
+/// The showreel, its private draft, and Add / Edit (`ep`).
+class ReelField extends StatelessWidget {
+  const ReelField({
+    super.key,
     required this.reel,
     required this.draft,
     required this.onReel,
     required this.onDraft,
+    this.fill = false,
   });
+
+  /// Stretch "+ Add showreel" to the full width.
+  final bool fill;
 
   final Reel? reel;
   final Reel? draft;
@@ -905,7 +911,9 @@ class _ReelField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: fill
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.start,
       children: [
         if (reel != null) ...[
           ReelCard(reel!),
@@ -941,6 +949,7 @@ class _ReelField extends StatelessWidget {
           AppButton(
             '+ Add showreel',
             variant: ButtonVariant.secondary,
+            expand: fill,
             onTap: () => _add(context),
           ),
       ],
