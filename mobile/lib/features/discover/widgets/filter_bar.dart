@@ -3,17 +3,77 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/form_bits.dart';
+import '../../../core/widgets/pressable.dart';
 import '../discover_data.dart';
 
 /// A facet that picks one value from a list ("Any craft ▾").
 class Facet {
-  const Facet(this.key, this.anyLabel, this.options);
+  const Facet(
+    this.key,
+    this.anyLabel,
+    this.options, {
+    this.title = '',
+    this.groups = const [],
+  });
 
   final String key;
   final String anyLabel;
 
   /// value → label
   final Map<String, String> options;
+
+  /// Heading of the picker sheet ("Craft", "Type").
+  final String title;
+
+  /// Optional headed groups of [options] keys (crafts by family).
+  final List<(String, List<String>)> groups;
+}
+
+/// A big on/off tile in a filter sheet (`.filter-tile`).
+class FilterTile {
+  const FilterTile(this.key, this.label, this.icon);
+
+  final String key;
+  final String label;
+  final IconData icon;
+}
+
+/// One-of chips in a filter sheet ("Experience", "Works in"). The first
+/// option means "any".
+class FilterChips {
+  const FilterChips(this.label, this.key, this.options);
+
+  final String label;
+  final String key;
+
+  /// value → label
+  final Map<String, String> options;
+}
+
+/// The sheet behind the sliders button: tiles, chip groups, "Clear all"
+/// and a "Show N …" button counting with the draft filters.
+class MoreFilters {
+  const MoreFilters({
+    required this.title,
+    required this.showLabel,
+    this.tiles = const [],
+    this.chips = const [],
+  });
+
+  final String title;
+  final List<FilterTile> tiles;
+  final List<FilterChips> chips;
+
+  /// "Show 4 people" for the draft facets.
+  final String Function(WidgetRef ref, Map<String, String> draft) showLabel;
+
+  Iterable<String> get keys => [
+    for (final t in tiles) t.key,
+    for (final c in chips) c.key,
+  ];
 }
 
 /// A facet that is simply on or off ("Open to work").
@@ -29,21 +89,23 @@ class FilterBar extends ConsumerWidget {
   const FilterBar({
     this.facets = const [],
     this.toggles = const [],
-    this.moreFilters = const [],
+    this.more,
     super.key,
   });
 
   final List<Facet> facets;
   final List<Toggle> toggles;
 
-  /// Extra toggles behind the sliders button; omitted when empty.
-  final List<Toggle> moreFilters;
+  /// The sheet behind the sliders button; omitted when null.
+  final MoreFilters? more;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(discoverFacetsProvider);
     final notifier = ref.read(discoverFacetsProvider.notifier);
-    final moreOn = moreFilters.where((t) => selected.containsKey(t.key)).length;
+    final moreOn = more == null
+        ? 0
+        : more!.keys.where(selected.containsKey).length;
 
     // Scrolls when the chips overflow; otherwise the filters button sits at
     // the right edge (`.fbar-gap`).
@@ -98,7 +160,7 @@ class FilterBar extends ConsumerWidget {
       ),
       const SizedBox(width: 8),
     ],
-    if (moreFilters.isNotEmpty) ...[
+    if (more != null) ...[
       const Spacer(),
       _FilterChip(
         icon: LucideIcons.slidersHorizontal,
@@ -110,58 +172,219 @@ class FilterBar extends ConsumerWidget {
     ],
   ];
 
-  Future<String?> _pick(BuildContext context, Facet f, String? current) =>
-      showModalBottomSheet<String>(
-        context: context,
-        backgroundColor: AppColors.surface,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _OptionRow(
-                label: f.anyLabel,
-                selected: current == null,
-                onTap: () => Navigator.pop(context, ''),
-              ),
-              for (final e in f.options.entries)
-                _OptionRow(
-                  label: e.value,
-                  selected: current == e.key,
-                  onTap: () => Navigator.pop(context, e.key),
+  Future<String?> _pick(BuildContext context, Facet f, String? current) {
+    Widget option(BuildContext sheet, String key, String label) => _OptionRow(
+      label: label,
+      selected: current == (key.isEmpty ? null : key),
+      onTap: () => Navigator.pop(sheet, key),
+    );
+    return showAppSheet<String>(
+      context,
+      title: f.title.isEmpty ? f.anyLabel : f.title,
+      padding: const EdgeInsets.only(bottom: 12),
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          option(sheet, '', f.anyLabel),
+          if (f.groups.isEmpty)
+            for (final e in f.options.entries) option(sheet, e.key, e.value)
+          else
+            for (final (label, keys) in f.groups)
+              if (keys.any(f.options.containsKey)) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.gutter,
+                    14,
+                    AppSpace.gutter,
+                    2,
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text2,
+                    ),
+                  ),
                 ),
-              const SizedBox(height: 8),
+                for (final k in keys)
+                  if (f.options.containsKey(k)) option(sheet, k, f.options[k]!),
+              ],
+        ],
+      ),
+    );
+  }
+
+  void _more(BuildContext context, WidgetRef ref) => showAppSheet<void>(
+    context,
+    title: more!.title,
+    builder: (_) => _MoreSheet(more: more!),
+  );
+}
+
+class _MoreSheet extends ConsumerStatefulWidget {
+  const _MoreSheet({required this.more});
+
+  final MoreFilters more;
+
+  @override
+  ConsumerState<_MoreSheet> createState() => _MoreSheetState();
+}
+
+class _MoreSheetState extends ConsumerState<_MoreSheet> {
+  late final Map<String, String> _draft = {...ref.read(discoverFacetsProvider)};
+
+  void _set(String key, String? value) => setState(() {
+    if (value == null) {
+      _draft.remove(key);
+    } else {
+      _draft[key] = value;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.more;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (m.tiles.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, box) {
+              final per = m.tiles.length == 4 ? 2 : 3;
+              final w = (box.maxWidth - 10 * (per - 1)) / per;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final t in m.tiles)
+                    _Tile(
+                      tile: t,
+                      width: w,
+                      on: _draft.containsKey(t.key),
+                      onTap: () =>
+                          _set(t.key, _draft.containsKey(t.key) ? null : 'on'),
+                    ),
+                ],
+              );
+            },
+          ),
+        for (final g in m.chips) ...[
+          const SizedBox(height: 18),
+          Text(g.label, style: TextStyle(fontSize: 13, color: AppColors.text2)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in g.options.entries)
+                PillChip(
+                  label: e.value,
+                  on: (_draft[g.key] ?? g.options.keys.first) == e.key,
+                  onTap: () => _set(
+                    g.key,
+                    e.key == g.options.keys.first || _draft[g.key] == e.key
+                        ? null
+                        : e.key,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            GestureDetector(
+              onTap: () => setState(() => m.keys.forEach(_draft.remove)),
+              child: const Text(
+                'Clear all',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: AppButton(
+                m.showLabel(ref, _draft),
+                size: ButtonSize.l,
+                expand: true,
+                onTap: () {
+                  final n = ref.read(discoverFacetsProvider.notifier);
+                  for (final k in m.keys) {
+                    n.set(k, _draft[k]);
+                  }
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.tile,
+    required this.width,
+    required this.on,
+    required this.onTap,
+  });
+
+  final FilterTile tile;
+  final double width;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = on ? AppColors.selected : AppColors.text;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: tile.label,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: 0.95,
+        onTap: onTap,
+        child: Container(
+          width: width,
+          height: 92,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: on ? AppColors.actionTintStrong : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.m),
+            border: Border.all(
+              color: on
+                  ? AppColors.selected.withValues(alpha: 0.45)
+                  : AppColors.line,
+              width: on ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(tile.icon, size: 24, color: color),
+              Text(
+                tile.label,
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ],
           ),
         ),
-      );
-
-  void _more(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    showDragHandle: true,
-    builder: (context) => Consumer(
-      builder: (context, ref, _) {
-        final selected = ref.watch(discoverFacetsProvider);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final t in moreFilters)
-                SwitchListTile.adaptive(
-                  title: Text(t.label, style: const TextStyle(fontSize: 17)),
-                  value: selected.containsKey(t.key),
-                  activeTrackColor: AppColors.action,
-                  onChanged: (_) =>
-                      ref.read(discoverFacetsProvider.notifier).toggle(t.key),
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _FilterChip extends StatelessWidget {

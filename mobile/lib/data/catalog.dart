@@ -62,6 +62,7 @@ class Catalog {
   Project project(String id) => _projects[id]!;
 
   List<Person> get people => _people.values.toList();
+  List<Org> get orgs => _orgs.values.toList();
   List<Project> get projects => [...mine.projects, ...Sample.projects];
   List<Opportunity> get opportunities => [
     for (final o in [...mine.opportunities, ...Sample.opportunities])

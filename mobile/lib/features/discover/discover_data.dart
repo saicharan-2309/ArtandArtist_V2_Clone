@@ -88,6 +88,49 @@ const craftLabels = <String, String>{
   'production-design': 'Production design',
   'costume': 'Costume',
   'actor': 'Acting',
+  'writing': 'Writing',
+  'music': 'Music',
+  'vfx': 'VFX & animation',
+  'makeup': 'Make-up & hair',
+};
+
+/// Crafts by family, as the craft pickers group them (`mk`).
+const craftGroups = <(String, List<String>)>[
+  ('Direction and writing', ['director', 'writing']),
+  ('Acting', ['actor']),
+  ('Camera and lighting', ['cinematographer', 'camera', 'lighting']),
+  ('Post and sound', ['editor', 'colourist', 'vfx', 'sound', 'music']),
+  ('Art, costume and make-up', ['production-design', 'costume', 'makeup']),
+  ('Production', ['production']),
+];
+
+/// Experience bands in "Filter people" (`vk`).
+const experienceBands = <String, String>{
+  'any': 'Any',
+  'starting': 'Under 3 years',
+  'mid': '3 to 10 years',
+  'senior': '10+ years',
+};
+
+/// Languages in "Works in" (`N9`).
+const workLanguages = [
+  'Telugu',
+  'Hindi',
+  'Tamil',
+  'Malayalam',
+  'Kannada',
+  'Marathi',
+  'Bengali',
+  'English',
+];
+
+/// Project stages in the Projects filter (`yk`).
+const projectStages = <String, String>{
+  'live': 'Being made now',
+  'hiring': 'Hiring',
+  'released': 'Released',
+  'week': 'Out this week',
+  'top': 'Top rated',
 };
 
 extension EventKindLabel on EventType {
@@ -119,10 +162,33 @@ class DiscoverData {
             facets['people.craft'] == null || p.craft == facets['people.craft'],
       )
       .where((p) => facets['people.open'] == null || p.isAvailable)
+      .where((p) => facets['people.near'] == null || p.city == c.viewer.city)
       .where(
         (p) => facets['people.verified'] == null || c.verifiedCredits(p.id) > 0,
       )
+      // Only the viewer sets "open to travel" in the prototype.
+      .where((p) => facets['people.travel'] == null)
+      .where(
+        (p) => switch (facets['people.exp']) {
+          'starting' => p.years < 3,
+          'mid' => p.years >= 3 && p.years <= 10,
+          'senior' => p.years > 10,
+          _ => true,
+        },
+      )
+      .where(
+        (p) =>
+            facets['people.lang'] == null ||
+            p.languages.contains(facets['people.lang']),
+      )
       .where((p) => _match([p.name, p.role, p.city]))
+      .toList();
+
+  /// Production houses, when People is switched to houses.
+  List<Org> get houses => c.orgs
+      .where((o) => o.verified)
+      .where((o) => facets['people.near'] == null || o.city == c.viewer.city)
+      .where((o) => _match([o.name, o.city, o.about]))
       .toList();
 
   // Posts --------------------------------------------------------------------
@@ -225,6 +291,18 @@ class DiscoverData {
             facets['opps.mine'] == null || o.forCrafts.contains(c.viewer.craft),
       )
       .where((o) => facets['opps.paid'] == null || o.paid)
+      .where((o) => facets['opps.verified'] == null || o.orgId != null)
+      .where(
+        (o) =>
+            facets['opps.travel'] == null ||
+            RegExp(
+              'travel',
+              caseSensitive: false,
+            ).hasMatch('${o.distance ?? ''} ${o.about}'),
+      )
+      .where(
+        (o) => facets['opps.near'] == null || o.city.contains(c.viewer.city),
+      )
       .where(
         (o) => _match([
           o.role,
@@ -250,15 +328,28 @@ class DiscoverData {
     'tworooms',
   ];
 
-  List<Project> get projects => _projectOrder
-      .map(c.project)
-      .where(
-        (p) =>
-            facets['projects.stage'] == null ||
-            p.stage == facets['projects.stage'],
-      )
-      .where((p) => _match([p.title, c.projectOwnerName(p), p.format]))
-      .toList();
+  List<Project> get projects {
+    final stage = facets['projects.stage'];
+    final list = _projectOrder
+        .map(c.project)
+        .where(
+          (p) => switch (stage) {
+            'live' => !p.isReleased,
+            'released' => p.isReleased,
+            'hiring' => c.hiringCount(p) > 0,
+            'week' => outThisWeek.contains(p.id),
+            _ => true,
+          },
+        )
+        .where((p) => _match([p.title, c.projectOwnerName(p), p.format]))
+        .toList();
+    if (stage == 'top') {
+      list
+        ..removeWhere((p) => c.reviews(p.id).isEmpty)
+        ..sort((a, b) => c.rating(b.id).compareTo(c.rating(a.id)));
+    }
+    return list;
+  }
 
   // Events -------------------------------------------------------------------
   List<AppEvent> get events {

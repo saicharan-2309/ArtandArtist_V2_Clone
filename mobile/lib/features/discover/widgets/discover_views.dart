@@ -5,6 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/party.dart';
+import '../../../core/widgets/stars.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../data/models.dart';
 import '../../home/widgets/home_cards.dart' show PersonCard, Rail;
 import '../discover_data.dart';
@@ -91,17 +94,40 @@ class _Divided extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty(this.title, [this.body]);
+
+  final String title;
+  final String? body;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(AppSpace.gutter, 40, AppSpace.gutter, 0),
-    child: Text(
-      'Nothing matches yet. Try another search or filter.',
-      textAlign: TextAlign.center,
-      style: AppText.meta,
+    padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 40, AppSpace.gutter, 0),
+    child: Column(
+      children: [
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        if (body != null) ...[
+          const SizedBox(height: 6),
+          Text(body!, textAlign: TextAlign.center, style: AppText.meta),
+        ],
+      ],
     ),
   );
+}
+
+/// "Show 4 people" with the draft facets applied.
+String _show(
+  WidgetRef ref,
+  Map<String, String> draft,
+  String noun,
+  int Function(DiscoverData d) count,
+) {
+  final d = ref.read(discoverDataProvider);
+  final n = count(DiscoverData(d.c, d.query, draft));
+  return 'Show $n $noun';
 }
 
 /// "All": a taste of every kind of thing.
@@ -122,7 +148,10 @@ class AllView extends ConsumerWidget {
     final opps = d.opportunities.take(3).toList();
 
     if ([people, posts, projects, events, opps].every((l) => l.isEmpty)) {
-      return const _Empty();
+      return _Empty(
+        'Nothing for "${d.query.trim()}"',
+        'Try a name, a craft like colourist, a city or a film title.',
+      );
     }
 
     return Column(
@@ -205,13 +234,28 @@ class PostsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cols = ref.watch(discoverDataProvider).postColumns;
+    final craft = ref.watch(discoverFacetsProvider)['posts.craft'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilterBar(facets: [Facet('posts.craft', 'Any craft', craftLabels)]),
+        FilterBar(
+          facets: [
+            Facet(
+              'posts.craft',
+              'Any craft',
+              craftLabels,
+              title: 'Craft',
+              groups: craftGroups,
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         if (cols.every((c) => c.isEmpty))
-          const _Empty()
+          _Empty(
+            craft == null
+                ? 'No posts yet'
+                : 'No posts in ${craftLabels[craft]!.toLowerCase()} yet',
+          )
         else
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -249,17 +293,54 @@ class PeopleView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final people = ref.watch(discoverDataProvider).people;
+    final d = ref.watch(discoverDataProvider);
+    final facets = ref.watch(discoverFacetsProvider);
+    final houses = facets['people.view'] == 'houses';
+    final people = d.people;
+    final orgs = d.houses;
+    final city = d.c.viewer.city;
+    final filtered = facets.keys.any((k) => k.startsWith('people.'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilterBar(
-          facets: [Facet('people.craft', 'Any craft', craftLabels)],
-          toggles: const [Toggle('people.open', 'Open to work')],
-          moreFilters: const [
-            Toggle('people.verified', 'Has verified credits'),
-          ],
-        ),
+        if (!houses)
+          FilterBar(
+            facets: [
+              Facet(
+                'people.craft',
+                'Any craft',
+                craftLabels,
+                title: 'Craft',
+                groups: craftGroups,
+              ),
+            ],
+            toggles: const [Toggle('people.open', 'Open to work')],
+            more: MoreFilters(
+              title: 'Filter people',
+              tiles: [
+                FilterTile('people.near', 'In $city', LucideIcons.mapPin),
+                const FilterTile(
+                  'people.verified',
+                  'Verified credits',
+                  LucideIcons.badgeCheck,
+                ),
+                const FilterTile(
+                  'people.travel',
+                  'Open to travel',
+                  LucideIcons.plane,
+                ),
+              ],
+              chips: [
+                const FilterChips('Experience', 'people.exp', experienceBands),
+                FilterChips('Works in', 'people.lang', {
+                  '': 'Any',
+                  for (final l in workLanguages) l: l,
+                }),
+              ],
+              showLabel: (ref, draft) =>
+                  _show(ref, draft, 'people', (d) => d.people.length),
+            ),
+          ),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
@@ -267,36 +348,95 @@ class PeopleView extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${people.length} people',
+                  houses
+                      ? '${orgs.length} production ${orgs.length == 1 ? 'house' : 'houses'}'
+                      : '${people.length} ${people.length == 1 ? 'person' : 'people'}',
                   style: TextStyle(fontSize: 13, color: AppColors.text2),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Production houses',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref
+                    .read(discoverFacetsProvider.notifier)
+                    .set('people.view', houses ? null : 'houses'),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      houses ? 'People' : 'Production houses',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.selected,
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
                       color: AppColors.selected,
                     ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 16,
-                    color: AppColors.selected,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
         ),
-        if (people.isEmpty)
-          const _Empty()
+        if (houses)
+          _Divided([for (final o in orgs) _HouseRow(org: o)])
+        else if (people.isEmpty)
+          _Empty('No one matches', filtered ? 'Try removing a filter.' : null)
         else
           _Divided([for (final p in people) PersonListRow(person: p)]),
       ],
+    );
+  }
+}
+
+/// A production house in the People list (`.prow`).
+class _HouseRow extends StatelessWidget {
+  const _HouseRow({required this.org});
+
+  final Org org;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      scale: 0.985,
+      onTap: () => context.push(Paths.org(org.id)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            OrgMark(org.initials, size: 48),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          org.name,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (org.verified) ...[
+                        const SizedBox(width: 4),
+                        const VerifiedBadge(size: 13),
+                      ],
+                    ],
+                  ),
+                  Text('Production house · ${org.city}', style: AppText.meta),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -307,6 +447,7 @@ class OpportunitiesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final opps = ref.watch(discoverDataProvider).opportunities;
+    final query = ref.watch(discoverQueryProvider).trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -316,14 +457,35 @@ class OpportunitiesView extends ConsumerWidget {
               OpportunityKind.crew.name: 'Crew jobs',
               OpportunityKind.casting.name: 'Casting',
               OpportunityKind.collab.name: 'Collaborations',
-            }),
+            }, title: 'Type'),
           ],
           toggles: const [Toggle('opps.mine', 'My crafts')],
-          moreFilters: const [Toggle('opps.paid', 'Paid only')],
+          more: MoreFilters(
+            title: 'Filters',
+            tiles: const [
+              FilterTile('opps.paid', 'Paid', LucideIcons.indianRupee),
+              FilterTile(
+                'opps.verified',
+                'Verified productions',
+                LucideIcons.badgeCheck,
+              ),
+              FilterTile('opps.travel', 'Travel covered', LucideIcons.plane),
+              FilterTile('opps.near', 'Near me', LucideIcons.mapPin),
+            ],
+            showLabel: (ref, draft) => _show(
+              ref,
+              draft,
+              'opportunities',
+              (d) => d.opportunities.length,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         if (opps.isEmpty)
-          const _Empty()
+          _Empty(
+            'No opportunities match',
+            query.isEmpty ? 'Try removing a filter.' : 'Nothing for "$query".',
+          )
         else
           _Divided([for (final o in opps) OpportunityListRow(opportunity: o)]),
       ],
@@ -333,14 +495,6 @@ class OpportunitiesView extends ConsumerWidget {
 
 class ProjectsView extends ConsumerWidget {
   const ProjectsView({super.key});
-
-  static const _stages = [
-    'Development',
-    'Pre-production',
-    'Shooting',
-    'Post-production',
-    'Released',
-  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -354,14 +508,17 @@ class ProjectsView extends ConsumerWidget {
       children: [
         FilterBar(
           facets: [
-            Facet('projects.stage', 'All stages', {
-              for (final s in _stages) s: s,
-            }),
+            const Facet(
+              'projects.stage',
+              'All stages',
+              projectStages,
+              title: 'Stage',
+            ),
           ],
         ),
         const SizedBox(height: 12),
         if (projects.isEmpty)
-          const _Empty()
+          const _Empty('No projects match')
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
@@ -395,29 +552,33 @@ class EventsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events = ref.watch(discoverDataProvider).events;
+    final d = ref.watch(discoverDataProvider);
+    final events = d.events;
+    // Cities of upcoming events, whatever the city filter says.
+    final cities = {
+      for (final e in DiscoverData(d.c, d.query, const {}).events)
+        if (e.city.isNotEmpty) e.city,
+    }.toList()..sort();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilterBar(
           facets: [
-            const Facet('events.city', 'Any city', {
-              'Hyderabad': 'Hyderabad',
-              'Mumbai': 'Mumbai',
-              'Kochi': 'Kochi',
-            }),
+            Facet('events.city', 'Any city', {
+              for (final city in cities) city: city,
+            }, title: 'City'),
             const Facet('events.when', 'Any time', {
-              'week': 'This week',
-              'month': 'This month',
-            }),
+              'week': 'Next 7 days',
+              'month': 'Next 30 days',
+            }, title: 'When'),
             Facet('events.type', 'All types', {
               for (final t in EventType.values) t.name: t.kindLabel,
-            }),
+            }, title: 'Type'),
           ],
         ),
         const SizedBox(height: 12),
         if (events.isEmpty)
-          const _Empty()
+          const _Empty('No events match', 'Try another city or date.')
         else
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -461,7 +622,9 @@ class ReviewsView extends ConsumerWidget {
       ),
     );
 
-    if (fresh.isEmpty && top.isEmpty && recent.isEmpty) return const _Empty();
+    if (fresh.isEmpty && top.isEmpty && recent.isEmpty) {
+      return const _Empty('No films match');
+    }
 
     return Padding(
       padding: const EdgeInsets.only(top: 4),
