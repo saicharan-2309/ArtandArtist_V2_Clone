@@ -333,17 +333,17 @@ Future<void> showAssociationSheet(
         const SizedBox(height: 18),
         if (!a.onApp)
           Text(
-            "$who isn't on Art and Artist, so they can't be credited yet. Invite them and the credit follows.",
+            'Can be credited once they join Art and Artist',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else if (a.credit == CreditState.accepted)
           Text(
-            'Accepted credits are their record. To change one, send a revision they accept.',
+            "Credit accepted. It's part of ${who.split(' ').first}'s record: it can't be removed or edited, only amended at their request.",
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else if (!verified)
           Text(
-            '${house.name} can issue credits once it is verified.',
+            'Credits unlock once Art and Artist verifies ${house.name}',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else ...[
@@ -357,7 +357,7 @@ Future<void> showAssociationSheet(
           AppButton(
             a.credit == CreditState.none
                 ? 'Issue credit'
-                : 'Send corrected credit',
+                : 'Issue corrected credit',
             size: ButtonSize.l,
             onTap: () {
               ref
@@ -391,9 +391,41 @@ Future<void> showAssociationSheet(
           onTap: a.credit == CreditState.accepted
               ? null
               : () {
-                  ref.read(associationsProvider.notifier).remove(a.id);
                   Navigator.pop(sheet);
-                  showToast(context, '$who removed');
+                  final project = c.project(a.projectId).title;
+                  showAppSheet<void>(
+                    context,
+                    title: 'Remove $who from $project?',
+                    builder: (confirm) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Their working role${a.credit == CreditState.none ? '' : ' and the pending credit'} on this project go with them. You can add them again later.',
+                          style: AppText.meta,
+                        ),
+                        const SizedBox(height: 16),
+                        AppButton(
+                          'Keep ${who.split(' ').first}',
+                          size: ButtonSize.l,
+                          variant: ButtonVariant.secondary,
+                          onTap: () => Navigator.pop(confirm),
+                        ),
+                        const SizedBox(height: 10),
+                        AppButton(
+                          'Remove',
+                          size: ButtonSize.l,
+                          variant: ButtonVariant.danger,
+                          onTap: () {
+                            ref
+                                .read(associationsProvider.notifier)
+                                .remove(a.id);
+                            Navigator.pop(confirm);
+                            showToast(context, '$who removed from the project');
+                          },
+                        ),
+                      ],
+                    ),
+                  );
                 },
         ),
       ],

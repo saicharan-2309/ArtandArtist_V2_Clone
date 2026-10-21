@@ -15,6 +15,10 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/profiles.dart';
+import '../../data/house.dart';
+import '../house/identity_sheet.dart';
+import '../shared/report_sheet.dart';
+import 'association_screen.dart';
 import 'profile_data.dart';
 
 /// Open to work, from when, and where (`availability`).
@@ -165,6 +169,7 @@ class PendingCreditCard extends ConsumerWidget {
     final pending = ref.watch(pendingCreditsProvider);
     if (pending.isEmpty) return const SizedBox.shrink();
     final c = ref.watch(catalogProvider);
+    final corrections = ref.watch(creditCorrectionsProvider);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 28, 16, 4),
@@ -232,11 +237,15 @@ class PendingCreditCard extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              c.project(p.projectId).title,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
+                            GestureDetector(
+                              onTap: () =>
+                                  context.push(Paths.association(p.id)),
+                              child: Text(
+                                c.project(p.projectId).title,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -250,35 +259,39 @@ class PendingCreditCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _SignatureButton(
-                        'Accept',
-                        onTap: () {
-                          ref.read(acceptedCreditsProvider.notifier).add(p);
-                          ref
-                              .read(pendingCreditsProvider.notifier)
-                              .resolve(p.id);
-                          showToast(
-                            context,
-                            'Credit accepted. It now shows on your profile.',
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      AppButton(
-                        'Something wrong?',
-                        size: ButtonSize.s,
-                        variant: ButtonVariant.plain,
-                        onTap: () => showReportCreditSheet(
-                          context,
-                          ref,
-                          creditId: p.id,
-                          title: c.project(p.projectId).title,
+                  if (ref.watch(actingProvider) != 'self')
+                    AppButton(
+                      'Switch to you to respond',
+                      size: ButtonSize.s,
+                      variant: ButtonVariant.plain,
+                      onTap: () => switchActing(context, ref, 'self'),
+                    )
+                  else if (corrections[p.id] != null)
+                    Text(
+                      'You asked: ${corrections[p.id]}. ${c.org(p.orgId).name} will send a corrected credit.',
+                      style: AppText.meta,
+                    )
+                  else
+                    Row(
+                      children: [
+                        _SignatureButton(
+                          'Accept',
+                          onTap: () => acceptCredit(context, ref, p),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        AppButton(
+                          'Something wrong?',
+                          size: ButtonSize.s,
+                          variant: ButtonVariant.plain,
+                          onTap: () => showReportCreditSheet(
+                            context,
+                            ref,
+                            creditId: p.id,
+                            title: c.project(p.projectId).title,
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -338,18 +351,20 @@ class _SignatureButton extends StatelessWidget {
   }
 }
 
-/// Questions a pending credit; the house is asked to correct it.
+/// Questions a credit; the production is asked to correct it (pending) or
+/// to amend it (accepted). The credit stays as it is meanwhile (`LO`).
 Future<void> showReportCreditSheet(
   BuildContext context,
   WidgetRef ref, {
   required String creditId,
   required String title,
+  bool accepted = false,
 }) {
   const reasons = [
-    "That's not my role",
+    'Wrong role',
     'Wrong episodes or dates',
-    "I wasn't on this project",
-    'Something else',
+    "I didn't work on this",
+    'Name misspelled',
   ];
   String? picked;
   return showAppSheet<void>(
@@ -357,10 +372,12 @@ Future<void> showReportCreditSheet(
     title: 'Report credit',
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setState) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            "What's wrong with this credit on $title? The production is asked to correct it. Nothing shows on your profile meanwhile.",
+            accepted
+                ? 'The production that issued your credit on $title will review it. Your credit stays public as it is until you accept a revised version.'
+                : 'The production that issued $title will review it.',
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
           const SizedBox(height: 16),
@@ -376,16 +393,54 @@ Future<void> showReportCreditSheet(
           ),
           const SizedBox(height: 16),
           AppButton(
-            'Send to production',
+            accepted ? 'Ask to amend' : 'Send',
             size: ButtonSize.l,
             expand: true,
             onTap: picked == null
                 ? null
                 : () {
-                    ref.read(pendingCreditsProvider.notifier).resolve(creditId);
+                    ref
+                        .read(
+                          accepted
+                              ? creditAmendmentsProvider.notifier
+                              : creditCorrectionsProvider.notifier,
+                        )
+                        .ask(creditId, picked!);
                     Navigator.pop(sheet);
-                    showToast(context, 'Sent. The production will review it.');
+                    showToast(
+                      context,
+                      accepted
+                          ? 'Sent to the production. Your credit stays as it is until you accept a change.'
+                          : 'Sent to the production. Nothing is public until you accept.',
+                    );
                   },
+          ),
+          const SizedBox(height: 12),
+          Text.rich(
+            TextSpan(
+              text: 'Fraud, a fake credit or someone using your identity? ',
+              children: [
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      showReportSheet(context, subject: 'Credit on $title');
+                    },
+                    child: const Text(
+                      'Report to Art and Artist',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            style: AppText.meta,
           ),
         ],
       ),
@@ -402,44 +457,50 @@ class PrivateProjectRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.bg,
-              borderRadius: BorderRadius.circular(AppRadii.s),
-              border: Border.all(color: AppColors.hairline),
+    final asked = ref.watch(creditCorrectionsProvider).containsKey(p.id);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.push(Paths.association(p.id)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadii.s),
+                border: Border.all(color: AppColors.hairline),
+              ),
+              child: Icon(LucideIcons.lock, size: 14, color: AppColors.text2),
             ),
-            child: Icon(LucideIcons.lock, size: 14, color: AppColors.text2),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.project(p.projectId).title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.project(p.projectId).title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                Text(
-                  '${p.role} · ${c.org(p.orgId).name}',
-                  style: TextStyle(fontSize: 15, color: AppColors.text2),
-                ),
-                Text(
-                  'Credit waiting for you',
-                  style: TextStyle(fontSize: 15, color: AppColors.text2),
-                ),
-              ],
+                  Text(
+                    '${p.role} · ${c.org(p.orgId).name}',
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
+                  ),
+                  Text(
+                    asked ? 'Correction sent' : 'Credit waiting for you',
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text2),
+          ],
+        ),
       ),
     );
   }

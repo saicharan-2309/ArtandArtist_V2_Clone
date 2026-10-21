@@ -22,6 +22,7 @@ import '../../features/me/activity_screen.dart';
 import '../../features/me/network_screen.dart';
 import '../../features/me/saved_screen.dart';
 import '../../features/profile/credits_screen.dart';
+import '../../features/profile/association_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -86,6 +87,7 @@ final routerProvider = Provider<GoRouter>(
       _page('/person/:id', (s) => PersonScreen(_id(s))),
       _page('/person/:id/credits', (s) => CreditsScreen(_id(s))),
       _page('/org/:id', (s) => OrgScreen(_id(s))),
+      _page('/association/:id', (s) => AssociationScreen(_id(s))),
       _page('/person/:id/reviews', (s) => PersonReviewsScreen(_id(s))),
       _page('/project/:id', (s) => ProjectScreen(_id(s))),
       _page('/film/:id/reviews', (s) => FilmReviewsScreen(_id(s))),

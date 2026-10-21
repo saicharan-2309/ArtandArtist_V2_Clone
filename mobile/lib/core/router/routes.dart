@@ -17,6 +17,7 @@ abstract final class Paths {
   static String post(String id) => '/post/$id';
   static String filmReviews(String id) => '/film/$id/reviews';
   static String credits(String id) => '/person/$id/credits';
+  static String association(String creditId) => '/association/$creditId';
   static String settings([String? page]) =>
       page == null ? '/settings' : '/settings/$page';
   static const notifications = '/notifications';
