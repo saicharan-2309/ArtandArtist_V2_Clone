@@ -111,7 +111,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       case CreateAction.lookingFor:
                         context.push(Paths.composeCollab('looking'));
                       case CreateAction.openToWork:
-                        showAvailabilitySheet(context);
+                        showAvailabilitySheet(context, fromCreate: true);
                       case CreateAction.event:
                         context.push(Paths.composeEvent());
                       case CreateAction.project:

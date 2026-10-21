@@ -145,7 +145,7 @@ class OpportunityScreen extends ConsumerWidget {
         variant: ButtonVariant.secondary,
         onTap: () => ref.read(interestsSentProvider.notifier).withdraw(o.id),
       );
-    } else if (o.kind == OpportunityKind.collab) {
+    } else if (o.messageable) {
       action = SignatureButton(
         'Message',
         onTap: () {

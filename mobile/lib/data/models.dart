@@ -198,6 +198,7 @@ class Opportunity {
     this.match = const [],
     this.highlight,
     this.forCrafts = const [],
+    this.allowDM,
   });
 
   final String id;
@@ -223,6 +224,11 @@ class Opportunity {
   final List<String> match;
   final String? highlight;
   final List<String> forCrafts;
+
+  /// Anyone can message about it; otherwise people send interest. Sample
+  /// collaborations allow messages.
+  final bool? allowDM;
+  bool get messageable => allowDM ?? kind == OpportunityKind.collab;
 
   Opportunity copyWith({String? city, String? dates, String? about}) =>
       Opportunity(

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format.dart';
+import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
@@ -16,16 +18,21 @@ import '../../data/profiles.dart';
 import 'profile_data.dart';
 
 /// Open to work, from when, and where (`availability`).
-Future<void> showAvailabilitySheet(BuildContext context) => showAppSheet<void>(
+/// [fromCreate]: opened from Create, so saving offers "Share as a post".
+Future<void> showAvailabilitySheet(
+  BuildContext context, {
+  bool fromCreate = false,
+}) => showAppSheet<void>(
   context,
   title: 'Availability',
-  builder: (_) => _AvailabilityBody(outer: context),
+  builder: (_) => _AvailabilityBody(outer: context, fromCreate: fromCreate),
 );
 
 class _AvailabilityBody extends ConsumerStatefulWidget {
-  const _AvailabilityBody({required this.outer});
+  const _AvailabilityBody({required this.outer, this.fromCreate = false});
 
   final BuildContext outer;
+  final bool fromCreate;
 
   @override
   ConsumerState<_AvailabilityBody> createState() => _AvailabilityBodyState();
@@ -120,7 +127,7 @@ class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
           ],
           const SizedBox(height: 16),
           const FieldLabel('Where'),
-          AppField(controller: _where, hint: 'City, or remote'),
+          AppField(controller: _where, hint: 'City, and whether you travel'),
         ],
         const SizedBox(height: 20),
         AppButton(
@@ -132,7 +139,15 @@ class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
                 .read(availabilityProvider.notifier)
                 .set(_a.copyWith(where: _where.text.trim()));
             Navigator.pop(context);
-            showToast(widget.outer, 'Availability updated');
+            if (widget.fromCreate && _a.open) {
+              final outer = widget.outer;
+              showToast(
+                outer,
+                "You're open to work",
+                actionLabel: 'Share as a post',
+                onAction: () => GoRouter.of(outer).push(Paths.composePost),
+              );
+            }
           },
         ),
       ],
