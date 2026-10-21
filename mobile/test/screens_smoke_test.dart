@@ -91,7 +91,6 @@ void main() {
     '/edit-profile',
     '/saved',
     '/network',
-    '/activity',
     '/compose/post',
     '/compose/collab/looking',
     '/compose/event',
