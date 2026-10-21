@@ -16,6 +16,8 @@ import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../shared/report_sheet.dart';
+import '../../data/house.dart';
+import '../house/identity_sheet.dart';
 import 'inbox_data.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
@@ -82,6 +84,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final name = catalog.ownerName(c.withId);
     final subtitle = isOrg ? 'Production team' : catalog.person(c.withId).role;
     final blocked = ref.watch(blockedProvider).contains(c.withId);
+    final acting = ref.watch(actingProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -155,17 +158,64 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     if (i > 0) const SizedBox(height: 10),
                     _Bubble(m, c.withId),
                   ],
+                  if (c.messages.isEmpty && c.context.refId == 'direct')
+                    Text(
+                      'Messages go straight to ${isOrg ? name : name.split(' ').first}. About a role or collaboration? Show interest on it instead, and the person who posted it will decide whether to message you.',
+                      style: AppText.meta,
+                    ),
                 ],
               ),
             ),
             if (blocked)
               _BlockedNote(name: name, id: c.withId)
-            else
+            else if ((c.asId ?? 'self') != acting)
+              // The thread belongs to another identity: switch to reply.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.gutter,
+                  8,
+                  AppSpace.gutter,
+                  12,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${c.asId != null ? 'This conversation belongs to ${catalog.org(c.asId!).name}.' : 'This is your personal conversation.'} Switch to reply.',
+                        style: AppText.meta,
+                      ),
+                    ),
+                    AppButton(
+                      c.asId != null
+                          ? 'Switch to ${catalog.org(c.asId!).name}'
+                          : 'Switch to you',
+                      size: ButtonSize.s,
+                      variant: ButtonVariant.outline,
+                      onTap: () => switchActing(context, ref, c.asId ?? 'self'),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              if (ref.watch(membershipsProvider).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.gutter,
+                    6,
+                    AppSpace.gutter,
+                    0,
+                  ),
+                  child: Text(
+                    'Replying as ${c.asId != null ? catalog.org(c.asId!).name : 'yourself'}',
+                    style: AppText.small,
+                  ),
+                ),
               _Composer(
                 field: _field,
                 name: name,
                 onSend: _field.text.trim().isEmpty ? null : _send,
               ),
+            ],
           ],
         ),
       ),
@@ -436,7 +486,7 @@ class _BlockedNote extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              'You blocked $name. Neither of you can send messages.',
+              'You blocked $name. Messages stay here; neither of you can send more.',
               style: AppText.meta,
             ),
           ),
