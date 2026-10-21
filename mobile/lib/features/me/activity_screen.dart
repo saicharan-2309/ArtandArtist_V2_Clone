@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/activity.dart';
+import '../../data/events.dart';
 import '../../data/catalog.dart';
 import '../../data/sample_data.dart';
 import '../discover/widgets/discover_tiles.dart';
@@ -21,7 +22,12 @@ class ActivityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
     final sent = ref.watch(interestsSentProvider);
-    final requests = ref.watch(eventRequestsProvider);
+    final requests = [
+      for (final r in ref.watch(eventRequestsProvider))
+        if (r.personId == Sample.viewerId &&
+            r.status != EventRequestStatus.withdrawn)
+          r.eventId,
+    ];
     final myReviews = ref.watch(myReviewsProvider);
     final reviews = [
       for (final e in myReviews.entries) (e.key, e.value),

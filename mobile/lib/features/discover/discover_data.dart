@@ -92,12 +92,7 @@ const craftLabels = <String, String>{
 
 extension EventKindLabel on EventType {
   /// Long labels used on Discover's event tickets.
-  String get kindLabel => switch (this) {
-    EventType.screening => 'Screening or premiere',
-    EventType.meetup => 'Meetup or networking',
-    EventType.workshop => 'Workshop or masterclass',
-    EventType.festival => 'Festival or market',
-  };
+  String get kindLabel => kind;
 }
 
 /// Lists shown on Discover, already filtered by search and facets.

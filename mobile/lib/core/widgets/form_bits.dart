@@ -147,8 +147,16 @@ class AppField extends StatelessWidget {
     this.onTap,
     this.autofocus = false,
     this.textCapitalization = TextCapitalization.sentences,
+    this.errorText,
+    this.showCounter = false,
     super.key,
   });
+
+  /// The prototype enforces limits silently; a few fields show the count.
+  final bool showCounter;
+
+  /// Shown under the field, which turns red (`aria-invalid`).
+  final String? errorText;
 
   final TextEditingController? controller;
   final String? hint;
@@ -186,7 +194,19 @@ class AppField extends StatelessWidget {
         fillColor: AppColors.fill,
         isDense: true,
         counterStyle: AppText.small,
+        counterText: showCounter ? null : '',
         suffixIcon: suffix,
+        errorText: errorText,
+        errorMaxLines: 3,
+        errorStyle: TextStyle(fontSize: 14, color: AppColors.danger),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.m),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.m),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.5),
+        ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -263,6 +283,25 @@ class SwitchRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.m),
       ),
       child: row,
+    );
+  }
+}
+
+/// A validation message under a field or group (`.field-error`).
+class FieldError extends StatelessWidget {
+  const FieldError(this.text, {super.key});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(
+        text!,
+        style: TextStyle(fontSize: 14, height: 1.35, color: AppColors.danger),
+      ),
     );
   }
 }

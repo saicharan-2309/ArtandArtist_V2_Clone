@@ -12,6 +12,7 @@ import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/profiles.dart';
+import '../../data/saved.dart';
 import '../../data/sample_data.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../discover/discover_data.dart';
@@ -348,13 +349,43 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         .where((x) => x.ownerId == p.id && x.orgIds.isEmpty)
         .toList();
     final reviews = reviewsBy(p.id);
+    final now = DateTime.now();
+    bool live(AppEvent e) => !e.cancelled && !e.closed && e.start.isAfter(now);
     final speaking = c.events
-        .where((e) => e.speakerIds.contains(p.id))
+        .where((e) => e.speakerIds.contains(p.id) && live(e))
         .toList();
+    final hosting = c.events.where((e) => e.hostId == p.id && live(e)).toList();
+    // Your own events that are no longer public: closed or cancelled.
+    final managing = _self
+        ? c.events
+              .where(
+                (e) =>
+                    e.hostId == p.id &&
+                    !live(e) &&
+                    e.start.isAfter(now.subtract(const Duration(days: 1))),
+              )
+              .toList()
+        : const <AppEvent>[];
+    Widget eventList(String title, List<AppEvent> list) => PSection(
+      title: title,
+      child: Column(
+        children: [
+          for (final e in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: EventTicket(
+                event: e,
+                onTap: () => context.push(Paths.event(e.id)),
+              ),
+            ),
+        ],
+      ),
+    );
     final collabs = c.opportunities.where((o) => o.authorId == p.id).toList();
     final posts = c.posts.where((x) => x.authorId == p.id).toList();
     final pending = ref.watch(pendingCreditsProvider);
     final avail = ref.watch(availabilityProvider);
+    final savedCount = ref.watch(savedProvider).length;
 
     void openWork(int i) => openMediaViewer(
       context,
@@ -452,6 +483,14 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           action: ('Edit', () => showAvailabilitySheet(context)),
           child: Column(
             children: [
+              if (!avail.open)
+                const DetailPair(
+                  Detail(
+                    LucideIcons.calendar,
+                    'Professional availability',
+                    'Not taking work',
+                  ),
+                ),
               DetailPair(
                 Detail(
                   LucideIcons.mapPin,
@@ -502,22 +541,8 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                   ),
                 ),
         ),
-      if (speaking.isNotEmpty)
-        PSection(
-          title: 'Speaking at',
-          child: Column(
-            children: [
-              for (final e in speaking)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: EventTicket(
-                    event: e,
-                    onTap: () => context.push(Paths.event(e.id)),
-                  ),
-                ),
-            ],
-          ),
-        ),
+      if (hosting.isNotEmpty) eventList('Hosting', hosting),
+      if (speaking.isNotEmpty) eventList('Speaking at', speaking),
       if (collabs.isNotEmpty)
         PSection(
           title: 'Collaborations',
@@ -534,12 +559,20 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ),
         ),
       if (_self) ...[
+        if (credits.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 28),
+            child: Text(
+              'Verified credits come from productions. You can accept or dispute a credit issued to you; you cannot create your own.',
+              style: AppText.meta,
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(top: 28),
           child: Row(
             children: [
               AppButton(
-                'Saved',
+                savedCount == 0 ? 'Saved' : 'Saved $savedCount',
                 icon: LucideIcons.bookmark,
                 size: ButtonSize.s,
                 variant: ButtonVariant.plain,
@@ -565,6 +598,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
               children: [for (final x in pending) PrivateProjectRow(x)],
             ),
           ),
+        if (managing.isNotEmpty) eventList('Events you manage', managing),
       ],
       if (!_self && portfolio.isEmpty && credits.isEmpty && bio == null)
         Padding(
@@ -592,7 +626,7 @@ class _BlockedNotice extends ConsumerWidget {
         Text('You blocked $name', style: AppText.sectionTitle),
         const SizedBox(height: 8),
         Text(
-          "You won't see each other's work or roles. Shared credits stay on both profiles.",
+          "You won't see each other on Art and Artist. They haven't been told.",
           style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
         ),
         const SizedBox(height: 16),

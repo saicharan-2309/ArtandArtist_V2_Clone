@@ -1049,6 +1049,22 @@ abstract final class Sample {
       summary:
           'The premiere screening, followed by a conversation with the camera and colour team.',
     ),
+    // The house the viewer acts for hosts one, so the organiser side
+    // (requests, close, cancel, edit) has something to manage.
+    AppEvent(
+      id: 'ev-northstar-crew',
+      type: EventType.meetup,
+      title: 'Ad film crew evening',
+      hostId: 'northstar',
+      city: 'Hyderabad',
+      venue: 'Northstar Ad Films, Banjara Hills',
+      start: at(4, 18, 30),
+      media: media['chai']!,
+      capacity: 12,
+      summary:
+          'Meet the team behind Morning Ritual before the next shoot. Request a place with your email and an optional note; Northstar confirms each request.',
+      audience: const ['Cinematography', 'Camera crew', 'Production'],
+    ),
     AppEvent(
       id: 'ev-konark-crew',
       type: EventType.meetup,
@@ -1062,6 +1078,7 @@ abstract final class Sample {
       interestedCount: 18,
       summary:
           'An informal evening with the Neela Akasham camera team before the shoot moves to Araku. Request a place with your email and an optional note. Konark reviews each request before confirming attendance; your contact details stay private to the organiser.',
+      audience: const ['Cinematography', 'Camera crew', 'Lighting'],
     ),
     AppEvent(
       id: 'ev-tara-screen-acting',
@@ -1075,6 +1092,7 @@ abstract final class Sample {
       interestedCount: 22,
       summary:
           'A day of scene work in front of the camera, for actors 18 and over with some screen experience. Request a place to join this session.',
+      audience: const ['Acting'],
     ),
     AppEvent(
       id: 'ev-backwaters-wip',
@@ -1104,6 +1122,7 @@ abstract final class Sample {
       interestedCount: 410,
       summary:
           'Three days of pitches, co-production meetings and screenings for Malayalam and Tamil projects.',
+      audience: const ['Direction', 'Writing', 'Production'],
     ),
     AppEvent(
       id: 'ev-writers-read',
@@ -1117,6 +1136,7 @@ abstract final class Sample {
       interestedCount: 40,
       summary:
           'Two short scripts read aloud by working actors, then a conversation about the drafts.',
+      audience: const ['Writing', 'Direction', 'Acting'],
     ),
     AppEvent(
       id: 'ev-konark-lens',
@@ -1130,6 +1150,7 @@ abstract final class Sample {
       interestedCount: 26,
       summary:
           'A hands-on morning with the Neela Akasham lens package: test charts, flares and night exteriors.',
+      audience: const ['Cinematography', 'Camera crew'],
     ),
     AppEvent(
       id: 'ev-konark-mixer',
@@ -1156,6 +1177,7 @@ abstract final class Sample {
       interestedCount: 6,
       summary:
           'A morning recording ambiences around the fort, then a listening session.',
+      audience: const ['Sound', 'Music'],
     ),
   ];
 

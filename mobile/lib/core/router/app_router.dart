@@ -106,7 +106,13 @@ final routerProvider = Provider<GoRouter>(
         '/compose/collab/:intent',
         (s) => ComposeCollabScreen(project: s.uri.queryParameters['project']),
       ),
-      _compose('/compose/event', (_) => const ComposeEventScreen()),
+      _compose(
+        '/compose/event',
+        (s) => ComposeEventScreen(
+          editId: s.uri.queryParameters['edit'],
+          projectId: s.uri.queryParameters['project'],
+        ),
+      ),
       _page('/house/project/:id', (s) => HouseProjectScreen(_id(s))),
       _page('/house/setup', (_) => const HouseSetupScreen()),
       _page('/house/list', (_) => const HouseListScreen()),

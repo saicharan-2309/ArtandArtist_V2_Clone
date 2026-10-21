@@ -71,7 +71,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       case CreateAction.project:
         showNewProjectSheet(context);
       case CreateAction.event:
-        context.push(Paths.composeEvent);
+        context.push(Paths.composeEvent());
       default:
         break;
     }
@@ -113,7 +113,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       case CreateAction.openToWork:
                         showAvailabilitySheet(context);
                       case CreateAction.event:
-                        context.push(Paths.composeEvent);
+                        context.push(Paths.composeEvent());
                       case CreateAction.project:
                         showNewProjectSheet(context);
                     }

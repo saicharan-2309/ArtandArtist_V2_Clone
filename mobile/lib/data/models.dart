@@ -252,13 +252,21 @@ class Opportunity {
 }
 
 enum EventType {
-  screening('Screening'),
-  meetup('Meetup'),
-  workshop('Workshop'),
-  festival('Festival');
+  screening('Screening', 'Screening or premiere'),
+  workshop('Workshop', 'Workshop or masterclass'),
+  meetup('Meetup', 'Meetup or networking'),
+  festival('Festival', 'Festival or market'),
+  talk('Talk', 'Panel or talk'),
+  exhibition('Exhibition', 'Exhibition'),
+  other('Event', 'Other');
 
-  const EventType(this.label);
+  const EventType(this.label, this.kind);
+
+  /// Short label (ticket stubs).
   final String label;
+
+  /// The category as the composer and event page name it.
+  final String kind;
 }
 
 class AppEvent {
@@ -278,6 +286,13 @@ class AppEvent {
     this.interestedCount = 0,
     this.capacity,
     this.cancelled = false,
+    this.closed = false,
+    this.changed = false,
+    this.online = false,
+    this.joiningUrl,
+    this.link,
+    this.audience = const [],
+    this.hasCover = true,
   });
 
   final String id;
@@ -295,6 +310,68 @@ class AppEvent {
   final int interestedCount;
   final int? capacity;
   final bool cancelled;
+
+  /// The organiser stopped taking requests.
+  final bool closed;
+
+  /// Edited after people requested places.
+  final bool changed;
+  final bool online;
+
+  /// Shared only with the organiser and confirmed attendees.
+  final String? joiningUrl;
+
+  /// "More information" page (does not register attendees).
+  final String? link;
+
+  /// Crafts it is for; empty means everyone.
+  final List<String> audience;
+
+  /// False when [media] is a stand-in, not a cover the host chose.
+  final bool hasCover;
+
+  AppEvent copyWith({
+    EventType? type,
+    String? title,
+    String? city,
+    String? venue,
+    DateTime? start,
+    DateTime? Function()? end,
+    String? summary,
+    Media? media,
+    int? Function()? capacity,
+    bool? cancelled,
+    bool? closed,
+    bool? changed,
+    bool? online,
+    String? Function()? joiningUrl,
+    String? Function()? link,
+    List<String>? audience,
+    bool? hasCover,
+  }) => AppEvent(
+    id: id,
+    type: type ?? this.type,
+    title: title ?? this.title,
+    hostId: hostId,
+    city: city ?? this.city,
+    venue: venue ?? this.venue,
+    start: start ?? this.start,
+    end: end == null ? this.end : end(),
+    summary: summary ?? this.summary,
+    media: media ?? this.media,
+    projectId: projectId,
+    speakerIds: speakerIds,
+    interestedCount: interestedCount,
+    capacity: capacity == null ? this.capacity : capacity(),
+    cancelled: cancelled ?? this.cancelled,
+    closed: closed ?? this.closed,
+    changed: changed ?? this.changed,
+    online: online ?? this.online,
+    joiningUrl: joiningUrl == null ? this.joiningUrl : joiningUrl(),
+    link: link == null ? this.link : link(),
+    audience: audience ?? this.audience,
+    hasCover: hasCover ?? this.hasCover,
+  );
 }
 
 class Post {

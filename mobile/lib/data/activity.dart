@@ -18,19 +18,6 @@ class InterestsSent extends Notifier<Map<String, String>> {
 final interestsSentProvider =
     NotifierProvider<InterestsSent, Map<String, String>>(InterestsSent.new);
 
-/// Events the viewer has asked to attend.
-class EventRequests extends Notifier<Set<String>> {
-  @override
-  Set<String> build() => const {};
-
-  void request(String id) => state = {...state, id};
-  void withdraw(String id) => state = {...state}..remove(id);
-}
-
-final eventRequestsProvider = NotifierProvider<EventRequests, Set<String>>(
-  EventRequests.new,
-);
-
 /// Reviews the viewer wrote this session, by project id. Stars also go to
 /// [myRatingsProvider] so cards elsewhere update.
 class MyReviews extends Notifier<Map<String, FilmReview>> {

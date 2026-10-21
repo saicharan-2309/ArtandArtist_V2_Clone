@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -16,8 +17,16 @@ class ComposeFrame extends StatelessWidget {
     required this.onPublish,
     this.textActions = false,
     this.bottom,
+    this.onClose,
+    this.publishLabel = 'Publish',
     super.key,
   });
+
+  /// Runs instead of closing straight away (asks before discarding).
+  final VoidCallback? onClose;
+
+  /// Spoken label of the ✓ button ("Publish event", "Save event").
+  final String publishLabel;
 
   final String title;
   final Widget body;
@@ -32,7 +41,7 @@ class ComposeFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final leading = textActions
         ? TextButton(
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: onClose ?? () => Navigator.of(context).maybePop(),
             child: Text(
               'Cancel',
               style: TextStyle(fontSize: 17, color: AppColors.text),
@@ -41,7 +50,7 @@ class ComposeFrame extends StatelessWidget {
         : IconButton(
             tooltip: 'Close',
             icon: const Icon(LucideIcons.x, size: 24),
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: onClose ?? () => Navigator.of(context).maybePop(),
           );
 
     final publish = textActions
@@ -70,7 +79,7 @@ class ComposeFrame extends StatelessWidget {
         : Semantics(
             button: true,
             enabled: canPublish,
-            label: 'Publish',
+            label: publishLabel,
             child: GestureDetector(
               onTap: canPublish ? onPublish : null,
               child: AnimatedContainer(
@@ -327,3 +336,33 @@ Future<String?> pickOne(
     ),
   ),
 );
+
+/// "Discard changes?" with Discard and Keep editing; true to discard.
+Future<bool> confirmDiscard(
+  BuildContext context, {
+  String title = 'Discard changes?',
+}) async {
+  final discard = await showAppSheet<bool>(
+    context,
+    title: title,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          'Discard',
+          size: ButtonSize.l,
+          variant: ButtonVariant.danger,
+          onTap: () => Navigator.pop(sheet, true),
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          'Keep editing',
+          size: ButtonSize.l,
+          variant: ButtonVariant.secondary,
+          onTap: () => Navigator.pop(sheet, false),
+        ),
+      ],
+    ),
+  );
+  return discard ?? false;
+}

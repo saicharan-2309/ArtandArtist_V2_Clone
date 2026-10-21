@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'activity.dart';
+import 'events.dart';
 import 'house.dart';
 import 'models.dart';
 import 'sample_data.dart';
@@ -26,6 +27,7 @@ class Catalog {
     Person? viewerEdit,
     this.roleEdits = const {},
     this.myReviews = const {},
+    this.eventEdits = const {},
   ]) : _people = {
          for (final p in Sample.people)
            p.id: p.id == viewerEdit?.id ? viewerEdit! : p,
@@ -47,6 +49,9 @@ class Catalog {
   /// review of theirs and count towards a film's rating.
   final Map<String, FilmReview> myReviews;
 
+  /// Organiser edits, closes and cancellations.
+  final Map<String, AppEvent> eventEdits;
+
   final Map<String, Person> _people;
   final Map<String, Org> _orgs;
   final Map<String, Project> _projects;
@@ -65,7 +70,9 @@ class Catalog {
         final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),
       },
   ];
-  List<AppEvent> get events => [...mine.events, ...Sample.events];
+  List<AppEvent> get events => [
+    for (final e in [...mine.events, ...Sample.events]) eventEdits[e.id] ?? e,
+  ];
   List<Post> get posts => [...mine.posts, ...Sample.posts];
 
   Opportunity opportunity(String id) =>
@@ -124,5 +131,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(viewerEditProvider),
     ref.watch(roleEditsProvider),
     ref.watch(myReviewsProvider),
+    ref.watch(eventEditsProvider),
   ),
 );

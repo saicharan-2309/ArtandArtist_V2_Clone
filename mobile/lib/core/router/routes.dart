@@ -25,7 +25,12 @@ abstract final class Paths {
   static const editProfile = '/edit-profile';
   static const activity = '/activity';
   static const composePost = '/compose/post';
-  static const composeEvent = '/compose/event';
+
+  /// [edit] reopens an event the viewer runs; [project] links a new one.
+  static String composeEvent({String? edit, String? project}) => Uri(
+    path: '/compose/event',
+    queryParameters: {'edit': ?edit, 'project': ?project},
+  ).toString();
   static const newProject = '/compose/project';
   static String composeCollab(String intent) => '/compose/collab/$intent';
 }
