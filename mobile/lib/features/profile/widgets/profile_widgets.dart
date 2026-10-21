@@ -1279,6 +1279,15 @@ class ProfileReviewCard extends ConsumerWidget {
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, height: 1.45),
+                    )
+                  else
+                    Text(
+                      'Rated, no written review',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.text2,
+                      ),
                     ),
                 ],
               ),

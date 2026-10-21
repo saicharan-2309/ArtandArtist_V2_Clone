@@ -123,7 +123,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   (_Kind.people, 'People'),
                   (_Kind.opportunities, 'Opportunities'),
                   (_Kind.projects, 'Projects'),
-                  (_Kind.events, 'Events'),
+                  if (events.isNotEmpty) (_Kind.events, 'Events'),
                   (_Kind.posts, 'Posts'),
                 ]) ...[
                   PillChip(

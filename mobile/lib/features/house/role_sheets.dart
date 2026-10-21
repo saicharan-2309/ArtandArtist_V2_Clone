@@ -72,7 +72,7 @@ Future<void> showRoleMenu(
                 : 'Hide it from search; people already interested keep it.',
             onTap: () {
               Navigator.pop(sheet);
-              if (private) return _confirmOpen(context, ref, role);
+              if (private) return confirmOpenRole(context, ref, role);
               ref.read(privateRolesProvider.notifier).toggle(role.id);
               showToast(context, 'Role is private to $house');
             },
@@ -102,7 +102,7 @@ Future<void> showRoleMenu(
 }
 
 /// "Open on Art and Artist?" with what becomes public (`ab`).
-void _confirmOpen(BuildContext context, WidgetRef ref, Opportunity role) {
+void confirmOpenRole(BuildContext context, WidgetRef ref, Opportunity role) {
   final c = ref.read(catalogProvider);
   final project = c.projects.where((p) => p.title == role.project).firstOrNull;
   showAppSheet<void>(

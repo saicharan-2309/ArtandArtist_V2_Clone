@@ -33,6 +33,9 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
   bool _authorised = false;
   bool _document = false;
 
+  /// The house just created; shows the "is set up" page.
+  String? _created;
+
   static const _cities = [
     'Hyderabad',
     'Mumbai',
@@ -75,8 +78,101 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
     return w.isEmpty ? 'NH' : w.map((e) => e[0].toUpperCase()).join();
   }
 
+  Widget _done(String id) {
+    final house = ref.watch(catalogProvider).org(id);
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            40,
+            AppSpace.gutter,
+            32,
+          ),
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.fill,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(LucideIcons.hourglass, size: 32),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              '${house.name} is set up',
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.34,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Verification pending. You can edit your page and prepare private projects.',
+              style: TextStyle(fontSize: 17, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            for (final line in const [
+              'Public roles unlock after verification',
+              'Credits unlock after verification',
+              'Sharing projects on Art and Artist unlocks after verification',
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Icon(
+                        LucideIcons.lock,
+                        size: 14,
+                        color: AppColors.text2,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        line,
+                        style: TextStyle(fontSize: 15, color: AppColors.text2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
+            AppButton(
+              'Switch to ${house.name}',
+              size: ButtonSize.l,
+              expand: true,
+              onTap: () {
+                switchActing(context, ref, id);
+                context.pop();
+                context.go('/home');
+                showToast(context, 'Now acting for ${house.name}');
+              },
+            ),
+            const SizedBox(height: 10),
+            AppButton(
+              'Stay as myself',
+              size: ButtonSize.l,
+              expand: true,
+              variant: ButtonVariant.secondary,
+              onTap: () => context.pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_created case final id?) return _done(id);
     final name = _name.text.trim().isEmpty ? 'your house' : _name.text.trim();
     final (title, body, ready, cta) = switch (_step) {
       1 => (
@@ -192,7 +288,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       AppField(
         controller: _name,
         textCapitalization: TextCapitalization.words,
-        hint: 'e.g. Lantern Films',
+        hint: 'As it appears on screen',
       ),
       const SizedBox(height: 20),
       const FieldLabel('City'),
@@ -331,13 +427,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       about: _about.text.trim(),
       role: _role.text.trim(),
     );
-    switchActing(context, ref, id);
-    context.pop();
-    context.go('/profile');
-    showToast(
-      context,
-      'Submitted. We usually verify a house within 2 working days.',
-    );
+    setState(() => _created = id);
   }
 }
 

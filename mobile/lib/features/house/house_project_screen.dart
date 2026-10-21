@@ -251,16 +251,11 @@ class HouseProjectScreen extends ConsumerWidget {
                       : () => context.push(Paths.opportunity(o.id)),
                   onAction:
                       mine && private.contains(o.id) && closed[o.id] == null
-                      ? () {
-                          ref.read(privateRolesProvider.notifier).toggle(o.id);
-                          showToast(
-                            context,
-                            '${o.role} is open on Art and Artist',
-                          );
-                        }
+                      ? () => confirmOpenRole(context, ref, o)
                       : () => context.push(Paths.opportunity(o.id)),
                 ),
             ]),
+            if (roles.isEmpty) Text('No roles yet.', style: AppText.meta),
             if (mine) ...[
               const SizedBox(height: 12),
               AppButton(

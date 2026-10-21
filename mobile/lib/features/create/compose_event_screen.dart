@@ -639,7 +639,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
             FieldError(_err('capacity') ?? _err('link')),
             const SizedBox(height: 10),
             Text(
-              'You review requests and confirm places in the app. Information links do not register attendees.',
+              'You review requests and confirm places in Art and Artist. Information links do not register attendees.',
               style: AppText.small,
             ),
             FieldError(_formError),
