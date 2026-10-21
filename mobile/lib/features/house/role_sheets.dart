@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../data/user_content.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
+import 'project_sheets.dart' show untitledFor;
 
 /// View, review interest, edit, change visibility or close a house role.
 Future<void> showRoleMenu(
@@ -70,12 +71,10 @@ Future<void> showRoleMenu(
                 ? 'Anyone can find it and show interest.'
                 : 'Hide it from search; people already interested keep it.',
             onTap: () {
-              ref.read(privateRolesProvider.notifier).toggle(role.id);
               Navigator.pop(sheet);
-              showToast(
-                context,
-                private ? 'Role is open' : 'Role is private to $house',
-              );
+              if (private) return _confirmOpen(context, ref, role);
+              ref.read(privateRolesProvider.notifier).toggle(role.id);
+              showToast(context, 'Role is private to $house');
             },
           ),
           GroupRow(
@@ -100,6 +99,138 @@ Future<void> showRoleMenu(
       ],
     ),
   );
+}
+
+/// "Open on Art and Artist?" with what becomes public (`ab`).
+void _confirmOpen(BuildContext context, WidgetRef ref, Opportunity role) {
+  final c = ref.read(catalogProvider);
+  final project = c.projects.where((p) => p.title == role.project).firstOrNull;
+  showAppSheet<void>(
+    context,
+    title: 'Open on Art and Artist?',
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (project != null) RolePrivacyNote(project),
+        const SizedBox(height: 16),
+        AppButton(
+          'Open on Art and Artist',
+          size: ButtonSize.l,
+          onTap: () {
+            ref.read(privateRolesProvider.notifier).toggle(role.id);
+            Navigator.pop(sheet);
+            showToast(
+              context,
+              project == null
+                  ? '${role.role} is open on Art and Artist'
+                  : '${role.role} is open on Art and Artist as part of "${project.shared ? project.title : untitledFor(project)}"',
+            );
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+/// What a public role reveals about a project that isn't shared (`b4`).
+class RolePrivacyNote extends ConsumerStatefulWidget {
+  const RolePrivacyNote(this.project, {super.key});
+
+  final Project project;
+
+  @override
+  ConsumerState<RolePrivacyNote> createState() => _RolePrivacyNoteState();
+}
+
+class _RolePrivacyNoteState extends ConsumerState<RolePrivacyNote> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.project;
+    final c = ref.watch(catalogProvider);
+    Widget line(IconData icon, InlineSpan text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Icon(icon, size: 12, color: AppColors.text2),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              text,
+              style: TextStyle(fontSize: 14, color: AppColors.text2),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.fill,
+        borderRadius: BorderRadius.circular(AppRadii.m),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          line(
+            LucideIcons.globe,
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Public as '),
+                TextSpan(
+                  text: p.shared ? p.title : untitledFor(p),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                TextSpan(text: ' · ${c.projectOwnerName(p)}'),
+              ],
+            ),
+          ),
+          line(
+            LucideIcons.lock,
+            const TextSpan(
+              text: 'Keep the working title out of the role description.',
+            ),
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _open = !_open),
+            child: Row(
+              children: [
+                Text(
+                  'What people can see',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                Icon(
+                  _open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                  size: 15,
+                ),
+              ],
+            ),
+          ),
+          if (_open)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'The production, format, languages, stage and this role’s details are public. The working title, artwork, people added, other roles and credits stay private.',
+                style: TextStyle(fontSize: 14, color: AppColors.text2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> showCloseRoleSheet(
@@ -592,6 +723,10 @@ class _AddRoleState extends ConsumerState<_AddRole> {
             ),
           ],
         ),
+        if (_open && !widget.project.shared) ...[
+          const SizedBox(height: 12),
+          RolePrivacyNote(widget.project),
+        ],
         if (ref.watch(pendingHousesProvider).contains(widget.orgId)) ...[
           const SizedBox(height: 8),
           Text(

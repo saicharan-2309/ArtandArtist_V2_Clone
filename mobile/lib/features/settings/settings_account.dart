@@ -317,15 +317,14 @@ void showDevicesSheet(
               ),
               if (!a.othersSignedOut)
                 GroupRow(
-                  label: 'Chrome on Windows',
+                  label: 'iPad',
                   detail: 'Hyderabad · 3 days ago',
                   chevron: false,
                   trailing: AppButton(
                     'Sign out',
                     size: ButtonSize.s,
                     variant: ButtonVariant.outline,
-                    onTap: () =>
-                        signOutOthers('Signed out of Chrome on Windows'),
+                    onTap: () => signOutOthers('Signed out of iPad'),
                   ),
                 ),
             ],

@@ -6,102 +6,145 @@ import '../../core/widgets/nav_bar.dart';
 enum LegalDoc {
   terms('Terms of Service'),
   privacy('Privacy Policy'),
-  guidelines('Community guidelines'),
+  guidelines('Community and professional conduct'),
   blocking('How blocking works'),
-  reporting('How reporting works');
+  reporting('How reporting works'),
+  authority('Acting for an organisation');
 
   const LegalDoc(this.title);
   final String title;
 }
 
-/// Plain-language summaries. The full documents replace these before launch.
-const _docs = <LegalDoc, List<(String, String)>>{
-  LegalDoc.terms: [
-    (
-      'Who can join',
-      'People who work in film, TV and theatre, and the production houses that hire them. You must be 18 or over.',
-    ),
-    (
-      'Your profile is yours',
-      'You own your work and your words. You give us permission to show them on Art and Artist so others can find you.',
-    ),
-    (
-      'Credits are a record',
-      "A credit appears only when a production issues it and you accept it. Neither side can edit the other's record.",
-    ),
-    (
-      'No fees to apply',
-      'Nobody may charge you to apply for a role or to audition. Report anyone who asks.',
-    ),
-    (
-      'Ending your account',
-      'You can delete your account at any time from Settings. We may suspend accounts that break these terms.',
-    ),
-  ],
-  LegalDoc.privacy: [
-    (
-      'What we collect',
-      'Your profile, the work you upload, your messages, and basic device information to keep your account secure.',
-    ),
-    (
-      'What others see',
-      'Your public profile and accepted credits. Your phone number and email are never shown to other people.',
-    ),
-    (
-      'Productions',
-      'When you show interest in a role, that production sees your profile, credits and work, and any answers you send.',
-    ),
-    (
-      'Your controls',
-      'Hide yourself from search, choose who can message you, and download or delete your data from Settings.',
-    ),
-  ],
-  LegalDoc.guidelines: [
-    (
-      'Be accurate',
-      'List only work you did, in the role you did it. Credits are checked by productions for a reason.',
-    ),
-    (
-      'Be respectful',
+/// The prototype's drafts (`N4`): a short summary, then the full text.
+class _Doc {
+  const _Doc(this.version, this.summary, [this.sections = const []]);
+  final String version;
+  final List<String> summary;
+  final List<(String, String)> sections;
+}
+
+const _docs = <LegalDoc, _Doc>{
+  LegalDoc.terms: _Doc(
+    'Draft 0.3',
+    [
+      'Art and Artist is for people and organisations who make films to find each other, work together and keep a true record of their work.',
+      'You must be 18 or older and use your real identity.',
+      'Credits on Art and Artist come from productions. You can accept or correct a credit, never create one for yourself.',
+      'Anyone acting for a production house must be authorised by it and is responsible for what they publish for it.',
+      'Art and Artist never charges anyone to apply for a role or audition, and doesn’t allow others to.',
+    ],
+    [
+      (
+        '1. Who can use Art and Artist',
+        'Placeholder. Eligibility, age (18+ at launch), one account per person, accurate identity.',
+      ),
+      (
+        '2. Your account and identities',
+        'Placeholder. Personal account; acting for organisations you are authorised by; security of sign-in.',
+      ),
+      (
+        '3. Credits and project records',
+        'Placeholder. Production-issued credits, acceptance and correction, why accepted credits remain part of a project’s record.',
+      ),
+      (
+        '4. Roles, interest and messages',
+        'Placeholder. Posting roles, showing interest, no fees to apply, conduct in messages.',
+      ),
+      (
+        '5. Content you share',
+        'Placeholder. Ownership of your work, licence to display it on Art and Artist, removal.',
+      ),
+      (
+        '6. Safety, reporting and enforcement',
+        'Placeholder. Community guidelines, reports, warnings, removal, restriction, suspension, requesting a review.',
+      ),
+      (
+        '7. Ending your account',
+        'Placeholder. Deactivation, deletion, what remains (see Privacy Policy).',
+      ),
+      (
+        '8. Changes to these terms',
+        'Placeholder. How material changes are announced and when agreement is asked again.',
+      ),
+    ],
+  ),
+  LegalDoc.privacy: _Doc(
+    'Draft 0.3',
+    [
+      'We collect what you give us (profile, work, messages) and basic usage data to run Art and Artist.',
+      'Your phone number is used to verify and link invitations. It is never shown on your profile.',
+      'Private project information stays with the production and the people it involves until the production shares it.',
+      'You can download your data and delete your account. Accepted credits stay on the films they belong to, without a link to your profile.',
+      'We never sell your personal data.',
+    ],
+    [
+      (
+        '1. What we collect',
+        'Placeholder. Account, profile, work, messages, device and usage data, consent records.',
+      ),
+      (
+        '2. Why we use it',
+        'Placeholder. Running Art and Artist, matching, safety and moderation, communication you agree to.',
+      ),
+      (
+        '3. Who can see what',
+        'Placeholder. Public profile, private project associations, unaccepted credits, messages.',
+      ),
+      (
+        '4. Phone numbers and invitations',
+        'Placeholder. Verification and linking of production invitations; never public.',
+      ),
+      (
+        '5. Keeping and deleting data',
+        'Placeholder. Retention, 30-day deactivation, deletion, what remains as part of project records. Requires legal review, including applicable data protection law.',
+      ),
+      (
+        '6. Your choices and rights',
+        'Placeholder. Access, correction, download, deletion, marketing preferences, contact.',
+      ),
+    ],
+  ),
+  LegalDoc.guidelines: _Doc(
+    'Draft 0.3',
+    [
+      'Be who you are. No fake profiles and no pretending to be a person or a production.',
+      'No asking for money to apply, audition or be considered.',
       'No harassment, threats or unwanted advances, in public or in messages.',
-    ),
-    (
-      'Keep it safe',
-      'Never ask for money to apply or audition. Meet in professional settings and tell someone where you are going.',
-    ),
-    (
-      'Respect work',
-      'Share only work you made or have the right to show, and credit the people you made it with.',
-    ),
-  ],
-  LegalDoc.blocking: [
-    (
-      'What changes',
-      "You won't see each other's profile, work or roles, and neither of you can message the other.",
-    ),
-    (
-      'What stays',
-      'Credits you share stay on both profiles. They are a record of the work, not a connection.',
-    ),
-    (
-      "They aren't told",
-      'Blocking is silent. You can unblock from their page or from Settings at any time.',
-    ),
-  ],
-  LegalDoc.reporting: [
-    (
-      'What to report',
-      'Fake profiles, requests for money, harassment, misleading roles, and stolen work.',
-    ),
-    (
-      'What happens next',
-      'Our team reviews reports within 24 hours. The person is not told who reported them.',
-    ),
-    (
-      'In danger?',
-      'If you are in immediate danger, contact local emergency services first.',
-    ),
-  ],
+      'Describe roles and projects honestly.',
+      'Share only work you made or have the right to share.',
+    ],
+    [
+      (
+        'Why these rules exist',
+        'Placeholder. Art and Artist works only if people can trust who they are dealing with.',
+      ),
+      (
+        'What happens if rules are broken',
+        'Placeholder. Warnings, content removal, restrictions, suspension; how to request a review.',
+      ),
+    ],
+  ),
+  LegalDoc.blocking: _Doc('Draft 0.3', [
+    'Blocking hides you from each other: profiles, work, roles, search, interest and messages.',
+    'They aren’t told.',
+    'Shared credits stay on both profiles. Credits are a record, not a connection.',
+    'Unblock any time from their page or Settings.',
+  ], []),
+  LegalDoc.reporting: _Doc('Draft 0.3', [
+    'You can report a person, a production, a project, a role, a post or a message from its menu.',
+    'Art and Artist’s team reviews reports, most within 24 hours, and urgent safety reports first.',
+    'The person you report is never told who reported them.',
+    'You’ll hear back when we’ve reviewed it. For privacy, we don’t share the exact action taken.',
+  ], []),
+  LegalDoc.authority: _Doc(
+    'Draft 0.3',
+    [
+      'You confirm you’re authorised by the organisation to act for it on Art and Artist.',
+      'What you publish for it (projects, roles, messages, credits) is on its behalf.',
+      'The organisation can remove your access at any time. Your own profile and credits stay yours.',
+    ],
+    [('Responsibility and liability', 'Placeholder. Requires legal review.')],
+  ),
 };
 
 void openLegal(BuildContext context, LegalDoc doc) => Navigator.of(
@@ -115,6 +158,7 @@ class LegalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final d = _docs[doc]!;
     return PageScaffold(
       body: ListView(
         padding: EdgeInsets.only(
@@ -122,23 +166,57 @@ class LegalScreen extends StatelessWidget {
         ),
         children: [
           LargeTitle(doc.title),
-          for (final (h, b) in _docs[doc]!)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.gutter,
-                0,
-                AppSpace.gutter,
-                22,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(h, style: AppText.sectionTitle),
-                  const SizedBox(height: 6),
-                  Text(b, style: const TextStyle(fontSize: 16, height: 1.5)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${doc.title} · ${d.version}', style: AppText.meta),
+                const SizedBox(height: 18),
+                Text('In short', style: AppText.sectionTitle),
+                const SizedBox(height: 8),
+                for (final line in d.summary)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('•  ', style: TextStyle(fontSize: 16)),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: const TextStyle(fontSize: 16, height: 1.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (d.sections.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text('Full text', style: AppText.sectionTitle),
+                  const SizedBox(height: 8),
+                  for (final (h, body) in d.sections)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            h,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(body, style: AppText.meta),
+                        ],
+                      ),
+                    ),
                 ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );

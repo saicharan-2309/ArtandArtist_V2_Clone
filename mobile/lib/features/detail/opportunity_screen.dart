@@ -42,7 +42,13 @@ class OpportunityScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
-    final o = c.opportunity(id);
+    final o = c.opportunities.where((x) => x.id == id).firstOrNull;
+    if (o == null) {
+      return const GoneScreen(
+        'This role has closed',
+        body: 'Anything you sent is still in your activity.',
+      );
+    }
     final ownerId = o.orgId ?? o.authorId!;
     final owner = c.ownerName(ownerId);
     final isOrg = o.orgId != null;
@@ -463,6 +469,7 @@ class _InterestBody extends ConsumerStatefulWidget {
 
 class _InterestBodyState extends ConsumerState<_InterestBody> {
   final _note = TextEditingController();
+  bool _how = false;
 
   @override
   void dispose() {
@@ -482,56 +489,113 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
       ),
       ('You can withdraw', ' any time before they message you.'),
     ];
+    // After the first time, the steps fold under "How interest works".
+    final seen =
+        ref.watch(interestsSentProvider).keys.any((k) => k != o.id) ||
+        ref.watch(withdrawnInterestProvider).isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(
-            color: AppColors.fill,
-            borderRadius: BorderRadius.circular(AppRadii.m),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, (lead, rest)) in steps.indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        if (seen)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            decoration: BoxDecoration(
+              color: AppColors.fill,
+              borderRadius: BorderRadius.circular(AppRadii.m),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
                     children: [
-                      SizedBox(
-                        width: 22,
-                        child: Text(
-                          '${i + 1}.',
-                          style: const TextStyle(fontSize: 15, height: 1.35),
+                      TextSpan(
+                        text: '$owner sees your profile',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const TextSpan(
+                        text: ' and decides whether to message you.',
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(fontSize: 15, height: 1.35),
+                ),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _how = !_how),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'How interest works',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: lead,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              TextSpan(text: rest),
-                            ],
-                          ),
-                          style: const TextStyle(fontSize: 15, height: 1.35),
-                        ),
+                      Icon(
+                        _how ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                        size: 16,
                       ),
                     ],
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
+        if (!seen || _how) ...[
+          if (seen) const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              color: AppColors.fill,
+              borderRadius: BorderRadius.circular(AppRadii.m),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, (lead, rest)) in steps.indexed)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 22,
+                          child: Text(
+                            '${i + 1}.',
+                            style: const TextStyle(fontSize: 15, height: 1.35),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: lead,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                TextSpan(text: rest),
+                              ],
+                            ),
+                            style: const TextStyle(fontSize: 15, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         Text(
-          'Everything below is optional. Paste a link if you have one.',
+          o.questions.isEmpty
+              ? 'Optional.'
+              : 'Everything below is optional. Paste a link if you have one.',
           style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.text2),
         ),
         const SizedBox(height: 16),
@@ -546,7 +610,7 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
           hint: "A line about why you're a fit",
           maxLines: 4,
           minLines: 2,
-          maxLength: 280,
+          maxLength: 160,
         ),
         const SizedBox(height: 12),
         SizedBox(

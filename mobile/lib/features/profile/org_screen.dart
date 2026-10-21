@@ -13,7 +13,6 @@ import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../core/widgets/app_sheet.dart';
-import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
 import '../../data/house.dart';
 import '../../shell/glass_tab_bar.dart';
@@ -180,7 +179,10 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                           child: HeroButton(
                                             'Edit page',
                                             solid: false,
-                                            onTap: () => _editPage(about),
+                                            onTap: () => showToast(
+                                              context,
+                                              'House details are set up with Art and Artist during onboarding',
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(width: 10),
@@ -532,33 +534,6 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _editPage(String about) {
-    final ctl = TextEditingController(text: about);
-    showAppSheet<void>(
-      context,
-      title: 'Edit page',
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const FieldLabel('About the house'),
-          AppField(controller: ctl, maxLines: 3, minLines: 2, maxLength: 160),
-          const SizedBox(height: 12),
-          AppButton(
-            'Save',
-            size: ButtonSize.l,
-            onTap: () {
-              ref
-                  .read(houseAboutProvider.notifier)
-                  .setAbout(widget.id, ctl.text.trim());
-              Navigator.pop(sheet);
-              showToast(context, 'Page updated');
-            },
           ),
         ],
       ),

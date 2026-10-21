@@ -1,6 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/nav_bar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
@@ -483,6 +485,42 @@ class _ScrollSolidState extends State<ScrollSolid> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A page whose subject is gone: a back button and a short note (`st`).
+class GoneScreen extends StatelessWidget {
+  const GoneScreen(this.title, {this.body, super.key});
+
+  final String title;
+  final String? body;
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.gutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (body != null) ...[
+                const SizedBox(height: 6),
+                Text(body!, textAlign: TextAlign.center, style: AppText.meta),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

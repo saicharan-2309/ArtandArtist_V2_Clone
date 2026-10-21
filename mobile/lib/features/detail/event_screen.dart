@@ -42,7 +42,8 @@ class EventScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
-    final e = c.event(id);
+    final e = c.events.where((x) => x.id == id).firstOrNull;
+    if (e == null) return const GoneScreen('This event is unavailable');
     final host = c.ownerName(e.hostId);
     final hostIsOrg = c.isOrg(e.hostId);
     final acting = ref.watch(actingProvider);
