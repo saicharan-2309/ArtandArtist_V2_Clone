@@ -160,6 +160,20 @@ class InterestsReceived extends Notifier<List<Interest>> {
 final interestsReceivedProvider =
     NotifierProvider<InterestsReceived, List<Interest>>(InterestsReceived.new);
 
+/// How the viewer sorted each interest: 'messaged', 'notNow' or new (absent).
+/// Interest stays on record either way.
+class InterestReview extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+
+  void set(String id, String? status) => state = status == null
+      ? ({...state}..remove(id))
+      : {...state, id: status};
+}
+
+final interestReviewProvider =
+    NotifierProvider<InterestReview, Map<String, String>>(InterestReview.new);
+
 /// Tab bar badge: unread threads plus interest waiting for review.
 final inboxBadgeProvider = Provider<int>((ref) {
   final muted = ref.watch(mutedProvider);
@@ -167,5 +181,8 @@ final inboxBadgeProvider = Provider<int>((ref) {
           .watch(conversationsProvider)
           .where((c) => c.unread > 0 && !muted.contains(c.id))
           .length +
-      ref.watch(interestsReceivedProvider).length;
+      ref
+          .watch(interestsReceivedProvider)
+          .where((i) => !ref.watch(interestReviewProvider).containsKey(i.id))
+          .length;
 });

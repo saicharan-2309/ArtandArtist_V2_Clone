@@ -17,46 +17,103 @@ import '../../data/house.dart';
 import 'inbox_data.dart';
 
 /// People interested in the viewer's roles (`reviewInterest`), or in a
-/// house's roles when [asId] is the house.
-Future<void> showReviewInterestSheet(BuildContext context, {String? asId}) =>
-    showAppSheet<void>(
-      context,
-      title: 'Interested',
-      tall: true,
-      builder: (_) => _ReviewInterest(outer: context, asId: asId),
-    );
+/// house's roles when [asId] is the house; [opportunityId] narrows it to
+/// one role.
+Future<void> showReviewInterestSheet(
+  BuildContext context, {
+  String? asId,
+  String? opportunityId,
+}) => showAppSheet<void>(
+  context,
+  title: 'Interested',
+  tall: true,
+  builder: (_) =>
+      _ReviewInterest(outer: context, asId: asId, opportunityId: opportunityId),
+);
 
 class _ReviewInterest extends ConsumerWidget {
-  const _ReviewInterest({required this.outer, this.asId});
+  const _ReviewInterest({required this.outer, this.asId, this.opportunityId});
 
   final BuildContext outer;
   final String? asId;
+  final String? opportunityId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
-    final interests = asId == null
-        ? ref.watch(interestsReceivedProvider)
-        : [
-            for (final i in ref.watch(houseInterestsProvider))
-              if (c.opportunity(i.opportunityId).orgId == asId) i,
-          ];
+    final blocked = ref.watch(blockedProvider);
+    final review = ref.watch(interestReviewProvider);
+    final interests =
+        [
+              ...(asId == null
+                  ? ref.watch(interestsReceivedProvider)
+                  : [
+                      for (final i in ref.watch(houseInterestsProvider))
+                        if (c.opportunity(i.opportunityId).orgId == asId) i,
+                    ]),
+            ]
+            .where(
+              (i) =>
+                  (opportunityId == null || i.opportunityId == opportunityId) &&
+                  !blocked.contains(i.personId),
+            )
+            .toList();
     if (interests.isEmpty) {
-      return Padding(
+      return const Padding(
         padding: EdgeInsets.only(top: 40),
         child: Center(
-          child: Text("You're all caught up.", style: AppText.meta),
+          child: Text(
+            'No one yet',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
         ),
       );
     }
+    final groups = [
+      (
+        'New',
+        [
+          for (final i in interests)
+            if (review[i.id] == null) i,
+        ],
+      ),
+      (
+        'In conversation',
+        [
+          for (final i in interests)
+            if (review[i.id] == 'messaged') i,
+        ],
+      ),
+      (
+        'Not now',
+        [
+          for (final i in interests)
+            if (review[i.id] == 'notNow') i,
+        ],
+      ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (n, i) in interests.indexed) ...[
-          if (n > 0) Divider(height: 1, color: AppColors.line),
-          _InterestItem(i, outer: outer, asId: asId),
-        ],
+        for (final (title, items) in groups)
+          if (items.isNotEmpty) ...[
+            // "New" is only headed when acting for a house.
+            if (title != 'New' || asId != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(title, style: AppText.meta),
+              ),
+            for (final (n, i) in items.indexed) ...[
+              if (n > 0) Divider(height: 1, color: AppColors.line),
+              _InterestItem(
+                i,
+                outer: outer,
+                asId: asId,
+                showRole: opportunityId == null,
+              ),
+            ],
+          ],
         const SizedBox(height: 24),
         Text(
           '${interests.length} ${interests.length == 1 ? 'person' : 'people'} '
@@ -69,99 +126,143 @@ class _ReviewInterest extends ConsumerWidget {
 }
 
 class _InterestItem extends ConsumerWidget {
-  const _InterestItem(this.i, {required this.outer, this.asId});
+  const _InterestItem(
+    this.i, {
+    required this.outer,
+    required this.showRole,
+    this.asId,
+  });
 
   final Interest i;
   final BuildContext outer;
   final String? asId;
+  final bool showRole;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     final p = catalog.person(i.personId);
     final role = catalog.opportunity(i.opportunityId);
-    void dismiss() => asId == null
-        ? ref.read(interestsReceivedProvider.notifier).dismiss(i.id)
-        : ref.read(houseInterestsProvider.notifier).dismiss(i.id);
+    final status = ref.watch(interestReviewProvider)[i.id];
+    final mark = ref.read(interestReviewProvider.notifier).set;
+    final chat = ref
+        .watch(conversationsProvider)
+        .where((t) => t.withId == p.id && t.context.refId == role.id)
+        .firstOrNull;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Pressable(
-            scale: 0.98,
-            semanticLabel: '${p.name}, ${p.role}',
-            onTap: () {
-              Navigator.pop(context);
-              outer.push(Paths.person(p.id));
-            },
-            child: Row(
-              children: [
-                PartyAvatar(p.id, size: 48),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        p.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
+    return Opacity(
+      opacity: status == 'notNow' ? 0.6 : 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Pressable(
+              scale: 0.98,
+              semanticLabel: '${p.name}, ${p.role}',
+              onTap: () {
+                Navigator.pop(context);
+                outer.push(Paths.person(p.id));
+              },
+              child: Row(
+                children: [
+                  PartyAvatar(p.id, size: 48),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                          ),
                         ),
-                      ),
-                      Text('${p.role} · ${p.city}', style: _meta),
-                    ],
+                        Text('${p.role} · ${p.city}', style: _meta),
+                      ],
+                    ),
                   ),
-                ),
+                ],
+              ),
+            ),
+            if (showRole) ...[
+              const SizedBox(height: 10),
+              Text('${role.role} · ${role.project}', style: _meta),
+            ],
+            if (i.note != null) ...[
+              const SizedBox(height: 10),
+              Text(i.note!, style: const TextStyle(fontSize: 17, height: 1.45)),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (status == 'messaged' && chat != null)
+                  AppButton(
+                    'Open chat',
+                    size: ButtonSize.s,
+                    variant: ButtonVariant.secondary,
+                    onTap: () {
+                      Navigator.pop(context);
+                      outer.push(Paths.conversation(chat.id));
+                    },
+                  )
+                else
+                  AppButton(
+                    asId == null
+                        ? 'Message'
+                        : 'Message as ${catalog.org(asId!).name}',
+                    size: ButtonSize.s,
+                    onTap: () {
+                      final kind = switch (role.kind) {
+                        OpportunityKind.casting => (
+                          ThreadKind.casting,
+                          'Casting',
+                        ),
+                        OpportunityKind.collab => (
+                          ThreadKind.collab,
+                          'Collaboration',
+                        ),
+                        OpportunityKind.crew => (ThreadKind.crew, 'Crew job'),
+                      };
+                      final id = ref
+                          .read(conversationsProvider.notifier)
+                          .start(
+                            p.id,
+                            ThreadContext(
+                              kind.$1,
+                              kind.$2,
+                              '${role.role} · ${role.project}',
+                              refId: role.id,
+                            ),
+                            media: role.media,
+                            asId: asId,
+                          );
+                      mark(i.id, 'messaged');
+                      Navigator.pop(context);
+                      outer.push(Paths.conversation(id));
+                    },
+                  ),
+                const SizedBox(width: 8),
+                if (status == null)
+                  AppButton(
+                    'Not now',
+                    size: ButtonSize.s,
+                    variant: ButtonVariant.plain,
+                    onTap: () => mark(i.id, 'notNow'),
+                  ),
+                if (status == 'notNow')
+                  AppButton(
+                    'Move back',
+                    size: ButtonSize.s,
+                    variant: ButtonVariant.plain,
+                    onTap: () => mark(i.id, null),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Text('${role.role} · ${role.project}', style: _meta),
-          if (i.note != null) ...[
-            const SizedBox(height: 10),
-            Text(i.note!, style: const TextStyle(fontSize: 17, height: 1.45)),
           ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              AppButton(
-                asId == null
-                    ? 'Message'
-                    : 'Message as ${catalog.org(asId!).name}',
-                size: ButtonSize.s,
-                onTap: () {
-                  final id = ref
-                      .read(conversationsProvider.notifier)
-                      .start(
-                        p.id,
-                        ThreadContext(
-                          asId == null ? ThreadKind.collab : ThreadKind.crew,
-                          asId == null ? 'Collaboration' : 'Crew job',
-                          '${role.role} · ${role.project}',
-                          refId: role.id,
-                        ),
-                        media: role.media,
-                        asId: asId,
-                      );
-                  dismiss();
-                  Navigator.pop(context);
-                  outer.push(Paths.conversation(id));
-                },
-              ),
-              const SizedBox(width: 8),
-              AppButton(
-                'Not now',
-                size: ButtonSize.s,
-                variant: ButtonVariant.plain,
-                onTap: dismiss,
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -310,13 +310,47 @@ class _AddRoleState extends ConsumerState<_AddRole> {
   late final _city = TextEditingController(
     text: ref.read(catalogProvider).org(widget.orgId).city,
   );
-  final _amount = TextEditingController();
+  final _from = TextEditingController();
+  final _upTo = TextEditingController();
   final List<TextEditingController> _questions = [];
   DateTime? _start;
   DateTime? _end;
   bool _paid = true;
   String _unit = '/ day';
-  bool _open = true;
+  late bool _open = !ref.read(pendingHousesProvider).contains(widget.orgId);
+
+  /// Pay units (`Tx`).
+  static const _units = ['/ day', 'flat', '/ week', '/ month'];
+
+  /// "₹22,000–28,000 / day" (`XI`).
+  String get _pay {
+    String inr(String v) {
+      final n = int.tryParse(v.replaceAll(RegExp(r'\D'), ''));
+      if (n == null) return '';
+      final s = n.toString();
+      if (s.length <= 3) return s;
+      final head = s.substring(0, s.length - 3);
+      final grouped = head.replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{2})+$)'),
+        (m) => '${m[1]},',
+      );
+      return '$grouped,${s.substring(s.length - 3)}';
+    }
+
+    final a = _from.text.trim();
+    final b = _upTo.text.trim();
+    if (a.isEmpty && b.isEmpty) return '';
+    final first = a.isNotEmpty ? a : b;
+    final second =
+        a.isNotEmpty &&
+            b.isNotEmpty &&
+            (int.tryParse(b) ?? 0) > (int.tryParse(a) ?? 0)
+        ? b
+        : '';
+    final unit = _unit == 'flat' ? 'flat' : _unit;
+    return '₹${inr(first)}${second.isEmpty ? '' : '–${inr(second)}'} $unit'
+        .trim();
+  }
 
   @override
   void initState() {
@@ -326,7 +360,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
 
   @override
   void dispose() {
-    for (final c in [_role, _about, _city, _amount, ..._questions]) {
+    for (final c in [_role, _about, _city, _from, _upTo, ..._questions]) {
       c.dispose();
     }
     super.dispose();
@@ -347,7 +381,6 @@ class _AddRoleState extends ConsumerState<_AddRole> {
     final pendingHouse = ref.read(pendingHousesProvider).contains(widget.orgId);
     final user = ref.read(userContentProvider.notifier);
     final id = user.nextId('role');
-    final amount = _amount.text.trim();
     user.addOpportunity(
       Opportunity(
         id: id,
@@ -366,11 +399,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
             : _end == null
             ? 'From ${Fmt.date(_start!)}'
             : '${Fmt.date(_start!)} – ${Fmt.date(_end!)}',
-        compensation: !_paid
-            ? 'Unpaid'
-            : amount.isEmpty
-            ? 'Paid'
-            : '₹$amount${_unit == 'flat' ? '' : ' $_unit'}',
+        compensation: !_paid ? '' : (_pay.isEmpty ? 'Paid' : _pay),
         paid: _paid,
         stage: widget.project.stage,
         about: _about.text.trim().isEmpty
@@ -395,8 +424,8 @@ class _AddRoleState extends ConsumerState<_AddRole> {
       pendingHouse
           ? 'Role added. It opens once ${house.name} is verified.'
           : _open
-          ? 'Role is open on Art and Artist'
-          : 'Role added, only ${house.name} can see it',
+          ? '${_role.text.trim()} is open on Art and Artist'
+          : '${_role.text.trim()} added. Only your house can see it.',
     );
   }
 
@@ -407,7 +436,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const FieldLabel('Role'),
-        AppField(controller: _role, hint: 'e.g. Gaffer'),
+        AppField(controller: _role, hint: 'e.g. Colourist'),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -424,7 +453,13 @@ class _AddRoleState extends ConsumerState<_AddRole> {
         ),
         const SizedBox(height: 20),
         const FieldLabel('What it involves'),
-        AppField(controller: _about, maxLines: 5, minLines: 3, maxLength: 600),
+        AppField(
+          controller: _about,
+          maxLines: 5,
+          minLines: 3,
+          maxLength: 400,
+          hint: 'A few lines are enough',
+        ),
         const SizedBox(height: 12),
         const FieldLabel('When'),
         Row(
@@ -481,27 +516,44 @@ class _AddRoleState extends ConsumerState<_AddRole> {
             children: [
               Expanded(
                 child: AppField(
-                  controller: _amount,
+                  controller: _from,
                   keyboardType: TextInputType.number,
-                  hint: '₹ amount',
+                  hint: 'From',
                 ),
               ),
-              const SizedBox(width: 10),
-              for (final u in const ['/ day', 'flat']) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: AppField(
+                  controller: _upTo,
+                  keyboardType: TextInputType.number,
+                  hint: 'Up to',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final u in _units)
                 PillChip(
                   label: u,
                   on: _unit == u,
                   onTap: () => setState(() => _unit = u),
                 ),
-                const SizedBox(width: 6),
-              ],
             ],
           ),
         ],
         const SizedBox(height: 20),
-        const FieldLabel('Questions', optional: true),
+        const FieldLabel('Questions (optional, up to 3)'),
         for (final (i, q) in _questions.indexed) ...[
-          AppField(controller: q, hint: 'Question ${i + 1}'),
+          AppField(
+            controller: q,
+            hint: i == 0
+                ? 'e.g. Which features have you worked on?'
+                : 'Question ${i + 1}',
+          ),
           const SizedBox(height: 8),
         ],
         if (_questions.length < 3)
@@ -534,10 +586,19 @@ class _AddRoleState extends ConsumerState<_AddRole> {
               label: 'Open on Art and Artist',
               bold: true,
               on: _open,
-              onTap: () => setState(() => _open = true),
+              onTap: ref.watch(pendingHousesProvider).contains(widget.orgId)
+                  ? () {}
+                  : () => setState(() => _open = true),
             ),
           ],
         ),
+        if (ref.watch(pendingHousesProvider).contains(widget.orgId)) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Public roles unlock once Art and Artist verifies $house.',
+            style: AppText.small,
+          ),
+        ],
         const SizedBox(height: 24),
         AppButton(
           'Add role',
