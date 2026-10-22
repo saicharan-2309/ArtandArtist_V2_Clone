@@ -143,6 +143,7 @@ class Project {
     this.releaseDate,
     this.shared = true,
     this.stills = const [],
+    this.poster = true,
   });
 
   final String id;
@@ -168,6 +169,9 @@ class Project {
   /// Stills shown after the poster in "Posters and stills".
   final List<Media> stills;
 
+  /// False until the house adds art: a title card stands in.
+  final bool poster;
+
   bool get isReleased => stage == 'Released';
 
   Project copyWith({
@@ -192,6 +196,7 @@ class Project {
     releaseDate: releaseDate ?? this.releaseDate,
     shared: shared ?? this.shared,
     stills: stills,
+    poster: media != null || poster,
   );
 }
 

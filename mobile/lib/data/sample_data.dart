@@ -88,6 +88,7 @@ abstract final class Sample {
       languages: ['Telugu', 'Hindi', 'English'],
       verified: true,
       gear: 'Alexa Mini LF, Sony Venice 2',
+      availableFrom: '3 Oct',
     ),
     Person(
       id: 'aditi',
@@ -353,6 +354,7 @@ abstract final class Sample {
       orgIds: const ['konark'],
       media: media['neela']!,
       shared: false,
+      poster: false,
     ),
     Project(
       id: 'neeliraat',

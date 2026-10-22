@@ -181,8 +181,12 @@ final inboxBadgeProvider = Provider<int>((ref) {
           .watch(conversationsProvider)
           .where((c) => c.unread > 0 && !muted.contains(c.id))
           .length +
-      ref
-          .watch(interestsReceivedProvider)
+      [
+            // Interest is received by whoever the viewer is acting as.
+            ...ref.watch(actingProvider) == 'self'
+                ? ref.watch(interestsReceivedProvider)
+                : ref.watch(houseInterestsProvider),
+          ]
           .where((i) => !ref.watch(interestReviewProvider).containsKey(i.id))
           .length;
 });

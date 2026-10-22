@@ -20,6 +20,7 @@ import '../discover/discover_data.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
+import '../notifications/notifications_data.dart';
 import '../notifications/notifications_sheet.dart';
 import 'house_routes.dart';
 import 'identity_sheet.dart';
@@ -187,7 +188,6 @@ class HouseHome extends ConsumerWidget {
     final roles = desk.roles;
     final decisions = desk.decisions;
     final events = desk.events;
-    final following = ref.watch(followingProvider);
     final ranked = rankForRoles(
       c,
       ref.watch(discoverDataProvider).allPeople,
@@ -195,6 +195,8 @@ class HouseHome extends ConsumerWidget {
       house.city,
     ).take(6).toList();
     final people = [for (final (p, _) in ranked) p];
+    final posterW =
+        MediaQuery.sizeOf(context).width - 2 * AppSpace.gutter - 28;
     final insets = MediaQuery.paddingOf(context);
 
     void seeAll(String kind) => context.push(HouseList.path(orgId, kind));
@@ -216,79 +218,120 @@ class HouseHome extends ConsumerWidget {
       color: AppColors.bg,
       child: ListView(
         padding: EdgeInsets.only(
-          top: insets.top + 8,
+          top: insets.top + 18,
           bottom: GlassTabBar.clearance + insets.bottom,
         ),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: 'Acting for ${house.name}. Switch identity',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: () => showIdentitySheet(context),
-                      child: Row(
-                        children: [
-                          OrgMark(house.initials, size: 36),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        house.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w600,
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      label: 'Acting for ${house.name}. Switch identity',
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        onTap: () => showIdentitySheet(context),
+                        child: Row(
+                          children: [
+                            OrgMark(house.initials, size: 36),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          house.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            height: 1.4,
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 5),
+                                      const Icon(
+                                        LucideIcons.chevronDown,
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Acting for the house',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color: AppColors.text2,
                                     ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      LucideIcons.chevronDown,
-                                      size: 14,
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  'Acting for the house',
-                                  style: AppText.meta,
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Notifications',
-                  icon: const Icon(LucideIcons.bell, size: 21),
-                  onPressed: () => showNotificationsSheet(context),
-                ),
-              ],
+                  Semantics(
+                    button: true,
+                    label: 'Notifications',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showNotificationsSheet(context),
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: Stack(
+                          children: [
+                            const Center(
+                              child: Icon(LucideIcons.bell, size: 22),
+                            ),
+                            if (ref.watch(unreadNotificationsProvider) > 0)
+                              Positioned(
+                                left: 23,
+                                top: 9,
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.text,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              12,
+              18,
               AppSpace.gutter,
-              0,
+              14,
             ),
             child: Row(
               children: [
-                Expanded(child: Text(house.city, style: AppText.meta)),
+                Expanded(
+                  child: Text(
+                    house.city,
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
+                  ),
+                ),
                 AppButton(
                   'New project',
                   icon: LucideIcons.plus,
@@ -343,10 +386,16 @@ class HouseHome extends ConsumerWidget {
             section(
               'Needs you',
               _Pad(
-                Column(
-                  children: [
-                    for (final d in decisions.take(3)) _DecisionRow(d, orgId),
-                  ],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: AppColors.hairline)),
+                  ),
+                  child: Column(
+                    children: [
+                      for (final d in decisions.take(3))
+                        _DecisionRow(d, orgId),
+                    ],
+                  ),
                 ),
               ),
               onSeeAll: decisions.length > 3 ? () => seeAll('attention') : null,
@@ -354,13 +403,17 @@ class HouseHome extends ConsumerWidget {
           if (making.isNotEmpty)
             section(
               'Your projects',
-              _Pad(
-                Column(
-                  children: [
-                    for (final p in making.take(3))
-                      _ProjectCard(p, desk: desk, publicPage: false),
-                  ],
-                ),
+              _Rail(
+                gap: 12,
+                children: [
+                  for (final p in making.take(3))
+                    _ProjectCard(
+                      p,
+                      desk: desk,
+                      publicPage: false,
+                      width: posterW,
+                    ),
+                ],
               ),
               onSeeAll: all.length > making.length || making.length > 3
                   ? () => seeAll('projects')
@@ -427,102 +480,11 @@ class HouseHome extends ConsumerWidget {
           if (people.isNotEmpty)
             section(
               roles.isEmpty ? 'People worth knowing' : 'People for your roles',
-              SizedBox(
-                height: 236,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.gutter,
-                  ),
-                  itemCount: people.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) {
-                    final p = people[i];
-                    final on = following.contains(p.id);
-                    return SizedBox(
-                      width: 150,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Pressable(
-                            onTap: () => context.push(Paths.person(p.id)),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadii.m,
-                                  ),
-                                  child: SizedBox(
-                                    width: 150,
-                                    height: 100,
-                                    child: AppPhoto(p.photo),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  p.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  '${p.role} · ${p.city}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.meta,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          if (ranked[i].$2 case final r?)
-                            Pressable(
-                              onTap: () {
-                                ref
-                                    .read(discoverViewProvider.notifier)
-                                    .set(DiscoverView.people);
-                                ref
-                                    .read(discoverFacetsProvider.notifier)
-                                    .set('people.role', r.id);
-                                context.go('/discover');
-                              },
-                              child: Text(
-                                'For ${r.role}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.selected,
-                                ),
-                              ),
-                            )
-                          else
-                            Text(switch (c.verifiedCredits(p.id)) {
-                              0 => p.city,
-                              final n => '$n verified credits',
-                            }, style: AppText.meta),
-                          const Spacer(),
-                          AppButton(
-                            on ? 'Following' : 'Follow',
-                            size: ButtonSize.s,
-                            expand: true,
-                            variant: on
-                                ? ButtonVariant.secondary
-                                : ButtonVariant.primary,
-                            onTap: () => ref
-                                .read(followingProvider.notifier)
-                                .toggle(p.id),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+              _Rail(
+                gap: 12,
+                children: [
+                  for (final (p, fit) in ranked) _PersonCard(p, fit),
+                ],
               ),
               onSeeAll: () {
                 ref
@@ -552,21 +514,38 @@ class HouseHome extends ConsumerWidget {
           if (released.isNotEmpty)
             section(
               'Your released films',
-              _Pad(
-                Column(
-                  children: [
-                    for (final p in released.take(3))
-                      _ProjectCard(p, desk: desk, publicPage: true),
-                  ],
-                ),
+              _Rail(
+                gap: 12,
+                children: [
+                  for (final p in released.take(3))
+                    _ProjectCard(
+                      p,
+                      desk: desk,
+                      publicPage: true,
+                      width: posterW,
+                    ),
+                ],
               ),
               onSeeAll: released.length > 3 ? () => seeAll('releases') : null,
             ),
-          Padding(
-            padding: const EdgeInsets.only(top: 40),
+          Container(
+            margin: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              30,
+              AppSpace.gutter,
+              0,
+            ),
+            padding: const EdgeInsets.only(top: 24),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.hairline)),
+            ),
             child: Column(
               children: [
-                Text("You're up to date.", style: AppText.meta),
+                const Text(
+                  "You're up to date.",
+                  style: TextStyle(fontSize: 15, height: 1.4),
+                ),
+                const SizedBox(height: 12),
                 AppButton(
                   'Find people',
                   icon: LucideIcons.chevronRight,
@@ -587,6 +566,34 @@ class HouseHome extends ConsumerWidget {
   }
 }
 
+/// A sideways rail with the page's side margins (`.dhouse-projects`).
+class _Rail extends StatelessWidget {
+  const _Rail({required this.gap, required this.children});
+
+  final double gap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.gutter,
+      0,
+      AppSpace.gutter + 16,
+      8,
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, w) in children.indexed) ...[
+          if (i > 0) SizedBox(width: gap),
+          w,
+        ],
+      ],
+    ),
+  );
+}
+
 class _Pad extends StatelessWidget {
   const _Pad(this.child);
 
@@ -599,6 +606,8 @@ class _Pad extends StatelessWidget {
   );
 }
 
+/// One "Needs you" row (`.dhouse-decision`): hairline below, the title,
+/// then the fact in ink and the project in grey.
 class _DecisionRow extends ConsumerWidget {
   const _DecisionRow(this.d, this.orgId);
 
@@ -621,9 +630,10 @@ class _DecisionRow extends ConsumerWidget {
         _ => context.push(HousePaths.project(d.projectId)),
       },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: AppDecor.card(),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.hairline)),
+        ),
         child: Row(
           children: [
             Expanded(
@@ -632,31 +642,43 @@ class _DecisionRow extends ConsumerWidget {
                 children: [
                   Text(
                     d.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 17,
+                      height: 1.3,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 3),
                   Text.rich(
                     TextSpan(
                       children: [
                         TextSpan(
                           text: d.fact,
                           style: TextStyle(
+                            fontSize: 12,
                             color: d.kind == 'closing'
                                 ? AppColors.danger
-                                : AppColors.text,
+                                : AppColors.selected,
                           ),
                         ),
                         TextSpan(text: ' · ${project.title}'),
                       ],
                     ),
-                    style: AppText.meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: AppColors.text2,
+                    ),
                   ),
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text2),
+            const SizedBox(width: 12),
+            Icon(LucideIcons.chevronRight, size: 20, color: AppColors.text),
           ],
         ),
       ),
@@ -664,12 +686,61 @@ class _DecisionRow extends ConsumerWidget {
   }
 }
 
+/// The prototype's art for a project with no poster (`.title-card`).
+class _TitleCard extends StatelessWidget {
+  const _TitleCard(this.title, {this.small = false});
+
+  final String title;
+
+  /// In a 64-wide thumbnail (`.dhouse-role .title-card`).
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.dark ? const Color(0xFF050506) : const Color(0xFF06141B),
+    child: Padding(
+      padding: EdgeInsets.all(small ? 6 : 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Container(width: 22, height: 2, color: AppColors.accent),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: small ? 12 : 18,
+              height: 1.05,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFF4EFE6),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A project as a poster card (`.dhouse-project`): 4:5 art in the Home
+/// rail, 4:3 on "See all", then the title, format and one fact.
 class _ProjectCard extends ConsumerWidget {
-  const _ProjectCard(this.p, {required this.desk, required this.publicPage});
+  const _ProjectCard(
+    this.p, {
+    required this.desk,
+    required this.publicPage,
+    this.width,
+    this.aspect = 4 / 5,
+  });
 
   final Project p;
   final HouseDesk desk;
   final bool publicPage;
+  final double? width;
+
+  /// Width over height of the art.
+  final double aspect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -678,13 +749,39 @@ class _ProjectCard extends ConsumerWidget {
         .watch(associationsProvider)
         .where((a) => a.projectId == p.id && a.credit == CreditState.proposed)
         .length;
-    final fact = p.isReleased
-        ? '★ ${desk.c.rating(p.id).toStringAsFixed(1)}'
-        : open > 0
-        ? '$open open ${open == 1 ? 'role' : 'roles'}'
-        : waiting > 0
-        ? '$waiting ${waiting == 1 ? 'credit' : 'credits'} waiting for acceptance'
-        : 'View project';
+    final ratings = desk.c.reviews(p.id).length;
+    final format = p.format
+        .replaceFirst('Feature film', 'Feature')
+        .replaceFirst('Web series', 'Series');
+    const factStyle = TextStyle(fontSize: 13, height: 1.4);
+    final Widget fact = p.isReleased
+        ? Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '★ ${desk.c.rating(p.id).toStringAsFixed(1)}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                TextSpan(
+                  text: ' · $ratings ${ratings == 1 ? 'rating' : 'ratings'}',
+                ),
+              ],
+            ),
+            style: factStyle.copyWith(color: AppColors.text2),
+          )
+        : Text(
+            open > 0
+                ? '$open open ${open == 1 ? 'role' : 'roles'}'
+                : waiting > 0
+                ? '$waiting ${waiting == 1 ? 'credit' : 'credits'} waiting for acceptance'
+                : 'View project',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: factStyle.copyWith(color: AppColors.text2),
+          );
     return Pressable(
       scale: 0.99,
       semanticLabel: 'Open ${p.title}',
@@ -692,82 +789,87 @@ class _ProjectCard extends ConsumerWidget {
         publicPage ? Paths.project(p.id) : HousePaths.project(p.id),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: AppDecor.card(),
+        width: width,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.hairline),
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(22),
+        ),
         clipBehavior: Clip.antiAlias,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 104,
-              height: 120,
+            AspectRatio(
+              aspectRatio: aspect,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  AppPhoto(p.media),
+                  if (p.poster) AppPhoto(p.media) else _TitleCard(p.title),
                   Positioned(
-                    left: 6,
-                    top: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xB3000000),
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                      ),
-                      child: Text(
-                        p.stage,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
+                    left: 14,
+                    top: 14,
+                    child: _Badge(p.stage),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    p.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    format,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
+                  Container(
+                    padding: const EdgeInsets.only(top: 10),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: AppColors.hairline),
                       ),
                     ),
-                    Text(p.format, style: AppText.meta),
-                    const SizedBox(height: 8),
-                    Row(
+                    child: Row(
                       children: [
-                        Expanded(
-                          child: Text(
-                            fact,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
+                        Expanded(child: fact),
                         if (!publicPage) ...[
+                          const SizedBox(width: 8),
                           Icon(
                             p.shared ? LucideIcons.globe : LucideIcons.lock,
-                            size: 14,
+                            size: 16,
                             color: AppColors.text2,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             p.shared ? 'Public' : 'Private',
-                            style: AppText.small,
+                            style: factStyle.copyWith(color: AppColors.text2),
                           ),
                         ],
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -777,6 +879,33 @@ class _ProjectCard extends ConsumerWidget {
   }
 }
 
+/// The stage over a poster (`.dh-badge`).
+class _Badge extends StatelessWidget {
+  const _Badge(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: const Color(0x94000000),
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 12,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    ),
+  );
+}
+
+/// An open role (`.dhouse-role`): the project's art, the role and
+/// project in grey, then interest and closing in ink.
 class _RoleRow extends ConsumerWidget {
   const _RoleRow(this.r, this.desk);
 
@@ -794,17 +923,31 @@ class _RoleRow extends ConsumerWidget {
         : days == 1
         ? 'Closes tomorrow'
         : 'Closes in $days days';
+    final grey = TextStyle(
+      fontSize: 13,
+      height: 1.3,
+      color: AppColors.text2,
+    );
     return Pressable(
       scale: 0.99,
       semanticLabel: 'Manage ${r.role}, ${r.project}',
       onTap: () => context.push(Paths.opportunity(r.id)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.s),
-              child: SizedBox.square(dimension: 56, child: AppPhoto(r.media)),
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox.square(
+                dimension: 64,
+                child: switch (desk.projects
+                    .where((p) => p.title == r.project)
+                    .firstOrNull) {
+                  final p? when !p.poster => _TitleCard(p.title, small: true),
+                  final p? => AppPhoto(p.media),
+                  null => AppPhoto(r.media),
+                },
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -813,25 +956,175 @@ class _RoleRow extends ConsumerWidget {
                 children: [
                   Text(
                     r.role,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: grey.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  Text(r.project, style: AppText.meta),
+                  const SizedBox(height: 1),
+                  Text(
+                    r.project,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: grey.copyWith(height: 1.35),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     [
                       n > 0 ? '$n interested' : 'No interest yet',
                       ?closes,
                     ].join(' · '),
-                    style: const TextStyle(fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.text,
+                    ),
                   ),
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronRight, size: 17, color: AppColors.text2),
+            const SizedBox(width: 12),
+            Icon(LucideIcons.chevronRight, size: 17, color: AppColors.text),
+            const SizedBox(width: 10),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Someone for the house's roles (`.dhouse-person`): a 4:5 photo with
+/// the name, the role they fit, and Follow.
+class _PersonCard extends ConsumerWidget {
+  const _PersonCard(this.p, this.fit);
+
+  final Person p;
+  final Opportunity? fit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    final on = ref.watch(followingProvider).contains(p.id);
+    return SizedBox(
+      width: 180,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Pressable(
+            scale: 0.99,
+            semanticLabel: p.name,
+            onTap: () => context.push(Paths.person(p.id)),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(aspectRatio: 4 / 5, child: AppPhoto(p.photo)),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${p.role} · ${p.city}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: AppColors.text2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Pressable(
+            onTap: () {
+              if (fit case final r?) {
+                ref
+                    .read(discoverViewProvider.notifier)
+                    .set(DiscoverView.people);
+                ref.read(discoverFacetsProvider.notifier).set(
+                  'people.role',
+                  r.id,
+                );
+                context.go('/discover');
+              } else {
+                context.push(Paths.person(p.id));
+              }
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+              child: Text(
+                switch (fit) {
+                  final r? => 'For ${r.role}',
+                  null => switch (c.verifiedCredits(p.id)) {
+                    0 => p.city,
+                    final n => '$n verified credits',
+                  },
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: AppColors.selected,
+                ),
+              ),
+            ),
+          ),
+          Pressable(
+            semanticLabel: on ? 'Following ${p.name}' : 'Follow ${p.name}',
+            onTap: () => ref.read(followingProvider.notifier).toggle(p.id),
+            child: Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: on ? AppColors.actionTint : AppColors.action,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (on) ...[
+                    Icon(LucideIcons.check, size: 16, color: AppColors.text),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    on ? 'Following' : 'Follow',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: on ? AppColors.text : AppColors.onText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -873,14 +1166,30 @@ class HouseList extends ConsumerWidget {
         [
           for (final p in desk.projects)
             if (p.isReleased && p.shared)
-              _ProjectCard(p, desk: desk, publicPage: true),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: _ProjectCard(
+                  p,
+                  desk: desk,
+                  publicPage: true,
+                  aspect: 4 / 3,
+                ),
+              ),
         ],
       ),
       _ => (
         'Your projects',
         [
           for (final p in desk.projects)
-            _ProjectCard(p, desk: desk, publicPage: false),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: _ProjectCard(
+                p,
+                desk: desk,
+                publicPage: false,
+                aspect: 4 / 3,
+              ),
+            ),
         ],
       ),
     };
