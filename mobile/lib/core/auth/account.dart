@@ -1,0 +1,121 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Who a Clerk sign-in is in the database (`ensure_account`).
+class AccountInfo {
+  const AccountInfo({
+    required this.personId,
+    required this.onboarded,
+    required this.linked,
+  });
+
+  final String personId;
+
+  /// Finished the set-up steps; false for someone who just signed up.
+  final bool onboarded;
+
+  /// This sign-in just claimed a waiting profile (a sample account).
+  final bool linked;
+}
+
+/// What the set-up steps save (`createPerson`).
+class Onboarding {
+  const Onboarding({
+    required this.name,
+    required this.headline,
+    required this.craft,
+    required this.otherCrafts,
+    required this.city,
+    required this.languages,
+    required this.intents,
+    required this.openToWork,
+    required this.availableFrom,
+    required this.openToTravel,
+    required this.workWhere,
+    required this.productEmails,
+  });
+
+  final String name;
+  final String headline;
+  final String craft;
+  final List<String> otherCrafts;
+  final String city;
+  final List<String> languages;
+  final Set<String> intents;
+  final bool openToWork;
+
+  /// Null means "from now".
+  final DateTime? availableFrom;
+  final bool openToTravel;
+  final String workWhere;
+  final bool productEmails;
+}
+
+/// Reads and writes the signed-in person's account. Every call carries the
+/// Clerk session token, so the database's access rules apply.
+class AccountRepository {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  /// Creates the account on first sign-in and finds or creates the person.
+  Future<AccountInfo> ensure({String? name}) async {
+    final rows = await _db.rpc<List<dynamic>>(
+      'ensure_account',
+      params: {'display_name': name},
+    );
+    final r = rows.first as Map<String, dynamic>;
+    return AccountInfo(
+      personId: r['person_id'] as String,
+      onboarded: r['onboarded'] as bool,
+      linked: r['linked'] as bool,
+    );
+  }
+
+  /// Saves the set-up steps, the agreements made on the way, and the
+  /// product-email choice.
+  Future<void> completeOnboarding(String personId, Onboarding o) async {
+    final from = o.availableFrom;
+    await _db
+        .from('people')
+        .update({
+          'name': o.name,
+          'headline': o.headline,
+          'craft': o.craft,
+          'other_crafts': o.otherCrafts,
+          'city': o.city,
+          'languages': o.languages,
+          'intents': o.intents.toList(),
+          'open_to_work': o.openToWork,
+          'available_from': from == null
+              ? null
+              : '${from.year.toString().padLeft(4, '0')}-'
+                    '${from.month.toString().padLeft(2, '0')}-'
+                    '${from.day.toString().padLeft(2, '0')}',
+          'open_to_travel': o.openToTravel,
+          'work_where': o.workWhere,
+          'onboarded_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', personId);
+    await _db.from('consents').upsert([
+      for (final (doc, version) in const [
+        ('terms', 'Draft 0.3'),
+        ('privacy', 'Draft 0.3'),
+        ('guidelines', 'Draft 0.3'),
+        ('age', 'confirmed'),
+      ])
+        {'person_id': personId, 'document': doc, 'version': version},
+    ], ignoreDuplicates: true);
+    await _db.from('person_settings').upsert({
+      'person_id': personId,
+      'product_emails': o.productEmails,
+    });
+  }
+}
+
+final accountRepositoryProvider = Provider<AccountRepository>(
+  (ref) => AccountRepository(),
+);
+
+/// The account for a Clerk user id; refreshed after set-up finishes.
+final accountInfoProvider = FutureProvider.family<AccountInfo, String>(
+  (ref, clerkUserId) => ref.read(accountRepositoryProvider).ensure(),
+);

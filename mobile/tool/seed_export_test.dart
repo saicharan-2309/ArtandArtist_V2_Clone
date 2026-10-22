@@ -11,7 +11,6 @@ import 'dart:io';
 import 'package:artonym/core/widgets/app_photo.dart';
 import 'package:artonym/data/events.dart';
 import 'package:artonym/data/house.dart';
-import 'package:artonym/data/models.dart';
 import 'package:artonym/data/profiles.dart';
 import 'package:artonym/data/sample_data.dart';
 import 'package:artonym/features/entry/entry_state.dart';
@@ -170,9 +169,9 @@ void main() {
 
     // People, plus the two house owners the house settings name.
     final emails = {
-      'kiran': 'kiran@example.com',
-      'aditi': 'aditi@example.com',
-      'tara': 'tara@example.com',
+      'kiran': 'kiran+clerk_test@example.com',
+      'aditi': 'aditi+clerk_test@example.com',
+      'tara': 'tara+clerk_test@example.com',
     };
     insert(
       'people',
@@ -346,7 +345,7 @@ void main() {
             q(private.contains(o.id) ? 'private' : 'open'),
             o.closesInDays == null
                 ? 'null'
-                : "current_date + ${o.closesInDays}",
+                : 'current_date + ${o.closesInDays}',
             ago(o.postedAgo, fallbackMinutes: 60),
           ],
       ],

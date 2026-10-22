@@ -109,12 +109,43 @@ insert into r (who, check_name, ok) values
   ('vikram', 'cannot change Konark''s decision on it', (select review from interests where id = 'k1') = 'messaged'),
   ('vikram', 'does not see others'' interest', (select count(*) from interests) = 1);
 
+-- Signing in (ensure_account) -------------------------------------------------------
+reset role;
+insert into people_private (person_id, email) values ('rhea', 'rhea+clerk_test@example.com')
+  on conflict (person_id) do update set email = excluded.email;
+set local role authenticated;
+
+set local request.jwt.claims to '{"sub":"test_someone_else","role":"authenticated","email":"stranger@example.com"}';
+insert into r (who, check_name, ok)
+  select 'new', 'a new sign-in gets a fresh, not-yet-onboarded person',
+         e.person_id <> 'rhea' and not e.onboarded and not e.linked
+  from public.ensure_account('Stranger') e;
+
+set local request.jwt.claims to '{"sub":"test_rhea","role":"authenticated","email":"RHEA+clerk_test@example.com"}';
+insert into r (who, check_name, ok)
+  select 'rhea', 'her verified email claims the waiting profile', e.person_id = 'rhea' and e.linked and e.onboarded
+  from public.ensure_account() e;
+insert into r (who, check_name, ok)
+  select 'rhea', 'signing in again returns the same person', e.person_id = 'rhea' and not e.linked
+  from public.ensure_account() e;
+
+set local request.jwt.claims to '{"sub":"test_copycat","role":"authenticated","email":"rhea@example.com"}';
+insert into r (who, check_name, ok)
+  select 'copycat', 'a different email cannot claim her', e.person_id <> 'rhea'
+  from public.ensure_account() e;
+
+set local request.jwt.claims to '{"sub":"test_noemail","role":"authenticated"}';
+insert into r (who, check_name, ok)
+  select 'noemail', 'no email in the token still signs in, as a new person', e.person_id is not null and not e.linked
+  from public.ensure_account() e;
+
 -- Signed out ---------------------------------------------------------------------------
 reset role;
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select pg_temp.expect_error('anon', 'cannot call issue_credit', $$select public.issue_credit('a-neela-pending-ravi', 'x')$$);
 select pg_temp.expect_error('anon', 'cannot call create_house', $$select public.create_house('x', '', '', null, null, '')$$);
+select pg_temp.expect_error('anon', 'cannot call ensure_account', $$select public.ensure_account()$$);
 
 reset role;
 select who, check_name, ok from r order by n;

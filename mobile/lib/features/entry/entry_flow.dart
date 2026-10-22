@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:clerk_auth/clerk_auth.dart' show ClerkError, Status, Strategy;
+import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuthState;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/auth/account.dart';
 import '../../core/session.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
@@ -110,17 +113,141 @@ String _img(String name) => 'assets/images/brand/entry/$name.jpg';
 
 /// First run: a short intro, sign-in, the agreement, then four setup steps.
 class EntryFlow extends ConsumerStatefulWidget {
-  const EntryFlow({this.skipIntro = false, super.key});
+  const EntryFlow({
+    this.skipIntro = false,
+    this.auth,
+    this.personId,
+    this.onFinished,
+    super.key,
+  });
 
   /// Returning visitors (after signing out) start at the welcome screen.
   final bool skipIntro;
+
+  /// Real sign-in through Clerk; null with sample data.
+  final ClerkAuthState? auth;
+
+  /// Signed in but not set up yet: the flow starts at the agreement and
+  /// saves the set-up steps to this person.
+  final String? personId;
+
+  /// Set-up saved; the gate reloads the account.
+  final VoidCallback? onFinished;
 
   @override
   ConsumerState<EntryFlow> createState() => _EntryFlowState();
 }
 
 class _EntryFlowState extends ConsumerState<EntryFlow> {
-  late _Stage _stage = widget.skipIntro ? _Stage.welcome : _Stage.intro;
+  late _Stage _stage = widget.personId != null
+      ? _Stage.consent
+      : widget.skipIntro
+      ? _Stage.welcome
+      : _Stage.intro;
+
+  /// Real sign-in (Clerk) rather than the sample accounts.
+  bool get _real => widget.auth != null;
+
+  /// A request to Clerk or the database is in flight.
+  bool _busy = false;
+
+  /// The code was sent for a new account rather than a sign-in.
+  bool _signingUp = false;
+
+  /// Clerk's test addresses take this code and send no email.
+  static const _clerkTestCode = '424242';
+
+  bool get _clerkTestEmail => _email.text.contains('+clerk_test');
+
+  static bool _isNotFound(ClerkError e) =>
+      e.errors?.errors?.any((x) => x.code == 'form_identifier_not_found') ??
+      false;
+
+  static String _clerkMessage(ClerkError e) =>
+      e.errors?.errors?.firstOrNull?.fullMessage ??
+      'Something went wrong. Try again.';
+
+  /// "Continue": signs in if the email has an account, otherwise starts
+  /// a new one (unless they chose "Sign in"); either way a code is sent.
+  Future<void> _sendCode() async {
+    final auth = widget.auth!;
+    final email = _email.text.trim().toLowerCase();
+    setState(() {
+      _busy = true;
+      _emailError = null;
+    });
+    try {
+      try {
+        await auth.attemptSignIn(
+          strategy: Strategy.emailCode,
+          identifier: email,
+        );
+        _signingUp = false;
+      } on ClerkError catch (e) {
+        if (!_isNotFound(e)) rethrow;
+        if (_signingIn) {
+          setState(() => _notFound = email);
+          return _go(_Stage.notFound);
+        }
+        await auth.attemptSignUp(
+          strategy: Strategy.emailCode,
+          emailAddress: email,
+        );
+        _signingUp = true;
+      }
+      if (mounted) _go(_Stage.code);
+    } on ClerkError catch (e) {
+      if (mounted) setState(() => _emailError = _clerkMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Checks the code with Clerk. Once it's right the gate takes over.
+  Future<void> _verifyCode(String code) async {
+    if (_busy) return;
+    final auth = widget.auth!;
+    setState(() {
+      _busy = true;
+      _codeError = null;
+    });
+    try {
+      if (_signingUp) {
+        await auth.attemptSignUp(strategy: Strategy.emailCode, code: code);
+      } else {
+        await auth.attemptSignIn(strategy: Strategy.emailCode, code: code);
+      }
+      if (auth.user == null && mounted) {
+        // The code was right but the account needs more than we ask for
+        // (a Clerk setting, such as a required password).
+        final held = auth.client.signUp?.status == Status.missingRequirements;
+        setState(
+          () => _codeError = held
+              ? "We couldn't finish creating your account. Try again in a moment."
+              : "That code didn't match. Check it and try again.",
+        );
+      }
+    } on ClerkError catch (e) {
+      final wrong =
+          e.errors?.errors?.any(
+            (x) =>
+                x.code == 'form_code_incorrect' ||
+                x.code == 'verification_failed',
+          ) ??
+          false;
+      if (mounted) {
+        setState(
+          () => _codeError = wrong
+              ? "That code didn't match. Check it and try again."
+              : _clerkMessage(e),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String? _emailError;
   int _slide = 0;
 
   // Collected answers.
@@ -216,6 +343,24 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     }
     if (account != null && _name.text.isEmpty) _name.text = account.name;
     _go(_Stage.consent);
+  }
+
+  /// Apple or Google: the browser with Clerk, or the sample accounts.
+  void _continueWith(String kind) => _real ? _sso(kind) : _pickAccount(kind);
+
+  /// Opens Google or Apple in the browser; Clerk finishes the sign-in when
+  /// the browser hands back to the app, and the gate takes over.
+  Future<void> _sso(String kind) async {
+    final name = kind == 'google' ? 'Google' : 'Apple';
+    await widget.auth!.ssoSignIn(
+      context,
+      kind == 'google' ? Strategy.oauthGoogle : Strategy.oauthApple,
+      onError: (_) {
+        if (mounted) {
+          showToast(context, "Couldn't continue with $name. Try again.");
+        }
+      },
+    );
   }
 
   /// "Choose an account" / "Sign in with Apple" (`j_`).
@@ -333,7 +478,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     if (_stage == _Stage.signin) return _go(_Stage.welcome);
     if (_stage == _Stage.notFound) return _go(_Stage.signin);
     if (_stage == _Stage.code && _signingIn) return _go(_Stage.signin);
-    if (_stage == _Stage.consent) return _go(_Stage.welcome);
+    if (_stage == _Stage.consent) {
+      if (widget.personId != null) {
+        widget.auth?.signOut();
+        return;
+      }
+      return _go(_Stage.welcome);
+    }
     if (i > 1) _go(order[i - 1]);
   }
 
@@ -397,7 +548,56 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       final extra = ref.read(profileExtraProvider(c.viewer.id));
       ref.read(viewerExtraProvider.notifier).set(extra.copyWith(reel: _reel));
     }
+    if (_real && widget.personId != null) {
+      _saveAccount(base.name, base.city);
+      return;
+    }
     ref.read(onboardedProvider.notifier).finish();
+  }
+
+  /// Real sign-up: the set-up steps go to the database, then the gate
+  /// reloads the account and opens the app.
+  Future<void> _saveAccount(String fallbackName, String fallbackCity) async {
+    final craft = craftCatalog.where((d) => d.id == _craftId).firstOrNull;
+    final city = _city ?? fallbackCity;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(accountRepositoryProvider)
+          .completeOnboarding(
+            widget.personId!,
+            Onboarding(
+              name: _name.text.trim().isEmpty
+                  ? fallbackName
+                  : _name.text.trim(),
+              headline: craft?.person ?? '',
+              craft: craft?.id ?? '',
+              otherCrafts: const [],
+              city: city,
+              languages: [
+                for (final l in languages)
+                  if (_langs.contains(l)) l,
+              ],
+              intents: _intents,
+              openToWork:
+                  _intents.contains('work') || _intents.contains('collab'),
+              availableFrom: _startNow ? null : _startFrom,
+              openToTravel: _travel,
+              workWhere: '$city${_travel ? ' · will travel' : ''}',
+              productEmails: _productEmails,
+            ),
+          );
+      widget.onFinished?.call();
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          context,
+          "Couldn't save your profile. Check your connection and try again.",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -667,7 +867,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
     void provider(String kind) {
       _signingIn = false;
-      _pickAccount(kind);
+      _continueWith(kind);
     }
 
     return Scaffold(
@@ -931,7 +1131,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           hint: 'you@example.com',
           errorText: _emailTried && !_emailOk
               ? 'Enter an email address, like name@example.com.'
-              : null,
+              : _emailError,
         ),
       ],
     ),
@@ -943,10 +1143,15 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       'Continue',
       size: ButtonSize.l,
       expand: true,
+      busy: _busy,
       onTap: () {
         if (!_emailOk) return setState(() => _emailTried = true);
         _emailTried = false;
-        _go(_Stage.code);
+        if (_real) {
+          _sendCode();
+        } else {
+          _go(_Stage.code);
+        }
       },
     ),
   ];
@@ -957,6 +1162,10 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   String? _codeError;
 
   void _checkCode(String code) {
+    if (_real) {
+      _verifyCode(code);
+      return;
+    }
     if (code != _testCode) {
       return setState(
         () => _codeError = "That code didn't match. Check it and try again.",
@@ -987,14 +1196,25 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         ),
         style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
       ),
-      TestCodeNote(
-        what: 'email',
-        code: _testCode,
-        onUse: () {
-          _code.text = _testCode;
-          _checkCode(_testCode);
-        },
-      ),
+      // Sample mode always; with Clerk, only for its test addresses.
+      if (!_real)
+        TestCodeNote(
+          what: 'email',
+          code: _testCode,
+          onUse: () {
+            _code.text = _testCode;
+            _checkCode(_testCode);
+          },
+        )
+      else if (_clerkTestEmail)
+        TestCodeNote(
+          what: 'email',
+          code: _clerkTestCode,
+          onUse: () {
+            _code.text = _clerkTestCode;
+            _checkCode(_clerkTestCode);
+          },
+        ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1020,6 +1240,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         'Verify',
         size: ButtonSize.l,
         expand: true,
+        busy: _busy,
         onTap: _code.text.length == 6 ? () => _checkCode(_code.text) : null,
       ),
       Wrap(
@@ -1035,6 +1256,13 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 _startResend();
                 _code.clear();
                 setState(() => _codeError = null);
+                if (_real) {
+                  unawaited(
+                    widget.auth!
+                        .resendCode(Strategy.emailCode)
+                        .then((_) {}, onError: (Object _) {}),
+                  );
+                }
               },
               child: const Text(
                 'Resend code',
@@ -1094,7 +1322,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     'Continue with Apple',
     const Icon(Icons.apple, color: Colors.white, size: 19),
     dark: true,
-    onTap: () => _pickAccount('apple'),
+    onTap: () => _continueWith('apple'),
   );
 
   Widget get _googleButton => _providerButton(
@@ -1107,7 +1335,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         color: Color(0xFF4285F4),
       ),
     ),
-    onTap: () => _pickAccount('google'),
+    onTap: () => _continueWith('google'),
   );
 
   /// "Sign in": Apple, Google, or an email code (`w_`).

@@ -2,17 +2,22 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/account.dart';
 import '../../../core/auth/clerk_token_bridge.dart';
 import '../../../core/config/env.dart';
+import '../../../core/session.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../data/sample_data.dart';
 import '../../entry/entry_flow.dart';
 import '../../entry/entry_state.dart';
-import 'sign_in_screen.dart';
 
-/// Shows [child] when signed in and the Clerk sign-in screen otherwise, and
-/// hands the current auth state to [ClerkTokenBridge].
+/// Decides what the app shows: the entry flow when signed out, the set-up
+/// steps for someone who just signed up, and [child] once they're in.
 ///
-/// Without a Clerk key (front-end work with sample data) it shows the
-/// entry flow on first run, then [child].
+/// With Clerk configured, sign-in is real and the account comes from the
+/// database. Without a key (front-end work with sample data) the entry
+/// flow stands in for sign-up until finished.
 class AuthGate extends ConsumerWidget {
   const AuthGate({required this.child, super.key});
 
@@ -21,7 +26,6 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!Env.clerkConfigured) {
-      // Sample mode: the entry flow stands in for sign-up until finished.
       if (ref.watch(onboardedProvider)) return child;
       return EntryFlow(
         skipIntro: ref.read(onboardedProvider.notifier).introSeen,
@@ -30,14 +34,137 @@ class AuthGate extends ConsumerWidget {
 
     final bridge = ref.watch(clerkTokenBridgeProvider);
     return ClerkAuthBuilder(
-      signedInBuilder: (context, authState) {
-        bridge.attach(authState);
-        return child;
+      signedInBuilder: (context, auth) {
+        bridge.attach(auth);
+        return _SignedIn(auth: auth, child: child);
       },
-      signedOutBuilder: (context, authState) {
-        bridge.attach(authState);
-        return const SignInScreen();
+      signedOutBuilder: (context, auth) {
+        bridge.attach(auth);
+        // Signed out: the next sign-in starts from the base sample.
+        if (Sample.viewerId != 'kiran') {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => AppSession.switchTo('kiran'),
+          );
+        }
+        return EntryFlow(
+          auth: auth,
+          skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+        );
       },
     );
   }
+}
+
+/// The sample people a sign-in can be, and how they start (`Vp`).
+const _sampleStarts = {
+  'kiran': (acting: 'self', policy: false),
+  'aditi': (acting: 'konark', policy: false),
+  'tara': (acting: 'self', policy: true),
+};
+
+class _SignedIn extends ConsumerWidget {
+  const _SignedIn({required this.auth, required this.child});
+
+  final ClerkAuthState auth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userId = auth.user!.id;
+    final account = ref.watch(accountInfoProvider(userId));
+    return account.when(
+      loading: () => const _Waiting(),
+      error: (e, _) => _Failed(
+        onRetry: () => ref.invalidate(accountInfoProvider(userId)),
+        onSignOut: auth.signOut,
+      ),
+      data: (a) {
+        // Kiran, Aditi or Tara: the app shows their sample world.
+        if (_sampleStarts[a.personId] case final start?
+            when Sample.viewerId != a.personId) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => AppSession.switchTo(
+              a.personId,
+              acting: start.acting,
+              policyUpdate: start.policy,
+              toast: 'Welcome back, ${_firstName(a.personId)}',
+            ),
+          );
+          return const _Waiting();
+        }
+        if (!a.onboarded) {
+          return EntryFlow(
+            auth: auth,
+            personId: a.personId,
+            onFinished: () => ref.invalidate(accountInfoProvider(userId)),
+          );
+        }
+        return child;
+      },
+    );
+  }
+
+  static String _firstName(String personId) =>
+      Sample.people.firstWhere((p) => p.id == personId).name.split(' ').first;
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.bg,
+    child: Center(
+      child: SizedBox.square(
+        dimension: 28,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.5,
+          color: AppColors.text2,
+        ),
+      ),
+    ),
+  );
+}
+
+class _Failed extends StatelessWidget {
+  const _Failed({required this.onRetry, required this.onSignOut});
+
+  final VoidCallback onRetry;
+  final Future<void> Function() onSignOut;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.bg,
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.gutter),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              "We couldn't load your account",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Check your connection and try again.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: AppColors.text2),
+            ),
+            const SizedBox(height: 24),
+            AppButton('Try again', size: ButtonSize.l, onTap: onRetry),
+            const SizedBox(height: 8),
+            AppButton(
+              'Sign out',
+              size: ButtonSize.l,
+              variant: ButtonVariant.plain,
+              onTap: onSignOut,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

@@ -261,9 +261,9 @@ update public.people set
 where id = 'teja';
 
 insert into public.people_private (person_id, email) values
-  ('kiran', 'kiran@example.com'),
-  ('aditi', 'aditi@example.com'),
-  ('tara', 'tara@example.com')
+  ('kiran', 'kiran+clerk_test@example.com'),
+  ('aditi', 'aditi+clerk_test@example.com'),
+  ('tara', 'tara+clerk_test@example.com')
 on conflict do nothing;
 
 insert into public.person_settings (person_id, product_emails) values
