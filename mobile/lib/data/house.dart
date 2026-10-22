@@ -361,6 +361,17 @@ class HouseInterests extends Notifier<List<Interest>> {
     ),
   ];
 
+  /// Interest since withdrawn (`withdrawn: true`): shown under "No
+  /// longer interested", never counted.
+  static const withdrawn = [
+    Interest(
+      id: 'k5',
+      personId: 'teja',
+      opportunityId: 'o-neela-dop',
+      time: '2d',
+    ),
+  ];
+
   void dismiss(String id) => state = [
     for (final i in state)
       if (i.id != id) i,

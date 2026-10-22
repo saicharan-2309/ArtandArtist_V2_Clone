@@ -117,8 +117,11 @@ class OpportunityScreen extends ConsumerWidget {
     } else if (mine) {
       action = AppButton(
         interestCount > 0 ? 'Review $interestCount' : 'Review interest',
-        onTap: () =>
-            showReviewInterestSheet(context, asId: houseRole ? o.orgId : null),
+        onTap: () => showReviewInterestSheet(
+          context,
+          asId: houseRole ? o.orgId : null,
+          opportunityId: o.id,
+        ),
       );
     } else if (blocked) {
       title = 'You blocked $owner';
@@ -279,27 +282,41 @@ class OpportunityScreen extends ConsumerWidget {
                               ),
                             ),
                             if (mine && closedReason == null) ...[
-                              const SizedBox(height: 8),
+                              // `.link` then `.link--muted`, 18 apart.
+                              const SizedBox(height: 4),
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  AppButton(
-                                    'Edit role',
-                                    size: ButtonSize.s,
-                                    variant: ButtonVariant.plain,
+                                  GestureDetector(
                                     onTap: () => showEditRoleSheet(
                                       context,
                                       ref,
                                       role: o,
                                     ),
+                                    child: Text(
+                                      'Edit role',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 1.6,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.text,
+                                      ),
+                                    ),
                                   ),
-                                  AppButton(
-                                    'Close role',
-                                    size: ButtonSize.s,
-                                    variant: ButtonVariant.plain,
+                                  const SizedBox(width: 18),
+                                  GestureDetector(
                                     onTap: () => showCloseRoleSheet(
                                       context,
                                       ref,
                                       role: o,
+                                    ),
+                                    child: Text(
+                                      'Close role',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        height: 1.4,
+                                        color: AppColors.text,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -382,6 +399,50 @@ class OpportunityScreen extends ConsumerWidget {
                                 o.highlight!,
                                 style: AppText.meta.copyWith(fontSize: 15),
                               ),
+                            ],
+                            // The role's questions, for the house and for
+                            // roles that take messages.
+                            if (o.questions.isNotEmpty &&
+                                (mine || o.allowDM == true)) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 28,
+                                ),
+                                child: Divider(
+                                  height: 1,
+                                  color: AppColors.line,
+                                ),
+                              ),
+                              const DetailSectionTitle('Questions'),
+                              for (final (i, q) in o.questions.indexed)
+                                Padding(
+                                  padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SizedBox(
+                                        width: 20,
+                                        child: Text(
+                                          '${i + 1}.',
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          q,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                             TrustNote(
                               onReport: () => showReportSheet(

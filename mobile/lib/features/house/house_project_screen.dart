@@ -7,6 +7,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/dashed_box.dart';
 import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
@@ -70,14 +71,14 @@ class HouseProjectScreen extends ConsumerWidget {
     ];
     final format = base.format.split(' · ');
 
-    Widget section(String t, {Widget? sub}) => Padding(
-      padding: const EdgeInsets.only(top: 32, bottom: 10),
+    Widget section(String t, {Widget? sub, double top = 28}) => Padding(
+      padding: EdgeInsets.only(top: top, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(t, style: AppText.sectionTitle),
           if (sub != null)
-            Padding(padding: const EdgeInsets.only(top: 4), child: sub),
+            Padding(padding: const EdgeInsets.only(top: 3), child: sub),
         ],
       ),
     );
@@ -93,336 +94,387 @@ class HouseProjectScreen extends ConsumerWidget {
 
     final pendingHouse = ref.watch(pendingHousesProvider).contains(orgId);
     final member = ref.watch(membershipsProvider).any((m) => m.orgId == orgId);
-    return PageScaffold(
-      actions: [
-        if (base.shared)
-          TextButton(
-            onPressed: () => context.push(Paths.project(id)),
-            child: Text(
-              'View public page',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppColors.text,
-              ),
-            ),
-          ),
-      ],
+    final insets = MediaQuery.paddingOf(context);
+    return Scaffold(
+      backgroundColor: AppColors.bg,
       body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          4,
-          AppSpace.gutter,
-          32 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: EdgeInsets.only(top: insets.top, bottom: 48 + insets.bottom),
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.l),
-            child: SizedBox(height: 220, child: AppPhoto(base.media)),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            [
-              ...format.map((f) => f.replaceAll(' film', '')),
-              stage,
-            ].join(' · '),
-            style: TextStyle(fontSize: 15, color: AppColors.text2),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w600,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Row(
-            children: [
-              Icon(
-                base.shared ? LucideIcons.globe : LucideIcons.lock,
-                size: 14,
-                color: AppColors.text2,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                base.shared ? 'Public as $title' : 'Private project',
-                style: TextStyle(fontSize: 15, color: AppColors.text2),
-              ),
-            ],
-          ),
-          if (!mine) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Flexible(
+          NavBar(
+            actions: [
+              if (base.shared)
+                TextButton(
+                  onPressed: () => context.push(Paths.project(id)),
                   child: Text(
-                    member
-                        ? "You're viewing as yourself."
-                        : "You're viewing as yourself. Only ${house.name} can make changes.",
-                    style: AppText.meta.copyWith(fontSize: 14),
+                    'View public page',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
-                if (member)
-                  AppButton(
-                    'Switch to ${house.name}',
-                    size: ButtonSize.s,
-                    variant: ButtonVariant.plain,
-                    onTap: () => switchActing(context, ref, orgId),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (base.poster) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 10,
+                      child: AppPhoto(base.media),
+                    ),
                   ),
-              ],
-            ),
-          ],
-          if (pendingHouse) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Verification pending. You can prepare this project privately; opening roles, sharing and credits unlock once Art and Artist verifies ${house.name}.',
-              style: AppText.meta.copyWith(fontSize: 14),
-            ),
-          ],
-          if (!base.shared) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.fill,
-                borderRadius: BorderRadius.circular(AppRadii.l),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Not announced',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  const SizedBox(height: 18),
+                ] else
+                  const SizedBox(height: 24),
+                Text(
+                  [
+                    ...format.map(
+                      (f) => f
+                          .replaceAll(' film', '')
+                          .replaceAll('Web series', 'Series'),
+                    ),
+                    stage,
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 15, color: AppColors.text2),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                    height: 1.05,
                   ),
-                  const SizedBox(height: 4),
-                  Text("Share when you're ready.", style: AppText.meta),
-                  const SizedBox(height: 12),
-                  AppButton(
-                    'Share on Art and Artist',
-                    onTap: mine && !pendingHouse
-                        ? () => showShareProjectSheet(context, id)
-                        : null,
+                ),
+                Row(
+                  children: [
+                    Icon(
+                      base.shared ? LucideIcons.globe : LucideIcons.lock,
+                      size: 14,
+                      color: AppColors.text2,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      base.shared ? 'Public as $title' : 'Private project',
+                      style: TextStyle(fontSize: 15, color: AppColors.text2),
+                    ),
+                  ],
+                ),
+                if (!mine) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          member
+                              ? "You're viewing as yourself."
+                              : "You're viewing as yourself. Only ${house.name} can make changes.",
+                          style: AppText.meta.copyWith(fontSize: 14),
+                        ),
+                      ),
+                      if (member)
+                        AppButton(
+                          'Switch to ${house.name}',
+                          size: ButtonSize.s,
+                          variant: ButtonVariant.plain,
+                          onTap: () => switchActing(context, ref, orgId),
+                        ),
+                    ],
                   ),
                 ],
-              ),
-            ),
-          ],
-          section(
-            'Trailers and teasers',
-            sub: Text(
-              'One version per language. Drafts stay here; published versions show on the public page.',
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.4,
-                color: AppColors.text2,
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              'Add trailer or teaser',
-              icon: LucideIcons.plus,
-              variant: ButtonVariant.outline,
-              onTap: mine
-                  ? () => showToast(
-                      context,
-                      'Trailer upload arrives with media storage',
-                    )
-                  : null,
-            ),
-          ),
-          if (roles.isNotEmpty || mine) ...[
-            section('Roles'),
-            divided([
-              for (final o in roles)
-                _RoleRow(
-                  role: o,
-                  house: house.name,
-                  private: private.contains(o.id),
-                  closed: closed[o.id],
-                  interested: interests
-                      .where((i) => i.opportunityId == o.id)
-                      .length,
-                  onTap: mine
-                      ? () => showRoleMenu(context, ref, role: o, orgId: orgId)
-                      : () => context.push(Paths.opportunity(o.id)),
-                  onAction:
-                      mine && private.contains(o.id) && closed[o.id] == null
-                      ? () => confirmOpenRole(context, ref, o)
-                      : () => context.push(Paths.opportunity(o.id)),
-                ),
-            ]),
-            if (roles.isEmpty) Text('No roles yet.', style: AppText.meta),
-            if (mine) ...[
-              const SizedBox(height: 12),
-              AppButton(
-                'Add role',
-                icon: LucideIcons.plus,
-                expand: true,
-                variant: ButtonVariant.outline,
-                onTap: () =>
-                    showAddRoleSheet(context, project: base, orgId: orgId),
-              ),
-            ],
-          ],
-          section(
-            'People on this project',
-            sub: privateNote('Private associations'),
-          ),
-          divided([
-            for (final a in people)
-              InkWell(
-                onTap: mine
-                    ? () =>
-                          showAssociationSheet(context, ref, a: a, orgId: orgId)
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      if (a.personId != null)
-                        PartyAvatar(a.personId!, size: 44)
-                      else
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.fill,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            a.name![0],
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: AppColors.text2,
-                            ),
+                if (pendingHouse) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Verification pending. You can prepare this project privately; opening roles, sharing and credits unlock once Art and Artist verifies ${house.name}.',
+                    style: AppText.meta.copyWith(fontSize: 14),
+                  ),
+                ],
+                if (!base.shared) ...[
+                  const SizedBox(height: 21),
+                  DashedBox(
+                    color: AppColors.text.withValues(alpha: 0.25),
+                    fill: AppColors.tint,
+                    padding: const EdgeInsets.all(17),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Not announced',
+                          style: TextStyle(
+                            fontSize: 17,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              a.personId == null
-                                  ? a.name!
-                                  : c.person(a.personId!).name,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              a.workingRole,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: AppColors.text2,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 6),
+                        Text(
+                          'Share when you’re ready.',
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            color: AppColors.text2,
+                          ),
                         ),
-                      ),
-                      StatusPill(
-                        a.onApp
-                            ? creditLabel(a.credit)
-                            : 'Not on Art and Artist',
-                      ),
-                    ],
+                        const SizedBox(height: 18),
+                        AppButton(
+                          'Share on Art and Artist',
+                          onTap: mine && !pendingHouse
+                              ? () => showShareProjectSheet(context, id)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                section(
+                  'Trailers and teasers',
+                  top: base.shared ? 44 : 28,
+                  sub: Text(
+                    base.shared
+                        ? 'One version per language. Drafts stay here; published versions show on the public page.'
+                        : 'One version per language. Drafts stay here; published versions show on the public page once the project is shared.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: AppColors.text2,
+                    ),
                   ),
                 ),
-              ),
-          ]),
-          if (people.isEmpty)
-            Text(
-              'No one added yet.',
-              style: TextStyle(fontSize: 15, color: AppColors.text2),
-            ),
-          if (mine) ...[
-            const SizedBox(height: 12),
-            AppButton(
-              'Add person',
-              icon: LucideIcons.plus,
-              expand: true,
-              variant: ButtonVariant.outline,
-              onTap: () =>
-                  showAddPersonSheet(context, projectId: id, orgId: orgId),
-            ),
-          ],
-          section('Credits'),
-          if (credits.isEmpty)
-            Text(
-              'No credits issued yet.',
-              style: TextStyle(fontSize: 15, color: AppColors.text2),
-            )
-          else
-            divided([
-              for (final (name, line, state, correction) in credits)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 3),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppButton(
+                    'Add trailer or teaser',
+                    icon: LucideIcons.plus,
+                    variant: ButtonVariant.outline,
+                    onTap: mine
+                        ? () => showToast(
+                            context,
+                            'Trailer upload arrives with media storage',
+                          )
+                        : null,
+                  ),
+                ),
+                if (roles.isNotEmpty || mine) ...[
+                  section('Roles'),
+                  divided([
+                    for (final o in roles)
+                      _RoleRow(
+                        role: o,
+                        house: house.name,
+                        private: private.contains(o.id),
+                        closed: closed[o.id],
+                        interested: interests
+                            .where((i) => i.opportunityId == o.id)
+                            .length,
+                        onTap: mine
+                            ? () => showRoleMenu(
+                                context,
+                                ref,
+                                role: o,
+                                orgId: orgId,
+                              )
+                            : () => context.push(Paths.opportunity(o.id)),
+                        onAction:
+                            mine &&
+                                private.contains(o.id) &&
+                                closed[o.id] == null
+                            ? () => confirmOpenRole(context, ref, o)
+                            : () => context.push(Paths.opportunity(o.id)),
+                      ),
+                  ]),
+                  if (roles.isEmpty)
+                    Text(
+                      'No roles yet.',
+                      style: TextStyle(fontSize: 15, color: AppColors.text2),
+                    ),
+                  if (mine) ...[
+                    AppButton(
+                      'Add role',
+                      icon: LucideIcons.plus,
+                      expand: true,
+                      variant: ButtonVariant.outline,
+                      onTap: () => showAddRoleSheet(
+                        context,
+                        project: base,
+                        orgId: orgId,
+                      ),
+                    ),
+                  ],
+                ],
+                section(
+                  'People on this project',
+                  sub: privateNote('Private associations'),
+                ),
+                divided([
+                  for (final a in people)
+                    InkWell(
+                      onTap: mine
+                          ? () => showAssociationSheet(
+                              context,
+                              ref,
+                              a: a,
+                              orgId: orgId,
+                            )
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
                           children: [
-                            Text(
-                              name,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              line,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: AppColors.text2,
-                              ),
-                            ),
-                            if (correction != null)
-                              Text(
-                                correction,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.danger,
+                            if (a.personId != null)
+                              PartyAvatar(a.personId!, size: 40)
+                            else
+                              Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface2,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  a.name![0],
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    a.personId == null
+                                        ? a.name!
+                                        : c.person(a.personId!).name,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      height: 1.3,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    a.workingRole,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      height: 1.35,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            StatusPill(
+                              a.onApp
+                                  ? creditLabel(a.credit)
+                                  : 'Not on Art and Artist',
+                            ),
                           ],
                         ),
                       ),
-                      StatusPill(
-                        creditLabel(state),
-                        strong: state == CreditState.accepted,
-                      ),
-                    ],
+                    ),
+                ]),
+                if (people.isEmpty)
+                  Text(
+                    'No one added yet.',
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
                   ),
+                if (mine) ...[
+                  AppButton(
+                    'Add person',
+                    icon: LucideIcons.plus,
+                    expand: true,
+                    variant: ButtonVariant.outline,
+                    onTap: () => showAddPersonSheet(
+                      context,
+                      projectId: id,
+                      orgId: orgId,
+                    ),
+                  ),
+                ],
+                section('Credits'),
+                if (credits.isEmpty)
+                  Text(
+                    'No credits issued yet.',
+                    style: TextStyle(fontSize: 15, color: AppColors.text2),
+                  )
+                else
+                  divided([
+                    for (final (name, line, state, correction) in credits)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    line,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                  if (correction != null)
+                                    Text(
+                                      correction,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: AppColors.danger,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            StatusPill(
+                              creditLabel(state),
+                              strong: state == CreditState.accepted,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ]),
+                section('Details'),
+                Group(
+                  outlined: true,
+                  note: base.shared
+                      ? 'Changes to these show on the public page.'
+                      : 'Private until you share.',
+                  children: [
+                    for (final (label, value) in [
+                      ('Public title', base.shared ? title : 'Not set'),
+                      ('Logline', logline.isEmpty ? 'Not set' : 'Added'),
+                      ('Artwork', base.poster ? 'Added' : 'Not set'),
+                      ('Stage', stage),
+                    ])
+                      GroupRow(
+                        label: label,
+                        value: value,
+                        onTap: mine
+                            ? () => showProjectDetailsSheet(context, id)
+                            : null,
+                      ),
+                  ],
                 ),
-            ]),
-          section('Details'),
-          Group(
-            note: base.shared
-                ? 'Changes to these show on the public page.'
-                : 'Private until you share.',
-            children: [
-              for (final (label, value) in [
-                ('Public title', base.shared ? title : 'Not set'),
-                ('Logline', logline.isEmpty ? 'Not set' : 'Added'),
-                ('Artwork', 'Added'),
-                ('Stage', stage),
-              ])
-                GroupRow(
-                  label: label,
-                  value: value,
-                  onTap: mine
-                      ? () => showProjectDetailsSheet(context, id)
-                      : null,
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -459,7 +511,7 @@ class _RoleRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
             Expanded(
@@ -470,10 +522,10 @@ class _RoleRow extends StatelessWidget {
                     role.role,
                     style: const TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 2),
                   Row(
                     children: [
                       Icon(
@@ -482,15 +534,16 @@ class _RoleRow extends StatelessWidget {
                             : private
                             ? LucideIcons.lock
                             : LucideIcons.globe,
-                        size: 13,
+                        size: 14,
                         color: AppColors.text2,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           status,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
+                            height: 1.35,
                             color: AppColors.text2,
                           ),
                         ),
@@ -500,7 +553,7 @@ class _RoleRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             if (closed == null)
               AppButton(
                 private ? 'Open on Art and Artist' : 'View',

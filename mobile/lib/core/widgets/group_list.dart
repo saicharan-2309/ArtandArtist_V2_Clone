@@ -10,6 +10,7 @@ class Group extends StatelessWidget {
     this.title,
     this.note,
     this.flat = false,
+    this.outlined = false,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class Group extends StatelessWidget {
 
   /// No fill: rows sit on the page with hairlines (settings lists).
   final bool flat;
+
+  /// On the page's colour with a hairline edge (`.dhouse-page .group`).
+  final bool outlined;
 
   /// Small heading above the group.
   final String? title;
@@ -42,10 +46,25 @@ class Group extends StatelessWidget {
               ),
             ),
           ),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(flat ? 0 : AppRadii.m),
+        Container(
+          foregroundDecoration: outlined
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.hairline),
+                )
+              : null,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(
+              flat ? 0 : (outlined ? 18 : AppRadii.m),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: ColoredBox(
-            color: flat ? Colors.transparent : AppColors.fill,
+            color: flat
+                ? Colors.transparent
+                : outlined
+                ? AppColors.surface
+                : AppColors.fill,
             child: Material(
               type: MaterialType.transparency,
               child: Column(

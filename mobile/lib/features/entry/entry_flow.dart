@@ -280,10 +280,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                               kind == 'apple' ? 'Hide my email' : a.email,
                               style: AppText.meta,
                             ),
-                            Text(
-                              a.note,
-                              style: AppText.small,
-                            ),
+                            Text(a.note, style: AppText.small),
                           ],
                         ),
                       ),

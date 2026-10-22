@@ -7,6 +7,9 @@ enum ButtonVariant { primary, outline, secondary, plain, danger, solidDanger }
 
 enum ButtonSize {
   s(34, 14, 15),
+
+  /// `.btn--s` given a 44 touch height (`.interest .btn`).
+  t(44, 14, 15),
   m(46, 22, 17),
   l(54, 28, 17);
 

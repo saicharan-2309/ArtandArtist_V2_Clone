@@ -11,6 +11,7 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/section_head.dart';
+import '../../core/widgets/snap_physics.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
@@ -195,8 +196,7 @@ class HouseHome extends ConsumerWidget {
       house.city,
     ).take(6).toList();
     final people = [for (final (p, _) in ranked) p];
-    final posterW =
-        MediaQuery.sizeOf(context).width - 2 * AppSpace.gutter - 28;
+    final posterW = MediaQuery.sizeOf(context).width - 2 * AppSpace.gutter - 28;
     final insets = MediaQuery.paddingOf(context);
 
     void seeAll(String kind) => context.push(HouseList.path(orgId, kind));
@@ -392,8 +392,7 @@ class HouseHome extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      for (final d in decisions.take(3))
-                        _DecisionRow(d, orgId),
+                      for (final d in decisions.take(3)) _DecisionRow(d, orgId),
                     ],
                   ),
                 ),
@@ -405,6 +404,7 @@ class HouseHome extends ConsumerWidget {
               'Your projects',
               _Rail(
                 gap: 12,
+                item: posterW,
                 children: [
                   for (final p in making.take(3))
                     _ProjectCard(
@@ -482,9 +482,9 @@ class HouseHome extends ConsumerWidget {
               roles.isEmpty ? 'People worth knowing' : 'People for your roles',
               _Rail(
                 gap: 12,
-                children: [
-                  for (final (p, fit) in ranked) _PersonCard(p, fit),
-                ],
+                item: 180,
+                tail: MediaQuery.sizeOf(context).width - 192,
+                children: [for (final (p, fit) in ranked) _PersonCard(p, fit)],
               ),
               onSeeAll: () {
                 ref
@@ -516,6 +516,7 @@ class HouseHome extends ConsumerWidget {
               'Your released films',
               _Rail(
                 gap: 12,
+                item: posterW,
                 children: [
                   for (final p in released.take(3))
                     _ProjectCard(
@@ -568,18 +569,30 @@ class HouseHome extends ConsumerWidget {
 
 /// A sideways rail with the page's side margins (`.dhouse-projects`).
 class _Rail extends StatelessWidget {
-  const _Rail({required this.gap, required this.children});
+  const _Rail({
+    required this.gap,
+    required this.item,
+    required this.children,
+    this.tail = 16,
+  });
+
+  /// Room after the last card (`:after`), so it can snap to the start.
+  final double tail;
 
   final double gap;
+
+  /// Card width, for snapping card by card (`scroll-snap-align: start`).
+  final double item;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(
+    physics: SnapPhysics(extent: item + gap),
+    padding: EdgeInsets.fromLTRB(
       AppSpace.gutter,
       0,
-      AppSpace.gutter + 16,
+      AppSpace.gutter + gap + tail,
       8,
     ),
     child: Row(
@@ -808,11 +821,7 @@ class _ProjectCard extends ConsumerWidget {
                 fit: StackFit.expand,
                 children: [
                   if (p.poster) AppPhoto(p.media) else _TitleCard(p.title),
-                  Positioned(
-                    left: 14,
-                    top: 14,
-                    child: _Badge(p.stage),
-                  ),
+                  Positioned(left: 14, top: 14, child: _Badge(p.stage)),
                 ],
               ),
             ),
@@ -923,11 +932,7 @@ class _RoleRow extends ConsumerWidget {
         : days == 1
         ? 'Closes tomorrow'
         : 'Closes in $days days';
-    final grey = TextStyle(
-      fontSize: 13,
-      height: 1.3,
-      color: AppColors.text2,
-    );
+    final grey = TextStyle(fontSize: 13, height: 1.3, color: AppColors.text2);
     return Pressable(
       scale: 0.99,
       semanticLabel: 'Manage ${r.role}, ${r.project}',
@@ -1065,10 +1070,9 @@ class _PersonCard extends ConsumerWidget {
                 ref
                     .read(discoverViewProvider.notifier)
                     .set(DiscoverView.people);
-                ref.read(discoverFacetsProvider.notifier).set(
-                  'people.role',
-                  r.id,
-                );
+                ref
+                    .read(discoverFacetsProvider.notifier)
+                    .set('people.role', r.id);
                 context.go('/discover');
               } else {
                 context.push(Paths.person(p.id));
