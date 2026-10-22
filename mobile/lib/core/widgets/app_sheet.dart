@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/tokens.dart';
+import '../../data/house.dart';
+import 'house_look.dart';
 
 /// Opens a bottom sheet in the prototype's style (`.sheet`): 32px top
 /// corners, grabber, centred title and a close button. [tall] sheets fill
@@ -18,20 +21,28 @@ Future<T?> showAppSheet<T>(
     AppSpace.gutter,
     16,
   ),
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: Colors.transparent,
-  barrierColor: const Color(0x5206141B),
-  builder: (context) => AppSheet(
-    title: title,
-    tall: tall,
-    scrolls: scrolls,
-    padding: padding,
-    child: builder(context),
-  ),
-);
+}) {
+  // Acting for a house: the sheet takes the house look (`.dhouse-sheet`).
+  final house =
+      ProviderScope.containerOf(context, listen: false).read(actingProvider) !=
+      'self';
+  return showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0x5206141B),
+    builder: (context) => AppSheet(
+      title: title,
+      tall: tall,
+      scrolls: scrolls,
+      padding: padding,
+      child: house
+          ? HouseLook(child: Builder(builder: builder))
+          : builder(context),
+    ),
+  );
+}
 
 class AppSheet extends StatelessWidget {
   const AppSheet({

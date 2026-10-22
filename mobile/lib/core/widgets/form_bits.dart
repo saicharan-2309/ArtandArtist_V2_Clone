@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'house_look.dart';
 
 /// Pill chip (`.chip`): solid ink when on, outlined when off.
 class PillChip extends StatelessWidget {
@@ -181,6 +182,8 @@ class AppField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final house = HouseLook.of(context);
+    final radius = house ? 14.0 : AppRadii.m;
     return TextFormField(
       controller: controller,
       initialValue: controller == null ? initialValue : null,
@@ -199,7 +202,7 @@ class AppField extends StatelessWidget {
         hintText: hint,
         hintStyle: TextStyle(color: AppColors.text3, fontSize: fontSize),
         filled: true,
-        fillColor: AppColors.fill,
+        fillColor: house ? AppColors.surface : AppColors.fill,
         isDense: true,
         counterStyle: AppText.small,
         counterText: showCounter ? null : '',
@@ -224,11 +227,19 @@ class AppField extends StatelessWidget {
           vertical: fontSize > 17 ? 8 : 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.m),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: house
+              ? BorderSide(color: AppColors.hairline)
+              : BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: house
+              ? BorderSide(color: AppColors.hairline)
+              : BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.m),
+          borderRadius: BorderRadius.circular(radius),
           borderSide: BorderSide(color: AppColors.text, width: 1.5),
         ),
       ),

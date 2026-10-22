@@ -322,9 +322,6 @@ Future<void> showCloseRoleSheet(
             AppButton(
               choose ? 'Continue' : 'Close role',
               size: ButtonSize.l,
-              variant: choose
-                  ? ButtonVariant.primary
-                  : ButtonVariant.solidDanger,
               onTap: picked == null
                   ? null
                   : () => choose
@@ -345,7 +342,27 @@ Future<void> showEditRoleSheet(
 }) {
   final edit = ref.read(roleEditsProvider)[role.id];
   final city = TextEditingController(text: edit?.city ?? role.city);
-  final dates = TextEditingController(text: edit?.dates ?? role.dates);
+  // "18 Oct – 30 Nov" as two date fields (`.date-field`).
+  final span = (edit?.dates ?? role.dates).split(' – ');
+  final from = TextEditingController(text: span.first);
+  final upTo = TextEditingController(text: span.length > 1 ? span[1] : '');
+  Future<void> pick(BuildContext c, TextEditingController field) async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: c,
+      initialDate: now.add(const Duration(days: 14)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 730)),
+    );
+    if (d != null) field.text = Fmt.date(d);
+  }
+
+  Widget dateField(BuildContext c, TextEditingController field) => AppField(
+    controller: field,
+    readOnly: true,
+    onTap: () => pick(c, field),
+    suffix: Icon(LucideIcons.calendarDays, size: 20, color: AppColors.text2),
+  );
   final about = TextEditingController(text: edit?.about ?? role.about);
   return showAppSheet<void>(
     context,
@@ -370,7 +387,13 @@ Future<void> showEditRoleSheet(
         AppField(controller: city),
         const SizedBox(height: 16),
         const FieldLabel('Dates'),
-        AppField(controller: dates),
+        Row(
+          children: [
+            Expanded(child: dateField(sheet, from)),
+            const SizedBox(width: 10),
+            Expanded(child: dateField(sheet, upTo)),
+          ],
+        ),
         const SizedBox(height: 16),
         const FieldLabel('About the role'),
         AppField(controller: about, maxLines: 6, minLines: 3, maxLength: 600),
@@ -385,7 +408,12 @@ Future<void> showEditRoleSheet(
                   role.id,
                   RoleEdit(
                     city: _orNull(city.text),
-                    dates: _orNull(dates.text),
+                    dates: _orNull(
+                      [
+                        from.text.trim(),
+                        upTo.text.trim(),
+                      ].where((t) => t.isNotEmpty).join(' – '),
+                    ),
                     about: _orNull(about.text),
                   ),
                 );

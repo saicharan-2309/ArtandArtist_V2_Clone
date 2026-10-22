@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/tokens.dart';
+import 'house_look.dart';
 
 /// Rounded block of rows with hairlines between them (`.group`).
 class Group extends StatelessWidget {
@@ -30,6 +31,8 @@ class Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // In a house sheet a filled group is outlined (`.dhouse-sheet .group`).
+    final outlined = this.outlined || (!flat && HouseLook.of(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -49,13 +52,19 @@ class Group extends StatelessWidget {
         Container(
           foregroundDecoration: outlined
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(flat ? 0 : 18),
+                  borderRadius: BorderRadius.circular(
+                    flat ? 0 : (this.outlined ? 18 : 16),
+                  ),
                   border: Border.all(color: AppColors.hairline),
                 )
               : null,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(
-              flat ? 0 : (outlined ? 18 : AppRadii.m),
+              flat
+                  ? 0
+                  : outlined
+                  ? (this.outlined ? 18 : 16)
+                  : AppRadii.m,
             ),
           ),
           clipBehavior: Clip.antiAlias,
