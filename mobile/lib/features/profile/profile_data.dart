@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/sample_data.dart';
 
 import '../../core/widgets/app_photo.dart';
 
@@ -32,11 +33,18 @@ class _AvailabilityNotifier extends Notifier<Availability> {
   @override
   Availability build() {
     final now = DateTime.now();
-    return Availability(
-      open: true,
-      from: DateTime(now.year, 10, 3),
-      where: 'Hyderabad · will travel',
-    );
+    return switch (Sample.viewerId) {
+      'tara' => const Availability(
+        open: true,
+        where: 'Mumbai · self-tapes anywhere',
+      ),
+      'aditi' => const Availability(open: false, where: 'Hyderabad'),
+      _ => Availability(
+        open: true,
+        from: DateTime(now.year, 10, 3),
+        where: 'Hyderabad · will travel',
+      ),
+    };
   }
 
   void set(Availability a) => state = a;
@@ -93,7 +101,8 @@ final bioProvider = Provider.family<String?, String>((ref, id) {
 /// Credits waiting for the viewer. Accepting one moves it onto the profile.
 class PendingCredits extends Notifier<List<PendingCredit>> {
   @override
-  List<PendingCredit> build() => Profiles.pendingCredits;
+  List<PendingCredit> build() =>
+      Sample.viewerId == 'kiran' ? Profiles.pendingCredits : const [];
 
   void resolve(String id) => state = [
     for (final c in state)

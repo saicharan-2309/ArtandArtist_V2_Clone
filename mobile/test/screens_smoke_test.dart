@@ -7,6 +7,7 @@ import 'package:artonym/core/storage/local_cache.dart';
 import 'package:artonym/core/theme/appearance.dart';
 import 'package:artonym/core/theme/tokens.dart';
 import 'package:artonym/data/house.dart';
+import 'package:artonym/data/sample_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,7 +62,6 @@ void main() {
     '/inbox',
     '/profile',
     '/conversation/c-konark',
-    '/conversation/c-ns-sameer',
     '/person/arjun',
     '/person/tara',
     '/person/kiran/credits',
@@ -94,20 +94,21 @@ void main() {
     '/compose/post',
     '/compose/collab/looking',
     '/compose/event',
-    '/house/project/morningritual',
-    '/house/project/homeloan',
     '/house/setup',
     '/house/list',
-    '/house/northstar/members',
   ];
 
   Future<void> visitAll(
     WidgetTester tester, {
     required String appearance,
     String acting = 'self',
+    String viewer = 'kiran',
+    List<String> extra = const [],
     Size size = const Size(1080, 2400),
     double ratio = 2.75,
   }) async {
+    Sample.viewerId = viewer;
+    addTearDown(() => Sample.viewerId = 'kiran');
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
@@ -144,7 +145,7 @@ void main() {
       final summary = d.exceptionAsString().split('\n').first;
       problems.add('$summary $where');
     };
-    for (final p in paths) {
+    for (final p in [...paths, ...extra]) {
       final before = problems.length;
       router.go(p);
       await tester.pump();
@@ -174,7 +175,19 @@ void main() {
   });
 
   testWidgets('every screen builds while acting as a house', (tester) async {
-    await visitAll(tester, appearance: 'Light', acting: 'northstar');
+    // Only Aditi acts for houses in the sample world.
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      viewer: 'aditi',
+      acting: 'konark',
+      extra: const [
+        '/house/project/neela',
+        '/house/project/kaal',
+        '/house/konark/members',
+        '/conversation/c-aditi-kiran',
+      ],
+    );
   });
 
   testWidgets('every screen fits a small phone (360 × 640)', (tester) async {

@@ -4,7 +4,8 @@ import 'models.dart';
 /// Sample content ported from the web prototype (viewer: Kiran Varma).
 /// Replaced by Supabase queries once the backend is reshaped.
 abstract final class Sample {
-  static const viewerId = 'kiran';
+  /// The signed-in person; set by [AppSession] before the app starts.
+  static String viewerId = 'kiran';
 
   /// Fixed at launch so relative dates stay stable while the app runs.
   static final DateTime now = DateTime.now();
@@ -545,6 +546,19 @@ abstract final class Sample {
           'A young family signs for their first flat, told in three rooms.',
     ),
   ];
+
+  /// Konark's roles on Neela Akasham kept to the house (`r-neela-private`).
+  static List<Opportunity> get houseOnlyRoles {
+    final dop = opportunities.firstWhere((o) => o.id == 'o-neela-dop');
+    return [
+      for (final (i, role) in const ['Colourist', 'Gaffer'].indexed)
+        dop.variant(
+          id: 'r-neela-private-$i',
+          role: role,
+          about: '$role for a 38-day shoot in Araku. Not announced yet.',
+        ),
+    ];
+  }
 
   static final opportunities = <Opportunity>[
     Opportunity(
@@ -1165,37 +1179,80 @@ abstract final class Sample {
     ),
   ];
 
-  static final conversations = <Conversation>[
+  /// Each person's threads (`wa`); a house's threads belong to whoever
+  /// acts for it.
+  static List<Conversation> get conversations => switch (viewerId) {
+    'kiran' => _kiranThreads,
+    'tara' => _taraThreads,
+    'aditi' => _aditiThreads,
+    _ => const [],
+  };
+
+  static final _taraThreads = <Conversation>[
     Conversation(
-      id: 'c-ns-sameer',
-      withId: 'sameer',
-      asId: 'northstar',
+      id: 'c-saffron',
+      withId: 'saffron',
+      orgOwned: true,
       unread: 1,
-      updated: '25m',
-      media: media['chai']!,
+      updated: '1h',
+      media: media['paperboats']!,
+      action: const QuickReply(
+        'Confirm 14:30',
+        'Confirmed for 8 Oct at 14:30. Thank you.',
+      ),
       context: const ThreadContext(
-        ThreadKind.crew,
-        'Crew job',
-        'Gaffer · Morning Ritual',
-        refId: 'o-chai-ad',
+        ThreadKind.casting,
+        'Casting',
+        'Lead · Meera · Paper Boats',
+        refId: 'o-paperboats-lead',
       ),
       messages: const [
         Message(
           id: 'm1',
-          fromMe: true,
-          text:
-              'Hi Sameer, we added you to Morning Ritual as gaffer. Rooftop at Bandra, call time 5:15 am on the 2nd.',
-          time: 'Yesterday 20:10',
-        ),
-        Message(
-          id: 'm2',
           fromMe: false,
+          senderName: 'Casting team',
           text:
-              'Works for me. Can the roof take two 4K HMIs, or should I plan for LED panels?',
-          time: '25m',
+              'Hi Tara, we would like to see you in person on 8 Oct at 14:30. Please confirm here.',
+          time: '1h',
         ),
       ],
     ),
+  ];
+
+  /// Konark's side of its thread with Kiran (`th-konark-kiran`).
+  static final _aditiThreads = <Conversation>[
+    Conversation(
+      id: 'c-aditi-kiran',
+      withId: 'kiran',
+      asId: 'konark',
+      updated: '12m',
+      media: media['neela']!,
+      context: const ThreadContext(
+        ThreadKind.crew,
+        'Crew job',
+        'Director of Photography · Neela Akasham',
+        refId: 'o-neela-dop',
+      ),
+      messages: const [
+        Message(
+          id: 'm1',
+          fromMe: false,
+          text:
+              'Sent my profile, reel and answers for the DoP role. Happy to talk through the lookbook.',
+          time: 'Yesterday 18:40',
+        ),
+        Message(
+          id: 'm2',
+          fromMe: true,
+          text:
+              'Hi Kiran, thanks for responding. Our director would like to meet. Could you do a recce with him in Araku on 12 Oct?',
+          time: '12m',
+        ),
+      ],
+    ),
+  ];
+
+  static final _kiranThreads = <Conversation>[
     Conversation(
       id: 'c-konark',
       withId: 'konark',
@@ -1310,7 +1367,11 @@ abstract final class Sample {
   ];
 
   /// Interest received on the viewer's own roles.
-  static const interestsReceived = <Interest>[
+  /// Interest in the person's own collaborations (`ma`).
+  static List<Interest> get interestsReceived =>
+      viewerId == 'kiran' ? _kiranInterest : const [];
+
+  static const _kiranInterest = <Interest>[
     Interest(
       id: 'i1',
       personId: 'nikhil',

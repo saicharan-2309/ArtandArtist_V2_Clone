@@ -14,6 +14,8 @@ abstract final class LocalCache {
     await Hive.openBox<String>(apiCacheBox);
     await Hive.openBox<String>(prefsBox);
   }
+
+  static Box<String> get prefs => Hive.box<String>(prefsBox);
 }
 
 final apiCacheBoxProvider = Provider<Box<String>>(

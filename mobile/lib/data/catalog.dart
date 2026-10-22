@@ -81,7 +81,11 @@ class Catalog {
     for (final p in [...mine.projects, ...Sample.projects]) _projects[p.id]!,
   ];
   List<Opportunity> get opportunities => [
-    for (final o in [...mine.opportunities, ...Sample.opportunities])
+    for (final o in [
+      ...mine.opportunities,
+      ...Sample.opportunities,
+      ...Sample.houseOnlyRoles,
+    ])
       switch (roleEdits[o.id]) {
         null => o,
         final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),

@@ -254,6 +254,35 @@ class Opportunity {
   final bool? allowDM;
   bool get messageable => allowDM ?? kind == OpportunityKind.collab;
 
+  /// Another role on the same project (the house's private roles).
+  Opportunity variant({
+    required String id,
+    required String role,
+    required String about,
+    String compensation = 'Paid',
+    String postedAgo = '2d',
+  }) => Opportunity(
+    id: id,
+    kind: kind,
+    role: role,
+    project: project,
+    projectType: projectType,
+    city: city,
+    dates: dates,
+    compensation: compensation,
+    paid: paid,
+    stage: stage,
+    about: about,
+    media: media,
+    postedAgo: postedAgo,
+    orgId: orgId,
+    authorId: authorId,
+    distance: distance,
+    closesInDays: closesInDays,
+    language: language,
+    forCrafts: forCrafts,
+  );
+
   Opportunity copyWith({
     String? city,
     String? dates,
@@ -560,6 +589,7 @@ class Interest {
     required this.opportunityId,
     required this.time,
     this.note,
+    this.answers = const [],
   });
 
   final String id;
@@ -567,4 +597,7 @@ class Interest {
   final String opportunityId;
   final String time;
   final String? note;
+
+  /// Answers to the role's questions, in order.
+  final List<String> answers;
 }

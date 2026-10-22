@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/session.dart';
+import '../core/storage/local_cache.dart';
 import '../core/widgets/app_photo.dart';
 import 'models.dart';
+import 'sample_data.dart';
 import 'user_content.dart';
 
 /// Who the viewer is acting as: 'self' or a house id.
 class Acting extends Notifier<String> {
   @override
-  String build() => 'self';
+  String build() =>
+      ref.read(prefsBoxProvider).get(AppSession.actingKey) ?? 'self';
   void set(String id) => state = id;
 }
 
@@ -24,11 +28,18 @@ class Membership {
   final bool canIssueCredits;
 }
 
-/// Houses the viewer belongs to. Northstar ships with the sample data; houses
-/// set up on this device are added after verification is submitted.
+/// Houses the viewer belongs to. In the sample world only Aditi acts for
+/// houses (Konark and Tidewater); houses set up on this device are added
+/// after verification is submitted.
 class Memberships extends Notifier<List<Membership>> {
   @override
-  List<Membership> build() => const [Membership('northstar', 'Producer')];
+  List<Membership> build() => switch (Sample.viewerId) {
+    'aditi' => const [
+      Membership('konark', 'Line Producer'),
+      Membership('tidewater', 'Line Producer'),
+    ],
+    _ => const [],
+  };
 
   void add(Membership m) => state = [...state, m];
 
@@ -54,9 +65,7 @@ final pendingHousesProvider = NotifierProvider<_Pending, Set<String>>(
 );
 
 /// Other people at each house (the viewer is listed from [Membership]).
-const houseTeams = <String, List<(String, String)>>{
-  'northstar': [('nandini', 'Costume lead'), ('zoya', 'Post-production')],
-};
+const houseTeams = <String, List<(String, String)>>{};
 
 enum CreditState { none, proposed, accepted, correction }
 
@@ -123,57 +132,92 @@ class Association {
 class Associations extends Notifier<List<Association>> {
   int _seq = 0;
 
+  /// Everyone on every project, as the prototype builds them: accepted
+  /// credits, people added, proposed credits (one asking for a
+  /// correction), and Ravi, added by phone before he joined.
   @override
-  List<Association> build() => const [
-    Association(
-      id: 'a-mr-sameer',
-      projectId: 'morningritual',
-      personId: 'sameer',
-      workingRole: 'Gaffer',
-      department: 'Lighting',
-    ),
-    Association(
-      id: 'a-mr-nandini',
-      projectId: 'morningritual',
-      personId: 'nandini',
-      workingRole: 'Costume Designer',
-      department: 'Costume',
-      credit: CreditState.proposed,
-      creditLine: 'Costume Designer',
-    ),
-    Association(
-      id: 'a-mr-farhan',
-      projectId: 'morningritual',
-      personId: 'farhan',
-      workingRole: 'Sound Recordist',
-      department: 'Sound',
-      credit: CreditState.correction,
-      creditLine: 'Sound Recordist',
-      correction: 'Location Sound Mixer, not Sound Recordist',
-    ),
-    Association(
-      id: 'a-mr-priyanka',
-      projectId: 'morningritual',
-      name: 'Priyanka Shah',
-      workingRole: 'Food Stylist',
-      department: 'Art',
-    ),
-    Association(
-      id: 'a-hl-ishaan',
-      projectId: 'homeloan',
-      personId: 'ishaan',
-      workingRole: 'Production Designer',
-      department: 'Art',
-    ),
-    Association(
-      id: 'a-neela-pending-ravi',
-      projectId: 'neela',
-      name: 'Ravi Kumar',
-      phone: '9848022334',
-      workingRole: 'Assistant Director',
-      department: 'Direction',
-    ),
-  ];
+  List<Association> build() {
+    final out = <Association>[];
+    var n = 0;
+    String id(String project, String person) => 'a-$project-$person-${n++}';
+    for (final p in Sample.projects) {
+      for (final c in p.credits) {
+        out.add(
+          Association(
+            id: id(p.id, c.personId),
+            projectId: p.id,
+            personId: c.personId,
+            workingRole: c.role,
+            department: c.dept,
+            credit: CreditState.accepted,
+            creditLine: c.role,
+          ),
+        );
+      }
+      for (final c in p.added) {
+        out.add(
+          Association(
+            id: id(p.id, c.personId),
+            projectId: p.id,
+            personId: c.personId,
+            workingRole: c.role,
+            department: c.dept,
+          ),
+        );
+      }
+      for (final (person, role, dept, line, correction)
+          in _proposed[p.id] ??
+              const <(String, String, String, String, String?)>[]) {
+        out.add(
+          Association(
+            id: id(p.id, person),
+            projectId: p.id,
+            personId: person,
+            workingRole: role,
+            department: dept,
+            credit: correction == null
+                ? CreditState.proposed
+                : CreditState.correction,
+            creditLine: line,
+            correction: correction,
+          ),
+        );
+      }
+    }
+    out.add(
+      const Association(
+        id: 'a-neela-pending-ravi',
+        projectId: 'neela',
+        name: 'Ravi Kumar',
+        phone: '9848022334',
+        workingRole: 'Assistant Director',
+        department: 'Direction',
+      ),
+    );
+    return out;
+  }
+
+  /// Credits issued but not accepted yet (`proposed`).
+  static const _proposed = {
+    'neeliraat': [
+      (
+        'sameer',
+        'Gaffer',
+        'Lighting',
+        'Gaffer',
+        'Chief Lighting Technician, not Gaffer',
+      ),
+    ],
+    'faultlines': [
+      (
+        'kiran',
+        'Additional photography, Episode 6',
+        'Camera',
+        'DoP, Episode 6 (additional photography)',
+        null,
+      ),
+    ],
+  };
 
   /// Added by this number and not yet claimed (`sI`).
   List<Association> waitingFor(String phone) => [
@@ -233,10 +277,11 @@ final associationsProvider = NotifierProvider<Associations, List<Association>>(
   Associations.new,
 );
 
-/// Roles kept to the house ("Only Northstar") instead of open on the app.
+/// Roles kept to the house ("Only Konark Pictures") instead of open on
+/// the app.
 class _PrivateRoles extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {'o-homeloan-design'};
+  Set<String> build() => const {'r-neela-private-0', 'r-neela-private-1'};
   void toggle(String id) =>
       state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
 }
@@ -278,27 +323,39 @@ final roleEditsProvider = NotifierProvider<_RoleEdits, Map<String, RoleEdit>>(
 
 /// Interest people sent to the viewer's houses' roles.
 class HouseInterests extends Notifier<List<Interest>> {
+  /// Konark's seeded interest (`ma.konark`); Teja has since withdrawn.
   @override
   List<Interest> build() => const [
     Interest(
-      id: 'hi1',
-      personId: 'anvi',
-      opportunityId: 'o-chai-ad',
+      id: 'k1',
+      personId: 'vikram',
+      opportunityId: 'o-neela-dop',
       note:
-          'Shot two tabletop films for tea brands last year. Reel on my profile.',
+          'Shot Monsoon Letters with your team. Araku in the rain is exactly my kind of light.',
       time: '1h',
     ),
     Interest(
-      id: 'hi2',
-      personId: 'vikram',
-      opportunityId: 'o-chai-ad',
-      note: 'Dawn light on a rooftop is my favourite kind of day.',
-      time: '4h',
+      id: 'k2',
+      personId: 'anvi',
+      opportunityId: 'o-neela-dop',
+      note: 'Two features on available light, reel attached to my profile.',
+      answers: [
+        'ARRI Alexa Mini LF, Sony Venice',
+        'The rooftop scene in Kaagaz, on my profile',
+        'Yes, free 12–15 Oct',
+      ],
+      time: '3h',
     ),
     Interest(
-      id: 'hi3',
-      personId: 'tara',
-      opportunityId: 'o-northstar-mother',
+      id: 'k3',
+      personId: 'raghu',
+      opportunityId: 'o-neela-dop',
+      time: '6h',
+    ),
+    Interest(
+      id: 'k4',
+      personId: 'dev',
+      opportunityId: 'o-neela-journalist',
       note: 'Free for the full schedule.',
       time: '1d',
     ),

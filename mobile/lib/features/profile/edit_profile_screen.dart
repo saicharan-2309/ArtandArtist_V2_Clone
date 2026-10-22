@@ -14,6 +14,7 @@ import '../../core/widgets/group_list.dart';
 import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
+import '../../data/sample_data.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../create/compose_frame.dart' show confirmDiscard;
@@ -29,7 +30,13 @@ const languages = workLanguagesAll;
 
 class _Crafts extends Notifier<List<String>> {
   @override
-  List<String> build() => const ['Cinematography'];
+  List<String> build() => [
+    switch (Sample.viewerId) {
+      'tara' => 'Acting',
+      'aditi' => 'Production',
+      _ => 'Cinematography',
+    },
+  ];
   void set(List<String> v) => state = v;
 }
 

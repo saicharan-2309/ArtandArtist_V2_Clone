@@ -1,7 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/house.dart';
+import '../../data/sample_data.dart';
+
 /// Where a notification leads when tapped.
-enum NoteTarget { profile, conversation, interest, project, person }
+enum NoteTarget {
+  profile,
+  conversation,
+  interest,
+  project,
+  person,
+  houseProject,
+}
 
 class AppNotification {
   const AppNotification({
@@ -15,7 +25,11 @@ class AppNotification {
     this.detail,
     this.toReview = false,
     this.network = false,
+    this.forId,
   });
+
+  /// The house this is for; null when it is for the person.
+  final String? forId;
 
   final String id;
   final String actorId;
@@ -33,7 +47,7 @@ class AppNotification {
   final String? targetId;
 }
 
-const _notifications = [
+const _kiranNotes = [
   AppNotification(
     id: 'n-credit',
     actorId: 'bluelotus',
@@ -132,14 +146,82 @@ const _notifications = [
   ),
 ];
 
-final notificationsProvider = Provider<List<AppNotification>>(
-  (ref) => _notifications,
-);
+/// Tara's (`Fm.tara`): Saffron asked her to audition.
+const _taraNotes = [
+  AppNotification(
+    id: 'tn1',
+    actorId: 'saffron',
+    actor: 'Saffron Reel Studios',
+    text: ' invited you to audition for Paper Boats',
+    time: '1h',
+    target: NoteTarget.conversation,
+    targetId: 'c-saffron',
+  ),
+];
+
+/// For the houses someone acts for (`wn-seed`).
+const _houseNotes = [
+  AppNotification(
+    id: 'wn-seed-1',
+    forId: 'konark',
+    actorId: 'vikram',
+    actor: '',
+    text:
+        'Vikram Sen and 2 others are interested in Director of Photography on Neela Akasham',
+    time: '1h',
+    toReview: true,
+    target: NoteTarget.houseProject,
+    targetId: 'neela',
+  ),
+  AppNotification(
+    id: 'wn-seed-2',
+    forId: 'konark',
+    actorId: 'sameer',
+    actor: '',
+    text:
+        'Sameer Ali asked to correct a credit on Neeli Raat: Chief Lighting Technician, not Gaffer',
+    time: '3h',
+    toReview: true,
+    target: NoteTarget.houseProject,
+    targetId: 'neeliraat',
+  ),
+  AppNotification(
+    id: 'wn-seed-3',
+    forId: 'konark',
+    actorId: 'meera',
+    actor: '',
+    text: 'Monsoon Letters: all 6 credits are now public',
+    time: '2d',
+    target: NoteTarget.project,
+    targetId: 'monsoon',
+  ),
+];
+
+/// The person's own, then those for houses they act for (`zu`).
+final notificationsProvider = Provider<List<AppNotification>>((ref) {
+  final houses = {for (final m in ref.watch(membershipsProvider)) m.orgId};
+  return [
+    ...switch (Sample.viewerId) {
+      'kiran' => _kiranNotes,
+      'tara' => _taraNotes,
+      _ => const <AppNotification>[],
+    },
+    for (final n in _houseNotes)
+      if (houses.contains(n.forId)) n,
+  ];
+});
 
 /// Ids of notifications still unread; the first three start unread.
 class UnreadNotifications extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {'n-credit', 'n-konark', 'n-interest'};
+  Set<String> build() => {
+    'n-credit',
+    'n-konark',
+    'n-interest',
+    'tn1',
+    'wn-seed-1',
+    'wn-seed-2',
+  };
 
   void read(String id) => state = {...state}..remove(id);
   void readAll() => state = const {};
@@ -149,6 +231,10 @@ final unreadIdsProvider = NotifierProvider<UnreadNotifications, Set<String>>(
   UnreadNotifications.new,
 );
 
-final unreadNotificationsProvider = Provider<int>(
-  (ref) => ref.watch(unreadIdsProvider).length,
-);
+final unreadNotificationsProvider = Provider<int>((ref) {
+  final unread = ref.watch(unreadIdsProvider);
+  return ref
+      .watch(notificationsProvider)
+      .where((n) => unread.contains(n.id))
+      .length;
+});

@@ -7,6 +7,10 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/form_bits.dart';
+import '../../data/catalog.dart';
+import '../../data/house.dart';
+import '../house/house_routes.dart';
 import '../inbox/inbox_sheets.dart';
 import 'notifications_data.dart';
 
@@ -18,23 +22,58 @@ Future<void> showNotificationsSheet(BuildContext context) => showAppSheet<void>(
   builder: (_) => _Body(outer: context),
 );
 
-class _Body extends ConsumerWidget {
+/// Yours, a house's, or all (`PO`): chips appear once a house you act
+/// for has notifications.
+class _Body extends ConsumerStatefulWidget {
   const _Body({required this.outer});
 
   final BuildContext outer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final all = ref.watch(notificationsProvider);
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  late String _who = ref.read(actingProvider);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ref.watch(catalogProvider);
+    final everything = ref.watch(notificationsProvider);
     final unread = ref.watch(unreadIdsProvider);
-    final mine = all.where((n) => !n.network).toList();
-    final fresh = mine.where((n) => unread.contains(n.id)).toList();
-    final earlier = mine.where((n) => !unread.contains(n.id)).toList();
-    final network = all.where((n) => n.network).toList();
+    String side(AppNotification n) => n.forId ?? 'self';
+    final houses = [
+      for (final m in ref.watch(membershipsProvider))
+        if (everything.any((n) => n.forId == m.orgId)) m.orgId,
+    ];
+    final whos = ['self', ...houses];
+    final shown = everything
+        .where((n) => !n.network && (_who == 'all' || side(n) == _who))
+        .toList();
+    final fresh = shown.where((n) => unread.contains(n.id)).toList();
+    final earlier = shown.where((n) => !unread.contains(n.id)).toList();
+    final network = _who == 'self' || _who == 'all'
+        ? everything.where((n) => n.network).toList()
+        : const <AppNotification>[];
+    int newFor(String w) => everything
+        .where(
+          (n) =>
+              !n.network &&
+              unread.contains(n.id) &&
+              (w == 'all' || side(n) == w),
+        )
+        .length;
+    String label(String w) => switch (w) {
+      'all' => 'All',
+      'self' => 'You',
+      _ => c.org(w).name,
+    };
+    final elsewhere = whos.where((w) => w != _who && newFor(w) > 0).firstOrNull;
 
     void open(AppNotification n) {
       ref.read(unreadIdsProvider.notifier).read(n.id);
       Navigator.pop(context);
+      final outer = widget.outer;
       switch (n.target) {
         case NoteTarget.profile:
           outer.go('/profile');
@@ -46,6 +85,8 @@ class _Body extends ConsumerWidget {
           outer.push(Paths.project(n.targetId!));
         case NoteTarget.person:
           outer.push(Paths.person(n.targetId!));
+        case NoteTarget.houseProject:
+          outer.push(HousePaths.project(n.targetId!));
       }
     }
 
@@ -75,6 +116,9 @@ class _Body extends ConsumerWidget {
           n,
           unread: unread.contains(n.id),
           quiet: quiet,
+          forName: _who == 'all' && n.forId != null
+              ? c.org(n.forId!).name
+              : null,
           onTap: () => open(n),
         ),
       ],
@@ -83,11 +127,36 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (whos.length > 1) ...[
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final w in [...whos, 'all']) ...[
+                  PillChip(
+                    label: newFor(w) > 0 && w != _who
+                        ? '${label(w)} · ${newFor(w)}'
+                        : label(w),
+                    on: _who == w,
+                    onTap: () => setState(() => _who = w),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (fresh.isNotEmpty) ...[
           head(
             'New',
             trailing: GestureDetector(
-              onTap: () => ref.read(unreadIdsProvider.notifier).readAll(),
+              onTap: () {
+                for (final n in fresh) {
+                  ref.read(unreadIdsProvider.notifier).read(n.id);
+                }
+              },
               child: const Text(
                 'Mark all as read',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -102,8 +171,40 @@ class _Body extends ConsumerWidget {
           ...rows(earlier),
           const SizedBox(height: 24),
         ],
-        head('From your network'),
-        ...rows(network, quiet: true),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Column(
+              children: [
+                Text("You're all caught up", style: AppText.sectionTitle),
+                if (network.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'New activity around your work and network will appear here.',
+                    textAlign: TextAlign.center,
+                    style: AppText.meta,
+                  ),
+                ],
+                if (elsewhere != null) ...[
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => setState(() => _who = elsewhere),
+                    child: Text(
+                      '${label(elsewhere)} has ${newFor(elsewhere)} new',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (network.isNotEmpty) ...[
+          head('From your network'),
+          ...rows(network, quiet: true),
+        ],
       ],
     );
   }
@@ -115,7 +216,11 @@ class _Row extends StatelessWidget {
     required this.unread,
     required this.quiet,
     required this.onTap,
+    this.forName,
   });
+
+  /// "For Konark Pictures", when showing everyone's.
+  final String? forName;
 
   final AppNotification n;
   final bool unread;
@@ -142,6 +247,15 @@ class _Row extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (forName != null)
+                    Text(
+                      'For $forName',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text2,
+                      ),
+                    ),
                   Text.rich(
                     TextSpan(
                       children: [

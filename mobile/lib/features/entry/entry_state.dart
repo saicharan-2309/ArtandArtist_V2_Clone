@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/session.dart';
 import '../../core/storage/local_cache.dart';
+import '../../data/sample_data.dart';
 
 /// Whether this device has finished the entry flow. Stored so it shows
 /// once; signing out clears it.
@@ -20,6 +22,7 @@ class Onboarded extends Notifier<bool> {
       ..delete(_key)
       ..put(introSeenKey, '1');
     state = false;
+    if (Sample.viewerId != 'kiran') AppSession.switchTo('kiran');
   }
 
   static const introSeenKey = 'introSeen';
@@ -33,7 +36,7 @@ final onboardedProvider = NotifierProvider<Onboarded, bool>(Onboarded.new);
 /// What the person said brings them here; Home leans on it.
 class _Intents extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {'work'};
+  Set<String> build() => {Sample.viewerId == 'aditi' ? 'hire' : 'work'};
   void set(Set<String> v) => state = v;
 }
 

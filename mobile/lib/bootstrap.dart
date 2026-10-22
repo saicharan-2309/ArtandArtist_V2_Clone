@@ -6,11 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/auth/clerk_token_bridge.dart';
 import 'core/config/env.dart';
+import 'core/session.dart';
 import 'core/storage/local_cache.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalCache.init();
+  AppSession.load();
 
   final tokenBridge = ClerkTokenBridge();
 
@@ -24,9 +26,12 @@ Future<void> bootstrap() async {
     );
   }
 
-  final app = ProviderScope(
-    overrides: [clerkTokenBridgeProvider.overrideWithValue(tokenBridge)],
-    child: const ArtonymApp(),
+  // A new person signing in starts every provider afresh.
+  final app = SessionRoot(
+    builder: () => ProviderScope(
+      overrides: [clerkTokenBridgeProvider.overrideWithValue(tokenBridge)],
+      child: const ArtonymApp(),
+    ),
   );
 
   if (Env.sentryDsn.isEmpty) {

@@ -54,8 +54,12 @@ GoRoute _compose(String path, Widget Function(GoRouterState s) build) =>
       ),
     );
 
+/// The navigator above the tabs, for things shown over the whole app.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
     observers: [SentryNavigatorObserver()],
     routes: [

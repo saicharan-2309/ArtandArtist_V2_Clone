@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/session.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
@@ -38,20 +39,72 @@ enum _Stage {
   notFound,
 }
 
+/// Someone the simulated sign-in knows (`Vp`). [viewer] is null for
+/// someone new; [resume] for someone who started signing up.
+class _Account {
+  const _Account(
+    this.name,
+    this.email,
+    this.note, {
+    this.viewer,
+    this.acting = 'self',
+    this.policy = false,
+    this.resume = false,
+  });
+
+  final String name;
+  final String email;
+  final String note;
+  final String? viewer;
+  final String acting;
+  final bool policy;
+  final bool resume;
+}
+
+const _kiran = _Account(
+  'Kiran Varma',
+  'kiran.varma@gmail.com',
+  'Has an account',
+  viewer: 'kiran',
+);
+const _aditi = _Account(
+  'Aditi Rao',
+  'aditi@konarkpictures.in',
+  'Has an account · acts for Konark Pictures',
+  viewer: 'aditi',
+  acting: 'konark',
+);
+const _tara = _Account(
+  'Tara Menon',
+  'tara.menon@gmail.com',
+  'Has an account · Terms updated since',
+  viewer: 'tara',
+  policy: true,
+);
+const _ravi = _Account(
+  'Ravi Kumar',
+  'ravi.kumar@gmail.com',
+  "Started signing up, didn't finish",
+  resume: true,
+);
+const _nila = _Account(
+  'Nila Varghese',
+  'nila.varghese@gmail.com',
+  'New to Art and Artist',
+);
+
 /// Accounts the simulated Apple and Google sign-in offers (`y_`).
 const _providerAccounts = {
-  'apple': [
-    ('Kiran Varma', 'k3n8w@privaterelay.appleid.com', true),
-    ('Nila Varghese', 'x7p2k@privaterelay.appleid.com', false),
-  ],
-  'google': [
-    ('Kiran Varma', 'kiran.varma@gmail.com', true),
-    ('Nila Varghese', 'nila.varghese@gmail.com', false),
-  ],
+  'apple': [_kiran, _aditi, _nila],
+  'google': [_kiran, _aditi, _tara, _ravi, _nila],
 };
 
-/// The email that already has an account in this build.
-const _knownEmail = 'kiran@example.com';
+/// Emails that already have an account in this build.
+const _emailAccounts = {
+  'kiran@example.com': _kiran,
+  'aditi@example.com': _aditi,
+  'tara@example.com': _tara,
+};
 
 String _img(String name) => 'assets/images/brand/entry/$name.jpg';
 
@@ -132,21 +185,36 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     });
   }
 
-  /// An existing account: straight in (`Zr`).
-  void _welcomeBack() {
-    final name = ref.read(catalogProvider).viewer.name.split(' ').first;
+  /// An existing account: straight in, as them (`Zr`).
+  void _welcomeBack(_Account a) {
+    final first = a.name.split(' ').first;
     ref.read(onboardedProvider.notifier).finish();
-    showToast(context, 'Welcome back, $name');
+    AppSession.switchTo(
+      a.viewer!,
+      acting: a.acting,
+      policyUpdate: a.policy,
+      toast: a.acting == 'self'
+          ? 'Welcome back, $first'
+          : "Welcome back, $first. You're acting for "
+                '${ref.read(catalogProvider).org(a.acting).name}.',
+    );
   }
 
   /// After the provider or the email code (`ji`).
-  void _identified({required bool known, required String label, String? name}) {
-    if (known) return _welcomeBack();
+  void _identified({required String label, _Account? account}) {
+    if (account?.viewer != null) return _welcomeBack(account!);
+    if (account != null && account.resume) {
+      // Ravi started before: his name and craft are kept (`Ux`).
+      _name.text = account.name;
+      _craft = craftCatalog.firstWhere((c) => c.id == 'editor').label;
+      showToast(context, 'Welcome back, Ravi. Pick up where you left off.');
+      return _go(_Stage.about);
+    }
     if (_signingIn) {
       setState(() => _notFound = label);
       return _go(_Stage.notFound);
     }
-    if (name != null && _name.text.isEmpty) _name.text = name;
+    if (account != null && _name.text.isEmpty) _name.text = account.name;
     _go(_Stage.consent);
   }
 
@@ -155,8 +223,9 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     context: context,
     backgroundColor: AppColors.surface,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheet) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -172,12 +241,12 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               style: TextStyle(fontSize: 15, color: AppColors.text2),
             ),
             const SizedBox(height: 12),
-            for (final (name, email, known) in _providerAccounts[kind]!)
+            for (final a in _providerAccounts[kind]!)
               Pressable(
-                semanticLabel: name,
+                semanticLabel: a.name,
                 onTap: () {
                   Navigator.pop(sheet);
-                  _identified(known: known, label: email, name: name);
+                  _identified(label: a.email, account: a);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -187,7 +256,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                         radius: 20,
                         backgroundColor: AppColors.fill,
                         child: Text(
-                          name[0],
+                          a.name[0],
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
@@ -201,20 +270,18 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              name,
+                              a.name,
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
-                              kind == 'apple' ? 'Hide my email' : email,
+                              kind == 'apple' ? 'Hide my email' : a.email,
                               style: AppText.meta,
                             ),
                             Text(
-                              known
-                                  ? 'Has an account'
-                                  : 'New to Art and Artist',
+                              a.note,
                               style: AppText.small,
                             ),
                           ],
@@ -900,7 +967,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     }
     _codeError = null;
     final email = _email.text.trim().toLowerCase();
-    _identified(known: email == _knownEmail, label: email);
+    _identified(label: email, account: _emailAccounts[email]);
   }
 
   /// "Check your email" with the test code (`C_`).

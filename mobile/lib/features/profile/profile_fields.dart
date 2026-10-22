@@ -774,7 +774,31 @@ class ProfileEdit {
 /// The viewer's profile as the prototype seeds it (`bc.kiran`).
 class ProfileEditNotifier extends Notifier<ProfileEdit> {
   @override
-  ProfileEdit build() => const ProfileEdit(
+  ProfileEdit build() => switch (Sample.viewerId) {
+    'tara' => const ProfileEdit(
+      craft: 'actor',
+      details: {
+        'playingAge': [24, 32],
+        'height': 165,
+        'build': 'Slim',
+        'hair': 'Black',
+        'eyes': 'Dark brown',
+        'accents': ['Bambaiya', 'Malabar'],
+      },
+      skills: [
+        PickedSkill('kathak', level: 'Trained'),
+        PickedSkill('swimming', level: 'Confident'),
+        PickedSkill('two-wheeler', level: 'Confident'),
+        PickedSkill('stage-combat', level: 'Basic'),
+      ],
+      experience: '2-5',
+      workTypes: ['Series', 'Feature', 'Theatre'],
+    ),
+    'aditi' => const ProfileEdit(craft: 'production'),
+    _ => _kiran,
+  };
+
+  static const _kiran = ProfileEdit(
     craft: 'cinematographer',
     details: {
       'cameras': ['ARRI Alexa Mini LF', 'Sony Venice 2', 'RED V-Raptor'],

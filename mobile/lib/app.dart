@@ -4,10 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/env.dart';
+import 'core/router/routes.dart';
+import 'core/session.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/appearance.dart';
 import 'core/theme/tokens.dart';
+import 'features/settings/policy_update.dart';
 
 class ArtonymApp extends ConsumerWidget {
   const ArtonymApp({super.key});
@@ -21,8 +24,21 @@ class ArtonymApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeModeFor(appearance),
+      scaffoldMessengerKey: AppSession.messenger,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => _Brightness(child: child!),
+      builder: (context, child) => _Brightness(
+        child: Stack(
+          children: [
+            child!,
+            Positioned.fill(
+              child: PolicyUpdateOverlay(
+                onYourData: () =>
+                    ref.read(routerProvider).push(Paths.settings('data')),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
     if (!Env.clerkConfigured) return app;
     return ClerkAuth(
