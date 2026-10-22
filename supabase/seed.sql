@@ -29,10 +29,262 @@ insert into public.people (id, name, headline, craft, city, years_active, langua
   ('susan', 'Susan Mathew', 'Producer', 'production', 'Hyderabad', 15, '{}'::text[], '', null, null, true, true, false, null, now())
 on conflict do nothing;
 
+update public.people set
+  work_images = '[{"path":"sample/covers/salt-2.jpg","caption":"Neeli Raat · night exterior","x":0.0,"y":0.0},{"path":"sample/covers/backwaters.jpg","caption":"Monsoon Letters · 2nd unit","x":0.0,"y":0.0},{"path":"sample/covers/faultlines.jpg","caption":"Fault Lines · Ep 4","x":0.0,"y":0.0},{"path":"sample/covers/salt-water.jpg","caption":"Salt · opening","x":0.0,"y":0.0},{"path":"sample/covers/quiet-hours.jpg","caption":"Kaaval · test","x":0.0,"y":0.0},{"path":"sample/covers/journalist.jpg","caption":"Kaaval · Rajasthan unit","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Showreel 2026","cover":"sample/covers/neela.jpg","duration":"2:41","url":null}'::jsonb,
+  skills = '[{"id":"gimbal","level":null,"cert":null},{"id":"drone","level":null,"cert":"DGCA remote pilot"},{"id":"steadicam","level":null,"cert":null}]'::jsonb,
+  details = '{"cameras":["ARRI Alexa Mini LF","Sony Venice 2","RED V-Raptor"],"formats":["Anamorphic","Large format"],"dopSpecial":["Night exteriors","Available light","Handheld"],"ownsKit":"Some"}'::jsonb,
+  links = '[{"label":"IMDb","url":"https://www.imdb.com/"}]'::jsonb,
+  featured = '[{"title":"Kaaval · camera tests","url":"https://vimeo.com/"}]'::jsonb,
+  other_crafts = '{}'::text[],
+  specialisation = '',
+  detail_visibility = '{}'::jsonb,
+  experience = '10+',
+  work_types = array['Feature', 'Series', 'Ad film']::text[],
+  open_to_travel = false,
+  work_where = 'Hyderabad · will travel',
+  intents = array['work']::text[]
+where id = 'kiran';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/home-loan.jpg","caption":"","x":0.0,"y":0.0},{"path":"sample/covers/salt-2.jpg","caption":"","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb,
+  other_crafts = '{}'::text[],
+  specialisation = '',
+  detail_visibility = '{}'::jsonb,
+  experience = null,
+  work_types = '{}'::text[],
+  open_to_travel = false,
+  work_where = 'Hyderabad',
+  intents = array['hire']::text[]
+where id = 'aditi';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/quiet-hours.jpg","caption":"Fault Lines · Ep 2","x":0.0,"y":0.0},{"path":"sample/covers/neon-monsoon.jpg","caption":"Two Rooms · stage","x":0.0,"y":0.0},{"path":"sample/covers/home-loan.jpg","caption":"Home Loan Film · test","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Acting reel","cover":"sample/covers/paper-boats.jpg","duration":"1:52","url":null}'::jsonb,
+  skills = '[{"id":"kathak","level":"Trained","cert":null},{"id":"swimming","level":"Confident","cert":null},{"id":"two-wheeler","level":"Confident","cert":null},{"id":"stage-combat","level":"Basic","cert":null}]'::jsonb,
+  details = '{"playingAge":[24,32],"height":165,"build":"Slim","hair":"Black","eyes":"Dark brown","accents":["Bambaiya","Malabar"]}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb,
+  other_crafts = '{}'::text[],
+  specialisation = '',
+  detail_visibility = '{}'::jsonb,
+  experience = '2-5',
+  work_types = array['Series', 'Feature', 'Theatre']::text[],
+  open_to_travel = false,
+  work_where = 'Mumbai · self-tapes anywhere',
+  intents = array['work']::text[]
+where id = 'tara';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/paper-boats.jpg","caption":"Paper Boats · cut","x":0.0,"y":0.0},{"path":"sample/covers/backwaters.jpg","caption":"Backwaters · assembly","x":0.0,"y":0.0},{"path":"sample/covers/quiet-hours.jpg","caption":"Quiet Hours · grade review","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Editing reel","cover":"sample/covers/paper-boats.jpg","duration":"2:20","url":null}'::jsonb,
+  skills = '[]'::jsonb,
+  details = '{"Experience":"5–10 years","Formats":"Feature, Documentary","Software":"Avid Media Composer, DaVinci Resolve","Genres":"Drama, Romance","Work":"Feature, Documentary"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'meera';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/faultlines.jpg","caption":"Fault Lines · frame","x":0.0,"y":0.0},{"path":"sample/covers/salt-2.jpg","caption":"Salt · opening","x":0.0,"y":0.0},{"path":"sample/covers/neela.jpg","caption":"Neeli Raat · test","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'arjun';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/neela.jpg","caption":"Neeli Raat · grade","x":0.0,"y":0.0},{"path":"sample/covers/neon-monsoon.jpg","caption":"Neon Monsoon · look","x":0.0,"y":0.0},{"path":"sample/covers/salt-water.jpg","caption":"Salt · final grade","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Grade reel","cover":"sample/covers/salt-water.jpg","duration":"1:30","url":null}'::jsonb,
+  skills = '[]'::jsonb,
+  details = '{"Experience":"5–10 years","Formats":"Feature, Series, Commercial","Software":"DaVinci Resolve, Baselight","Specialisations":"Grading","Work":"Feature, Series, Ad film"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'rhea';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/backwaters.jpg","caption":"Showreel frame","x":0.0,"y":0.0},{"path":"sample/covers/salt-water.jpg","caption":"Salt · night exterior","x":0.0,"y":0.0},{"path":"sample/covers/salt-water.jpg","caption":"Salt · opening","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Showreel 2026","cover":"sample/covers/backwaters.jpg","duration":"2:05","url":null}'::jsonb,
+  skills = '[{"label":"Drone","note":"DGCA remote pilot"},{"label":"Gimbal","note":null}]'::jsonb,
+  details = '{"Experience":"10+ years","Camera systems":"ARRI Alexa 35, Sony FX6","Formats":"Spherical","Specialisations":"Available light, Handheld, Music video","Own kit":"Some","Work":"Feature, Music video, Ad film"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'vikram';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/coastline.jpg","caption":"Rushikonda · recce","x":0.0,"y":0.0},{"path":"sample/covers/coastline.jpg","caption":"Coastline · still","x":0.0,"y":0.0},{"path":"sample/covers/quiet-hours.jpg","caption":"Quiet Hours · frame","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'devika';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/salt-2.jpg","caption":"Charminar night · key light","x":0.0,"y":0.0},{"path":"sample/covers/faultlines.jpg","caption":"Fault Lines · night interiors","x":0.0,"y":0.0},{"path":"sample/covers/morning-ritual.jpg","caption":"Chai in rain · practicals","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Lighting reel","cover":"sample/covers/salt-2.jpg","duration":"1:48","url":null}'::jsonb,
+  skills = '[{"label":"Crane and jib","note":null},{"label":"Dolly","note":null}]'::jsonb,
+  details = '{"Experience":"10+ years","Own kit":"Yes","Work":"Feature, Ad film, Series"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'sameer';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/home-loan.jpg","caption":"Set build · day 3","x":0.0,"y":0.0},{"path":"sample/covers/morning-ritual.jpg","caption":"Set dressing · interior","x":0.0,"y":0.0},{"path":"sample/covers/home-loan.jpg","caption":"Home Loan · set","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'ishaan';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/journalist.jpg","caption":"Kaaval · wardrobe","x":0.0,"y":0.0},{"path":"sample/covers/journalist.jpg","caption":"Journalist · costume test","x":0.0,"y":0.0},{"path":"sample/covers/paper-boats.jpg","caption":"Paper Boats · look book","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'nandini';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/backwaters.jpg","caption":"Backwaters · location sound","x":0.0,"y":0.0},{"path":"sample/covers/morning-ritual.jpg","caption":"Morning Ritual · foley","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Location sound","cover":"sample/covers/backwaters.jpg","duration":"1:05","url":null}'::jsonb,
+  skills = '[]'::jsonb,
+  details = '{"Experience":"10+ years","Areas":"Location recording, Boom operation","Kit":"Sound Devices, Lectrosonics wireless","Own kit":"Yes","Work":"Feature, Series"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'farhan';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/quiet-hours.jpg","caption":"Kaaval · focus test","x":0.0,"y":0.0},{"path":"sample/covers/journalist.jpg","caption":"Kaaval · desert unit","x":0.0,"y":0.0},{"path":"sample/covers/backwaters.jpg","caption":"Monsoon Letters · 2nd unit","x":0.0,"y":0.0}]'::jsonb,
+  reel = '{"title":"Focus reel","cover":"sample/covers/quiet-hours.jpg","duration":"1:12","url":null}'::jsonb,
+  skills = '[{"label":"Gimbal","note":null},{"label":"Steadicam","note":null}]'::jsonb,
+  details = '{"Experience":"5–10 years","Camera systems":"ARRI Alexa Mini LF, Sony Venice 2","Formats":"Spherical, Anamorphic","Own kit":"No","Work":"Feature, Series"}'::jsonb,
+  links = '[{"label":"IMDb","url":"IMDb"}]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'sana';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/journalist.jpg","caption":"Kaaval · handheld","x":0.0,"y":0.0},{"path":"sample/covers/faultlines.jpg","caption":"Fault Lines · operator","x":0.0,"y":0.0},{"path":"sample/covers/salt-2.jpg","caption":"Salt · tracking","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'raghu';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/journalist.jpg","caption":"Journalist · frame","x":0.0,"y":0.0},{"path":"sample/covers/morning-ritual.jpg","caption":"Morning Ritual · frame","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'kabir';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/neon-monsoon.jpg","caption":"Edit suite","x":0.0,"y":0.0},{"path":"sample/covers/neon-monsoon.jpg","caption":"Neon Monsoon · cut","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'zoya';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'nikhil';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'priya';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'omar';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'lakshmi';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'dev';
+
+update public.people set
+  work_images = '[{"path":"sample/covers/quiet-hours.jpg","caption":"Quiet Hours · frame","x":0.0,"y":0.0},{"path":"sample/covers/coastline.jpg","caption":"Coastline · dawn","x":0.0,"y":0.0},{"path":"sample/covers/salt-water.jpg","caption":"Salt · water","x":0.0,"y":0.0}]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'anvi';
+
+update public.people set
+  work_images = '[]'::jsonb,
+  reel = null,
+  skills = '[]'::jsonb,
+  details = '{}'::jsonb,
+  links = '[]'::jsonb,
+  featured = '[]'::jsonb
+where id = 'teja';
+
 insert into public.people_private (person_id, email) values
   ('kiran', 'kiran@example.com'),
   ('aditi', 'aditi@example.com'),
   ('tara', 'tara@example.com')
+on conflict do nothing;
+
+insert into public.person_settings (person_id, product_emails) values
+  ('kiran', true),
+  ('tara', false),
+  ('aditi', false)
+on conflict do nothing;
+
+insert into public.consents (person_id, document, version, accepted_at) values
+  ('kiran', 'terms', 'Draft 0.3', now() - interval '30 days'),
+  ('kiran', 'privacy', 'Draft 0.3', now() - interval '30 days'),
+  ('kiran', 'guidelines', 'Draft 0.3', now() - interval '30 days'),
+  ('kiran', 'age', 'confirmed', now() - interval '30 days'),
+  ('tara', 'terms', 'Draft 0.2', now() - interval '30 days'),
+  ('tara', 'privacy', 'Draft 0.3', now() - interval '30 days'),
+  ('tara', 'guidelines', 'Draft 0.3', now() - interval '30 days'),
+  ('tara', 'age', 'confirmed', now() - interval '30 days'),
+  ('aditi', 'terms', 'Draft 0.3', now() - interval '30 days'),
+  ('aditi', 'privacy', 'Draft 0.3', now() - interval '30 days'),
+  ('aditi', 'guidelines', 'Draft 0.3', now() - interval '30 days'),
+  ('aditi', 'age', 'confirmed', now() - interval '30 days')
 on conflict do nothing;
 
 insert into public.houses (id, name, city, about, verification, verified_at) values
@@ -121,6 +373,15 @@ insert into public.project_people (id, project_id, person_id, name, phone, worki
   ('a-ratri-raghu-35', 'ratri', 'raghu', null, null, 'Camera Operator', 'Camera', 'accepted', 'Camera Operator', null, now() - interval '2 days', now() - interval '1 day'),
   ('a-ratri-priya-36', 'ratri', 'priya', null, null, 'Focus Puller', 'Camera', 'accepted', 'Focus Puller', null, now() - interval '2 days', now() - interval '1 day'),
   ('a-neela-pending-ravi', 'neela', null, 'Ravi Kumar', '9848022334', 'Assistant Director', 'Direction', 'none', null, null, null, null)
+on conflict do nothing;
+
+insert into public.credit_requests (project_person_id, person_id, kind, reason, created_at) values
+  ('a-neeliraat-sameer-11', 'sameer', 'correction', 'Chief Lighting Technician, not Gaffer', now() - interval '5 hours')
+on conflict do nothing;
+
+insert into public.house_member_settings (house_id, person_id) values
+  ('konark', 'aditi'),
+  ('tidewater', 'aditi')
 on conflict do nothing;
 
 insert into public.roles (id, kind, title, project_id, project_label, project_type, house_id, author_id, city, dates, compensation, paid, stage, about, media_path, language, looking_for, questions, for_crafts, highlight, allow_dm, visibility, closes_on, created_at) values
@@ -289,16 +550,16 @@ insert into public.conversation_parties (conversation_id, person_id, house_id, l
   ('c-saffron', null, 'saffron', now())
 on conflict do nothing;
 
-insert into public.messages (id, conversation_id, sender_id, as_house_id, body, created_at) values
-  ('c-konark-m1', 'c-konark', 'kiran', null, 'Sent my profile, reel and answers for the DoP role. Happy to talk through the lookbook.', ((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '-1 days 18 hours 40 minutes') at time zone 'Asia/Kolkata')),
-  ('c-konark-m2', 'c-konark', null, 'konark', 'Hi Kiran, thanks for responding. Our director would like to meet. Could you do a recce with him in Araku on 12 Oct?', now() - interval '1 minutes'),
-  ('c-arjun-m1', 'c-arjun', 'kiran', null, 'Saw your gaffer post. Sameer Ali lit two of my night shoots, he is in Mumbai that week. Want an intro?', now() - interval '3 hours'),
-  ('c-arjun-m2', 'c-arjun', 'arjun', null, 'Yes please. Also, still keen on you for Neon Monsoon if the dates work.', now() - interval '3 hours'),
-  ('c-tidewater-m1', 'c-tidewater', null, 'tidewater', 'We have added your Additional Camera credit for Monsoon Letters. Let us know if anything looks wrong.', now() - interval '1 days'),
-  ('c-meera-m1', 'c-meera', 'meera', null, 'The river sequence finally cuts together. Your 2nd unit stuff saved it.', now() - interval '2 days'),
-  ('c-meera-m2', 'c-meera', 'kiran', null, 'That makes my week. Send me the grade when Rhea is done?', now() - interval '2 days'),
-  ('c-saffron-m1', 'c-saffron', null, 'saffron', 'Hi Tara, we would like to see you in person on 8 Oct at 14:30. Please confirm here.', now() - interval '1 minutes')
-on conflict do nothing;
+insert into public.messages (quick_reply, id, conversation_id, sender_id, as_house_id, body, created_at) values
+  (null, 'c-konark-m1', 'c-konark', 'kiran', null, 'Sent my profile, reel and answers for the DoP role. Happy to talk through the lookbook.', ((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '-1 days 18 hours 40 minutes') at time zone 'Asia/Kolkata')),
+  ('{"label":"Confirm 12 Oct","reply":"Confirmed for the recce on 12 Oct. I will be in Araku the evening before."}'::jsonb, 'c-konark-m2', 'c-konark', null, 'konark', 'Hi Kiran, thanks for responding. Our director would like to meet. Could you do a recce with him in Araku on 12 Oct?', now() - interval '1 minutes'),
+  (null, 'c-arjun-m1', 'c-arjun', 'kiran', null, 'Saw your gaffer post. Sameer Ali lit two of my night shoots, he is in Mumbai that week. Want an intro?', now() - interval '3 hours'),
+  (null, 'c-arjun-m2', 'c-arjun', 'arjun', null, 'Yes please. Also, still keen on you for Neon Monsoon if the dates work.', now() - interval '3 hours'),
+  (null, 'c-tidewater-m1', 'c-tidewater', null, 'tidewater', 'We have added your Additional Camera credit for Monsoon Letters. Let us know if anything looks wrong.', now() - interval '1 days'),
+  (null, 'c-meera-m1', 'c-meera', 'meera', null, 'The river sequence finally cuts together. Your 2nd unit stuff saved it.', now() - interval '2 days'),
+  (null, 'c-meera-m2', 'c-meera', 'kiran', null, 'That makes my week. Send me the grade when Rhea is done?', now() - interval '2 days'),
+  ('{"label":"Confirm 14:30","reply":"Confirmed for 8 Oct at 14:30. Thank you."}'::jsonb, 'c-saffron-m1', 'c-saffron', null, 'saffron', 'Hi Tara, we would like to see you in person on 8 Oct at 14:30. Please confirm here.', now() - interval '1 minutes')
+on conflict (id) do update set quick_reply = excluded.quick_reply;
 
 insert into public.notifications (id, person_id, house_id, actor_person_id, actor_house_id, actor_label, body, detail, target_type, target_id, to_review, network, read_at, created_at) values
   ('n-credit', 'kiran', null, null, 'bluelotus', 'Blue Lotus Originals', ' issued you a credit on Fault Lines · S1.', null, 'profile', null, true, false, null, now() - interval '8 minutes'),

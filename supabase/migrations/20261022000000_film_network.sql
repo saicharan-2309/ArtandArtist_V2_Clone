@@ -9,21 +9,29 @@
 -- adding members) go through the backend with the service role. Column
 -- grants below stop the app from changing those fields directly.
 
-create extension if not exists pg_trgm;
+create extension if not exists pg_trgm with schema extensions;
 
 -- Helpers -------------------------------------------------------------------
+-- Functions used by row-level security and triggers live in `private`, which
+-- the REST API doesn't expose. Policies call them as the requesting user,
+-- so those users can execute them (see the grants at the end).
 
-create or replace function public.requesting_user_id()
+create schema if not exists private;
+grant usage on schema private to anon, authenticated, service_role;
+
+create or replace function private.requesting_user_id()
 returns text
 language sql
 stable
+set search_path = ''
 as $$
   select nullif(auth.jwt() ->> 'sub', '')
 $$;
 
-create or replace function public.set_updated_at()
+create or replace function private.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -31,10 +39,11 @@ begin
 end;
 $$;
 
-create or replace function public.new_id()
+create or replace function private.new_id()
 returns text
 language sql
 volatile
+set search_path = ''
 as $$
   select replace(gen_random_uuid()::text, '-', '')
 $$;
@@ -54,12 +63,12 @@ create table public.profiles (
 );
 
 create trigger profiles_updated_at before update on public.profiles
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- People ------------------------------------------------------------------------
 
 create table public.people (
-  id              text primary key default public.new_id(),
+  id              text primary key default private.new_id(),
   account_id      text unique references public.profiles (id) on delete set null,
   name            text not null check (length(name) between 1 and 80),
   headline        text not null default '',   -- "Director of Photography"
@@ -103,12 +112,12 @@ create table public.people (
 );
 
 create index people_search_idx on public.people using gin (search_vector);
-create index people_name_trgm_idx on public.people using gin (name gin_trgm_ops);
+create index people_name_trgm_idx on public.people using gin (name extensions.gin_trgm_ops);
 create index people_craft_idx on public.people (craft);
 create index people_city_idx on public.people (city);
 
 create trigger people_updated_at before update on public.people
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- What only the person sees: their phone and sign-in email.
 create table public.people_private (
@@ -119,20 +128,20 @@ create table public.people_private (
 );
 
 -- The person the caller is signed in as.
-create or replace function public.current_person_id()
+create or replace function private.current_person_id()
 returns text
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
-  select id from public.people where account_id = public.requesting_user_id()
+  select id from public.people where account_id = private.requesting_user_id()
 $$;
 
 -- Houses (production houses) ------------------------------------------------------
 
 create table public.houses (
-  id          text primary key default public.new_id(),
+  id          text primary key default private.new_id(),
   name        text not null check (length(name) between 1 and 80),
   city        text not null default '',
   about       text not null default '',
@@ -146,10 +155,10 @@ create table public.houses (
   updated_at  timestamptz not null default now()
 );
 
-create index houses_name_trgm_idx on public.houses using gin (name gin_trgm_ops);
+create index houses_name_trgm_idx on public.houses using gin (name extensions.gin_trgm_ops);
 
 create trigger houses_updated_at before update on public.houses
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- Who acts for a house. Only the backend adds or removes members.
 create table public.house_members (
@@ -164,23 +173,23 @@ create table public.house_members (
 
 create index house_members_person_idx on public.house_members (person_id);
 
-create or replace function public.is_house_member(h text)
+create or replace function private.is_house_member(h text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select exists (
     select 1 from public.house_members
-    where house_id = h and person_id = public.current_person_id()
+    where house_id = h and person_id = private.current_person_id()
   )
 $$;
 
 -- Projects ------------------------------------------------------------------------
 
 create table public.projects (
-  id            text primary key default public.new_id(),
+  id            text primary key default private.new_id(),
   title         text not null,                -- working title
   public_title  text,                         -- shown once shared
   year          text not null default '',
@@ -205,7 +214,7 @@ create index projects_search_idx on public.projects using gin (search_vector);
 create index projects_owner_idx on public.projects (owner_id);
 
 create trigger projects_updated_at before update on public.projects
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- The houses making a project; the first is the lead.
 create table public.project_houses (
@@ -219,28 +228,28 @@ create index project_houses_house_idx on public.project_houses (house_id);
 
 -- Whether the caller can work on a project: its owner or a member of one of
 -- its houses.
-create or replace function public.can_edit_project(p text)
+create or replace function private.can_edit_project(p text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select exists (
-    select 1 from public.projects where id = p and owner_id = public.current_person_id()
+    select 1 from public.projects where id = p and owner_id = private.current_person_id()
   ) or exists (
     select 1 from public.project_houses ph
     join public.house_members m on m.house_id = ph.house_id
-    where ph.project_id = p and m.person_id = public.current_person_id()
+    where ph.project_id = p and m.person_id = private.current_person_id()
   )
 $$;
 
-create or replace function public.project_is_public(p text)
+create or replace function private.project_is_public(p text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select coalesce((select shared from public.projects where id = p), false)
 $$;
@@ -248,7 +257,7 @@ $$;
 -- People on a project, and their credits. Being added is private to the house
 -- and the person; an accepted credit is public once the project is shared.
 create table public.project_people (
-  id            text primary key default public.new_id(),
+  id            text primary key default private.new_id(),
   project_id    text not null references public.projects (id) on delete cascade,
   person_id     text references public.people (id) on delete set null,
   name          text,                         -- someone not on the app yet
@@ -272,12 +281,12 @@ create index project_people_project_idx on public.project_people (project_id);
 create index project_people_person_idx on public.project_people (person_id);
 
 create trigger project_people_updated_at before update on public.project_people
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- Roles (crew jobs, casting, collaborations) ----------------------------------------
 
 create table public.roles (
-  id            text primary key default public.new_id(),
+  id            text primary key default private.new_id(),
   kind          text not null check (kind in ('crew', 'casting', 'collab')),
   title         text not null,                -- 'Director of Photography'
   project_id    text references public.projects (id) on delete set null,
@@ -320,26 +329,26 @@ create index roles_project_idx on public.roles (project_id);
 create index roles_open_idx on public.roles (status, visibility, closes_on);
 
 create trigger roles_updated_at before update on public.roles
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
-create or replace function public.can_manage_role(r text)
+create or replace function private.can_manage_role(r text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select exists (
     select 1 from public.roles
     where id = r
-      and (author_id = public.current_person_id()
-           or (house_id is not null and public.is_house_member(house_id)))
+      and (author_id = private.current_person_id()
+           or (house_id is not null and private.is_house_member(house_id)))
   )
 $$;
 
 -- Interest someone sent in a role.
 create table public.interests (
-  id          text primary key default public.new_id(),
+  id          text primary key default private.new_id(),
   role_id     text not null references public.roles (id) on delete cascade,
   person_id   text not null references public.people (id) on delete cascade,
   note        text check (length(note) <= 160),
@@ -354,12 +363,12 @@ create table public.interests (
 create index interests_person_idx on public.interests (person_id);
 
 create trigger interests_updated_at before update on public.interests
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- Conversations ------------------------------------------------------------------------
 
 create table public.conversations (
-  id          text primary key default public.new_id(),
+  id          text primary key default private.new_id(),
   kind        text not null default 'direct'
               check (kind in ('crew', 'collab', 'casting', 'credit', 'project', 'direct')),
   label       text not null default '',       -- 'Crew job'
@@ -386,23 +395,23 @@ create table public.conversation_parties (
 create index conversation_parties_person_idx on public.conversation_parties (person_id);
 create index conversation_parties_house_idx on public.conversation_parties (house_id);
 
-create or replace function public.in_conversation(c text)
+create or replace function private.in_conversation(c text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select exists (
     select 1 from public.conversation_parties cp
     where cp.conversation_id = c
-      and (cp.person_id = public.current_person_id()
-           or (cp.house_id is not null and public.is_house_member(cp.house_id)))
+      and (cp.person_id = private.current_person_id()
+           or (cp.house_id is not null and private.is_house_member(cp.house_id)))
   )
 $$;
 
 create table public.messages (
-  id              text primary key default public.new_id(),
+  id              text primary key default private.new_id(),
   conversation_id text not null references public.conversations (id) on delete cascade,
   sender_id       text not null references public.people (id) on delete cascade,
   as_house_id     text references public.houses (id) on delete set null,  -- "Replying as"
@@ -413,11 +422,11 @@ create table public.messages (
 
 create index messages_conversation_idx on public.messages (conversation_id, created_at);
 
-create or replace function public.touch_conversation()
+create or replace function private.touch_conversation()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, private
 as $$
 begin
   update public.conversations set updated_at = new.created_at where id = new.conversation_id;
@@ -426,12 +435,12 @@ end;
 $$;
 
 create trigger messages_touch after insert on public.messages
-  for each row execute function public.touch_conversation();
+  for each row execute function private.touch_conversation();
 
 -- Events ------------------------------------------------------------------------------
 
 create table public.events (
-  id            text primary key default public.new_id(),
+  id            text primary key default private.new_id(),
   type          text not null default 'other'
                 check (type in ('screening', 'workshop', 'meetup', 'festival', 'talk', 'exhibition', 'other')),
   title         text not null,
@@ -463,20 +472,20 @@ create index events_starts_idx on public.events (starts_at);
 create index events_city_idx on public.events (city);
 
 create trigger events_updated_at before update on public.events
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
-create or replace function public.can_manage_event(e text)
+create or replace function private.can_manage_event(e text)
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select exists (
     select 1 from public.events
     where id = e
-      and (host_person_id = public.current_person_id()
-           or (host_house_id is not null and public.is_house_member(host_house_id)))
+      and (host_person_id = private.current_person_id()
+           or (host_house_id is not null and private.is_house_member(host_house_id)))
   )
 $$;
 
@@ -488,7 +497,7 @@ create table public.event_interest (
 );
 
 create table public.event_requests (
-  id          text primary key default public.new_id(),
+  id          text primary key default private.new_id(),
   event_id    text not null references public.events (id) on delete cascade,
   person_id   text not null references public.people (id) on delete cascade,
   email       text not null default '',
@@ -501,12 +510,12 @@ create table public.event_requests (
 );
 
 create trigger event_requests_updated_at before update on public.event_requests
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 -- Posts -------------------------------------------------------------------------------
 
 create table public.posts (
-  id              text primary key default public.new_id(),
+  id              text primary key default private.new_id(),
   author_id       text references public.people (id) on delete cascade,
   author_house_id text references public.houses (id) on delete cascade,
   body            text not null default '' check (length(body) <= 2000),
@@ -530,7 +539,7 @@ create table public.post_likes (
 );
 
 create table public.post_comments (
-  id         text primary key default public.new_id(),
+  id         text primary key default private.new_id(),
   post_id    text not null references public.posts (id) on delete cascade,
   person_id  text not null references public.people (id) on delete cascade,
   body       text not null check (length(body) between 1 and 1000),
@@ -542,7 +551,7 @@ create index post_comments_post_idx on public.post_comments (post_id, created_at
 -- Film reviews --------------------------------------------------------------------------
 
 create table public.reviews (
-  id          text primary key default public.new_id(),
+  id          text primary key default private.new_id(),
   project_id  text not null references public.projects (id) on delete cascade,
   person_id   text not null references public.people (id) on delete cascade,
   stars       numeric(2, 1) not null check (stars between 0.5 and 5),
@@ -556,7 +565,7 @@ create table public.reviews (
 create index reviews_project_idx on public.reviews (project_id, created_at desc);
 
 create trigger reviews_updated_at before update on public.reviews
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 create table public.review_helpful (
   review_id  text not null references public.reviews (id) on delete cascade,
@@ -596,7 +605,7 @@ create table public.blocks (
 );
 
 create table public.reports (
-  id           text primary key default public.new_id(),
+  id           text primary key default private.new_id(),
   reporter_id  text references public.people (id) on delete set null,
   subject      text not null,                 -- 'Director of Photography · Neela Akasham'
   target_type  text not null,
@@ -610,7 +619,7 @@ create table public.reports (
 -- Notifications --------------------------------------------------------------------------
 
 create table public.notifications (
-  id           text primary key default public.new_id(),
+  id           text primary key default private.new_id(),
   person_id    text references public.people (id) on delete cascade,   -- for a person
   house_id     text references public.houses (id) on delete cascade,   -- or for a house
   actor_person_id text references public.people (id) on delete set null,
@@ -660,7 +669,7 @@ create table public.payments (
 create index payments_profile_idx on public.payments (profile_id);
 
 create trigger payments_updated_at before update on public.payments
-  for each row execute function public.set_updated_at();
+  for each row execute function private.set_updated_at();
 
 create table public.verifications (
   id            uuid primary key default gen_random_uuid(),
@@ -708,21 +717,21 @@ alter table public.verifications enable row level security;
 
 -- Accounts: your own only.
 create policy "profiles: read own" on public.profiles
-  for select using (id = public.requesting_user_id());
+  for select using (id = private.requesting_user_id());
 create policy "profiles: update own" on public.profiles
-  for update using (id = public.requesting_user_id())
-  with check (id = public.requesting_user_id());
+  for update using (id = private.requesting_user_id())
+  with check (id = private.requesting_user_id());
 revoke update on public.profiles from anon, authenticated;
 grant update (full_name, avatar_url) on public.profiles to authenticated;
 
 -- People: public unless private; you can always see and edit yourself.
 create policy "people: read" on public.people
-  for select using (not is_private or id = public.current_person_id());
+  for select using (not is_private or id = private.current_person_id());
 create policy "people: create own" on public.people
-  for insert with check (account_id = public.requesting_user_id());
+  for insert with check (account_id = private.requesting_user_id());
 create policy "people: update own" on public.people
-  for update using (id = public.current_person_id())
-  with check (id = public.current_person_id());
+  for update using (id = private.current_person_id())
+  with check (id = private.current_person_id());
 -- Only these columns can be written by the app (not `verified`, `account_id`).
 revoke insert, update on public.people from anon, authenticated;
 grant insert (id, account_id, name, headline, craft, other_crafts, specialisation, city,
@@ -739,8 +748,8 @@ grant update (name, headline, craft, other_crafts, specialisation, city, years_a
   on public.people to authenticated;
 
 create policy "people_private: own" on public.people_private
-  for all using (person_id = public.current_person_id())
-  with check (person_id = public.current_person_id());
+  for all using (person_id = private.current_person_id())
+  with check (person_id = private.current_person_id());
 revoke insert, update on public.people_private from anon, authenticated;
 grant insert (person_id, phone, email) on public.people_private to authenticated;
 grant update (phone, email) on public.people_private to authenticated;
@@ -749,89 +758,89 @@ grant update (phone, email) on public.people_private to authenticated;
 -- house and changing verification or members happen on the backend.
 create policy "houses: read" on public.houses for select using (true);
 create policy "houses: members edit" on public.houses
-  for update using (public.is_house_member(id))
-  with check (public.is_house_member(id));
+  for update using (private.is_house_member(id))
+  with check (private.is_house_member(id));
 revoke update on public.houses from anon, authenticated;
 grant update (name, city, about, logo_path, cover_path) on public.houses to authenticated;
 
 create policy "house_members: read own houses" on public.house_members
-  for select using (public.is_house_member(house_id));
+  for select using (private.is_house_member(house_id));
 
 -- Projects: shared ones are public; the owner and the house see the rest.
 create policy "projects: read" on public.projects
-  for select using (shared or public.can_edit_project(id));
+  for select using (shared or private.can_edit_project(id));
 create policy "projects: create own" on public.projects
-  for insert with check (owner_id = public.current_person_id());
+  for insert with check (owner_id = private.current_person_id());
 create policy "projects: edit" on public.projects
-  for update using (public.can_edit_project(id))
-  with check (public.can_edit_project(id));
+  for update using (private.can_edit_project(id))
+  with check (private.can_edit_project(id));
 create policy "projects: delete" on public.projects
-  for delete using (public.can_edit_project(id));
+  for delete using (private.can_edit_project(id));
 
 create policy "project_houses: read" on public.project_houses
-  for select using (public.project_is_public(project_id) or public.can_edit_project(project_id));
+  for select using (private.project_is_public(project_id) or private.can_edit_project(project_id));
 create policy "project_houses: members add" on public.project_houses
-  for insert with check (public.is_house_member(house_id));
+  for insert with check (private.is_house_member(house_id));
 
 -- People on a project: accepted credits on shared projects are public; the
 -- person and the project's team see the rest. Credit fields are backend-only.
 create policy "project_people: read" on public.project_people
   for select using (
-    (credit_state = 'accepted' and public.project_is_public(project_id))
-    or person_id = public.current_person_id()
-    or public.can_edit_project(project_id)
+    (credit_state = 'accepted' and private.project_is_public(project_id))
+    or person_id = private.current_person_id()
+    or private.can_edit_project(project_id)
   );
 create policy "project_people: team adds" on public.project_people
-  for insert with check (public.can_edit_project(project_id) and credit_state = 'none');
+  for insert with check (private.can_edit_project(project_id) and credit_state = 'none');
 create policy "project_people: team edits" on public.project_people
-  for update using (public.can_edit_project(project_id))
-  with check (public.can_edit_project(project_id));
+  for update using (private.can_edit_project(project_id))
+  with check (private.can_edit_project(project_id));
 create policy "project_people: team removes" on public.project_people
-  for delete using (public.can_edit_project(project_id) and credit_state in ('none', 'proposed'));
+  for delete using (private.can_edit_project(project_id) and credit_state in ('none', 'proposed'));
 revoke update on public.project_people from anon, authenticated;
 grant update (working_role, department, name, phone) on public.project_people to authenticated;
 
 -- Roles: open ones are public; house-only ones are for the house.
 create policy "roles: read" on public.roles
-  for select using (visibility = 'open' or public.can_manage_role(id));
+  for select using (visibility = 'open' or private.can_manage_role(id));
 create policy "roles: create" on public.roles
   for insert with check (
-    (house_id is not null and public.is_house_member(house_id))
-    or (house_id is null and author_id = public.current_person_id())
+    (house_id is not null and private.is_house_member(house_id))
+    or (house_id is null and author_id = private.current_person_id())
   );
 create policy "roles: manage" on public.roles
-  for update using (public.can_manage_role(id))
-  with check (public.can_manage_role(id));
+  for update using (private.can_manage_role(id))
+  with check (private.can_manage_role(id));
 
 -- Interest: the sender and whoever posted the role.
 create policy "interests: read" on public.interests
-  for select using (person_id = public.current_person_id() or public.can_manage_role(role_id));
+  for select using (person_id = private.current_person_id() or private.can_manage_role(role_id));
 create policy "interests: send own" on public.interests
-  for insert with check (person_id = public.current_person_id() and review is null);
+  for insert with check (person_id = private.current_person_id() and review is null);
 create policy "interests: update" on public.interests
-  for update using (person_id = public.current_person_id() or public.can_manage_role(role_id))
-  with check (person_id = public.current_person_id() or public.can_manage_role(role_id));
+  for update using (person_id = private.current_person_id() or private.can_manage_role(role_id))
+  with check (person_id = private.current_person_id() or private.can_manage_role(role_id));
 
 -- Conversations: only the people and houses in them.
 create policy "conversations: read" on public.conversations
-  for select using (public.in_conversation(id));
+  for select using (private.in_conversation(id));
 create policy "conversation_parties: read" on public.conversation_parties
-  for select using (public.in_conversation(conversation_id));
+  for select using (private.in_conversation(conversation_id));
 create policy "conversation_parties: own state" on public.conversation_parties
   for update using (
-    person_id = public.current_person_id()
-    or (house_id is not null and public.is_house_member(house_id))
+    person_id = private.current_person_id()
+    or (house_id is not null and private.is_house_member(house_id))
   ) with check (
-    person_id = public.current_person_id()
-    or (house_id is not null and public.is_house_member(house_id))
+    person_id = private.current_person_id()
+    or (house_id is not null and private.is_house_member(house_id))
   );
 create policy "messages: read" on public.messages
-  for select using (public.in_conversation(conversation_id));
+  for select using (private.in_conversation(conversation_id));
 create policy "messages: send" on public.messages
   for insert with check (
-    sender_id = public.current_person_id()
-    and public.in_conversation(conversation_id)
-    and (as_house_id is null or public.is_house_member(as_house_id))
+    sender_id = private.current_person_id()
+    and private.in_conversation(conversation_id)
+    and (as_house_id is null or private.is_house_member(as_house_id))
   );
 
 -- Starting a conversation checks blocks, so it is a function.
@@ -848,10 +857,10 @@ create or replace function public.start_conversation(
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, private
 as $$
 declare
-  me text := public.current_person_id();
+  me text := private.current_person_id();
   existing text;
   cid text;
 begin
@@ -861,7 +870,7 @@ begin
   if (with_person is null) = (with_house is null) then
     raise exception 'Choose one person or house';
   end if;
-  if as_house is not null and not public.is_house_member(as_house) then
+  if as_house is not null and not private.is_house_member(as_house) then
     raise exception 'You do not act for this house';
   end if;
   if with_person is not null and exists (
@@ -902,12 +911,12 @@ $$;
 create policy "events: read" on public.events for select using (true);
 create policy "events: create" on public.events
   for insert with check (
-    host_person_id = public.current_person_id()
-    or (host_house_id is not null and public.is_house_member(host_house_id))
+    host_person_id = private.current_person_id()
+    or (host_house_id is not null and private.is_house_member(host_house_id))
   );
 create policy "events: manage" on public.events
-  for update using (public.can_manage_event(id))
-  with check (public.can_manage_event(id));
+  for update using (private.can_manage_event(id))
+  with check (private.can_manage_event(id));
 -- The joining link is handed out by `event_joining_url`, not read directly.
 revoke select on public.events from anon, authenticated;
 grant select (id, type, title, host_person_id, host_house_id, city, venue, online, link,
@@ -920,118 +929,118 @@ returns text
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select ev.joining_url from public.events ev
   where ev.id = e
-    and (public.can_manage_event(e) or exists (
+    and (private.can_manage_event(e) or exists (
       select 1 from public.event_requests r
-      where r.event_id = e and r.person_id = public.current_person_id() and r.status = 'confirmed'
+      where r.event_id = e and r.person_id = private.current_person_id() and r.status = 'confirmed'
     ))
 $$;
 
 create policy "event_interest: read" on public.event_interest for select using (true);
 create policy "event_interest: own" on public.event_interest
-  for insert with check (person_id = public.current_person_id());
+  for insert with check (person_id = private.current_person_id());
 create policy "event_interest: remove own" on public.event_interest
-  for delete using (person_id = public.current_person_id());
+  for delete using (person_id = private.current_person_id());
 
 create policy "event_requests: read" on public.event_requests
-  for select using (person_id = public.current_person_id() or public.can_manage_event(event_id));
+  for select using (person_id = private.current_person_id() or private.can_manage_event(event_id));
 create policy "event_requests: ask" on public.event_requests
-  for insert with check (person_id = public.current_person_id() and status = 'pending');
+  for insert with check (person_id = private.current_person_id() and status = 'pending');
 create policy "event_requests: update" on public.event_requests
-  for update using (person_id = public.current_person_id() or public.can_manage_event(event_id))
-  with check (person_id = public.current_person_id() or public.can_manage_event(event_id));
+  for update using (person_id = private.current_person_id() or private.can_manage_event(event_id))
+  with check (person_id = private.current_person_id() or private.can_manage_event(event_id));
 
 -- Posts, likes, comments: public; you write your own.
 create policy "posts: read" on public.posts for select using (true);
 create policy "posts: write own" on public.posts
   for insert with check (
-    author_id = public.current_person_id()
-    or (author_house_id is not null and public.is_house_member(author_house_id))
+    author_id = private.current_person_id()
+    or (author_house_id is not null and private.is_house_member(author_house_id))
   );
 create policy "posts: delete own" on public.posts
   for delete using (
-    author_id = public.current_person_id()
-    or (author_house_id is not null and public.is_house_member(author_house_id))
+    author_id = private.current_person_id()
+    or (author_house_id is not null and private.is_house_member(author_house_id))
   );
 
 create policy "post_likes: read" on public.post_likes for select using (true);
 create policy "post_likes: own" on public.post_likes
-  for insert with check (person_id = public.current_person_id());
+  for insert with check (person_id = private.current_person_id());
 create policy "post_likes: remove own" on public.post_likes
-  for delete using (person_id = public.current_person_id());
+  for delete using (person_id = private.current_person_id());
 
 create policy "post_comments: read" on public.post_comments for select using (true);
 create policy "post_comments: own" on public.post_comments
-  for insert with check (person_id = public.current_person_id());
+  for insert with check (person_id = private.current_person_id());
 create policy "post_comments: delete own" on public.post_comments
-  for delete using (person_id = public.current_person_id());
+  for delete using (person_id = private.current_person_id());
 
 -- Reviews: public; one per person per film, released and shared films only.
 create policy "reviews: read" on public.reviews for select using (true);
 create policy "reviews: write own" on public.reviews
   for insert with check (
-    person_id = public.current_person_id()
+    person_id = private.current_person_id()
     and exists (select 1 from public.projects p
                 where p.id = project_id and p.shared and p.stage = 'Released')
   );
 create policy "reviews: edit own" on public.reviews
-  for update using (person_id = public.current_person_id())
-  with check (person_id = public.current_person_id());
+  for update using (person_id = private.current_person_id())
+  with check (person_id = private.current_person_id());
 create policy "reviews: delete own" on public.reviews
-  for delete using (person_id = public.current_person_id());
+  for delete using (person_id = private.current_person_id());
 
 create policy "review_helpful: read" on public.review_helpful for select using (true);
 create policy "review_helpful: own" on public.review_helpful
-  for insert with check (person_id = public.current_person_id());
+  for insert with check (person_id = private.current_person_id());
 create policy "review_helpful: remove own" on public.review_helpful
-  for delete using (person_id = public.current_person_id());
+  for delete using (person_id = private.current_person_id());
 
 -- Follows are public; saved items, blocks and agreements are yours alone.
 create policy "follows: read" on public.follows for select using (true);
 create policy "follows: own" on public.follows
-  for insert with check (follower_id = public.current_person_id());
+  for insert with check (follower_id = private.current_person_id());
 create policy "follows: remove own" on public.follows
-  for delete using (follower_id = public.current_person_id());
+  for delete using (follower_id = private.current_person_id());
 
 create policy "saved_items: own" on public.saved_items
-  for all using (person_id = public.current_person_id())
-  with check (person_id = public.current_person_id());
+  for all using (person_id = private.current_person_id())
+  with check (person_id = private.current_person_id());
 
 create policy "blocks: own" on public.blocks
-  for all using (blocker_id = public.current_person_id())
-  with check (blocker_id = public.current_person_id());
+  for all using (blocker_id = private.current_person_id())
+  with check (blocker_id = private.current_person_id());
 
 create policy "reports: send" on public.reports
-  for insert with check (reporter_id = public.current_person_id());
+  for insert with check (reporter_id = private.current_person_id());
 
 create policy "consents: own" on public.consents
-  for all using (person_id = public.current_person_id())
-  with check (person_id = public.current_person_id());
+  for all using (person_id = private.current_person_id())
+  with check (person_id = private.current_person_id());
 
 -- Notifications: yours, or your houses'. Only "read" can change.
 create policy "notifications: read" on public.notifications
   for select using (
-    person_id = public.current_person_id()
-    or (house_id is not null and public.is_house_member(house_id))
+    person_id = private.current_person_id()
+    or (house_id is not null and private.is_house_member(house_id))
   );
 create policy "notifications: mark read" on public.notifications
   for update using (
-    person_id = public.current_person_id()
-    or (house_id is not null and public.is_house_member(house_id))
+    person_id = private.current_person_id()
+    or (house_id is not null and private.is_house_member(house_id))
   ) with check (
-    person_id = public.current_person_id()
-    or (house_id is not null and public.is_house_member(house_id))
+    person_id = private.current_person_id()
+    or (house_id is not null and private.is_house_member(house_id))
   );
 revoke update on public.notifications from anon, authenticated;
 grant update (read_at) on public.notifications to authenticated;
 
 create policy "payments: read own" on public.payments
-  for select using (profile_id = public.requesting_user_id());
+  for select using (profile_id = private.requesting_user_id());
 create policy "verifications: read own" on public.verifications
-  for select using (profile_id = public.requesting_user_id());
+  for select using (profile_id = private.requesting_user_id());
 
 -- Counts the app shows without exposing who -----------------------------------------------
 
@@ -1040,7 +1049,7 @@ returns integer
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select count(*)::int from public.house_members where house_id = h
 $$;
@@ -1050,7 +1059,7 @@ returns integer
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, private
 as $$
   select count(*)::int from public.interests where role_id = r and not withdrawn
 $$;
@@ -1084,15 +1093,15 @@ on conflict (id) do nothing;
 
 create policy "media: upload own folder" on storage.objects
   for insert with check (
-    bucket_id = 'media' and (storage.foldername(name))[1] = public.requesting_user_id()
+    bucket_id = 'media' and (storage.foldername(name))[1] = private.requesting_user_id()
   );
 create policy "media: modify own folder" on storage.objects
   for update using (
-    bucket_id = 'media' and (storage.foldername(name))[1] = public.requesting_user_id()
+    bucket_id = 'media' and (storage.foldername(name))[1] = private.requesting_user_id()
   );
 create policy "media: delete own folder" on storage.objects
   for delete using (
-    bucket_id = 'media' and (storage.foldername(name))[1] = public.requesting_user_id()
+    bucket_id = 'media' and (storage.foldername(name))[1] = private.requesting_user_id()
   );
 
 -- Realtime: chats and notifications update live. ------------------------------------------------

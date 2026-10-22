@@ -5,6 +5,7 @@
 //
 // Times are written relative to `now()` ("3h" becomes now() - 3 hours), so
 // the seed stays fresh whenever it is loaded.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:artonym/core/widgets/app_photo.dart';
@@ -13,7 +14,10 @@ import 'package:artonym/data/house.dart';
 import 'package:artonym/data/models.dart';
 import 'package:artonym/data/profiles.dart';
 import 'package:artonym/data/sample_data.dart';
+import 'package:artonym/features/entry/entry_state.dart';
 import 'package:artonym/features/notifications/notifications_data.dart';
+import 'package:artonym/features/profile/profile_data.dart';
+import 'package:artonym/features/profile/profile_fields.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -62,12 +66,78 @@ String at(DateTime d) {
 
 String date(DateTime d) => '(${at(d)})::date';
 
-void insert(String table, List<String> cols, List<List<String>> rows) {
+String js(Object? v) => '${q(jsonEncode(v))}::jsonb';
+
+String path(Media m) => Media.asset(m.path).replaceFirst('assets/images/', 'sample/');
+
+const _accounts = ['kiran', 'tara', 'aditi'];
+
+/// What the profile editor holds for a person: the signed-in samples have
+/// the full editor state; everyone else has the profile's skills and links.
+Map<String, String> profileColumns(String id) {
+  final x = Profiles.extra(id);
+  final work = Profiles.portfolios[id] ?? const [];
+  final cols = <String, String>{
+    'work_images': js([
+      for (final w in work)
+        {'path': path(w.media), 'caption': w.caption, 'x': w.align.x, 'y': w.align.y},
+    ]),
+    'reel': x.reel == null
+        ? 'null'
+        : js({
+            'title': x.reel!.title,
+            'cover': path(x.reel!.cover),
+            'duration': x.reel!.duration,
+            'url': x.reel!.url,
+          }),
+    'skills': js([
+      for (final k in x.skills) {'label': k.label, 'note': k.note},
+    ]),
+    'details': js({for (final d in x.details) d.label: d.value}),
+    'links': js([for (final l in x.links) {'label': l, 'url': l}]),
+    'featured': js([for (final l in x.workLinks) {'title': l}]),
+  };
+  if (!_accounts.contains(id)) return cols;
+  final c = viewer(id);
+  final e = c.read(viewerEditProfileProvider);
+  final a = c.read(availabilityProvider);
+  return {
+    ...cols,
+    'other_crafts': arr(e.otherCrafts),
+    'specialisation': q(e.specialisation),
+    'details': js(e.details),
+    'detail_visibility': js({
+      for (final v in e.visibility.entries) v.key: v.value.name,
+    }),
+    'skills': js([
+      for (final k in e.skills) {'id': k.id, 'level': k.level, 'cert': k.cert},
+    ]),
+    'links': js([for (final l in e.links) {'label': l.label, 'url': l.url}]),
+    'featured': js([
+      for (final f in e.featured)
+        f.isProject
+            ? {'project_id': f.projectId}
+            : {'title': f.title, 'url': f.url},
+    ]),
+    'experience': q(e.experience),
+    'work_types': arr(e.workTypes),
+    'open_to_travel': b(e.openToTravel),
+    'work_where': q(a.where),
+    'intents': arr(c.read(intentsProvider)),
+  };
+}
+
+void insert(
+  String table,
+  List<String> cols,
+  List<List<String>> rows, {
+  String onConflict = 'on conflict do nothing',
+}) {
   if (rows.isEmpty) return;
   _out
     ..writeln('insert into public.$table (${cols.join(', ')}) values')
     ..writeln(rows.map((r) => '  (${r.join(', ')})').join(',\n'))
-    ..writeln('on conflict do nothing;')
+    ..writeln('$onConflict;')
     ..writeln();
 }
 
@@ -130,8 +200,33 @@ void main() {
           ],
       ],
     );
+    for (final p in Sample.people) {
+      final cols = profileColumns(p.id);
+      _out
+        ..writeln('update public.people set')
+        ..writeln(
+          cols.entries.map((e) => '  ${e.key} = ${e.value}').join(',\n'),
+        )
+        ..writeln('where id = ${q(p.id)};')
+        ..writeln();
+    }
     insert('people_private', ['person_id', 'email'], [
       for (final e in emails.entries) [q(e.key), q(e.value)],
+    ]);
+
+    // Settings and agreements for the accounts people sign in as. Tara
+    // agreed to an older version of the Terms.
+    insert('person_settings', ['person_id', 'product_emails'], [
+      for (final who in _accounts) [q(who), b(who == 'kiran')],
+    ]);
+    insert('consents', ['person_id', 'document', 'version', 'accepted_at'], [
+      for (final who in _accounts)
+        for (final doc in const ['terms', 'privacy', 'guidelines', 'age'])
+          [
+            q(who), q(doc),
+            q(doc == 'age' ? 'confirmed' : who == 'tara' && doc == 'terms' ? 'Draft 0.2' : 'Draft 0.3'),
+            "now() - interval '30 days'",
+          ],
     ]);
 
     insert(
@@ -205,6 +300,20 @@ void main() {
           ],
       ],
     );
+
+    // Sameer asked for his Neeli Raat credit to be corrected.
+    insert(
+      'credit_requests',
+      ['project_person_id', 'person_id', 'kind', 'reason', 'created_at'],
+      [
+        for (final a in c.read(associationsProvider))
+          if (a.correction != null)
+            [q(a.id), q(a.personId), q('correction'), q(a.correction), "now() - interval '5 hours'"],
+      ],
+    );
+    insert('house_member_settings', ['house_id', 'person_id'], [
+      for (final m in c.read(membershipsProvider)) [q(m.orgId), q('aditi')],
+    ]);
 
     // Roles: open ones and the two Konark keeps to itself.
     final private = c.read(privateRolesProvider);
@@ -369,7 +478,11 @@ void main() {
         final n = t.messages.length;
         for (final (i, m) in t.messages.indexed) {
           final from = m.fromMe ? mine : theirs;
+          final last = i == n - 1 && !m.fromMe && t.action != null;
           msgs.add([
+            last
+                ? js({'label': t.action!.label, 'reply': t.action!.reply})
+                : 'null',
             q('${t.id}-${m.id}'), q(t.id),
             q(from.startsWith('p:') ? from.substring(2) : null),
             q(from.startsWith('h:') ? from.substring(2) : null), q(m.text),
@@ -388,8 +501,8 @@ void main() {
       'conversation_id', 'person_id', 'house_id', 'last_read_at',
     ], parties);
     insert('messages', [
-      'id', 'conversation_id', 'sender_id', 'as_house_id', 'body', 'created_at',
-    ], msgs);
+      'quick_reply', 'id', 'conversation_id', 'sender_id', 'as_house_id', 'body', 'created_at',
+    ], msgs, onConflict: 'on conflict (id) do update set quick_reply = excluded.quick_reply');
 
     // Notifications for Kiran, Tara and Konark.
     final notes = <String, (AppNotification, String)>{};

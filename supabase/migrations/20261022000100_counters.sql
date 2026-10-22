@@ -14,11 +14,11 @@ alter table public.reviews
 
 grant select (interested_count) on public.events to anon, authenticated;
 
-create or replace function public.bump_count()
+create or replace function private.bump_count()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, private
 as $$
 declare
   step int := case when tg_op = 'INSERT' then 1 else -1 end;
@@ -39,13 +39,13 @@ end;
 $$;
 
 create trigger post_likes_count after insert or delete on public.post_likes
-  for each row execute function public.bump_count();
+  for each row execute function private.bump_count();
 create trigger post_comments_count after insert or delete on public.post_comments
-  for each row execute function public.bump_count();
+  for each row execute function private.bump_count();
 create trigger event_interest_count after insert or delete on public.event_interest
-  for each row execute function public.bump_count();
+  for each row execute function private.bump_count();
 create trigger review_helpful_count after insert or delete on public.review_helpful
-  for each row execute function public.bump_count();
+  for each row execute function private.bump_count();
 
 -- The app can't set the counters itself.
 revoke insert, update on public.posts from anon, authenticated;
