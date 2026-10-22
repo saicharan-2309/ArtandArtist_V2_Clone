@@ -441,15 +441,21 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                 () => context.push(Paths.filmReviews(p.id)),
                               ),
                             ),
-                            SizedBox(
-                              height: 176,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                clipBehavior: Clip.none,
-                                itemCount: buzz.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(width: 12),
-                                itemBuilder: (_, i) => _BuzzCard(buzz[i]),
+                            // As tall as the tallest card (`.wp-buzz`).
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              clipBehavior: Clip.none,
+                              child: IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (i, r) in buzz.indexed) ...[
+                                      if (i > 0) const SizedBox(width: 12),
+                                      _BuzzCard(r),
+                                    ],
+                                  ],
+                                ),
                               ),
                             ),
                           ],

@@ -343,7 +343,7 @@ class HeroButton extends StatelessWidget {
       semanticLabel: label,
       child: Container(
         height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: solid ? AppColors.action : const Color(0x73000000),
           borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -364,12 +364,16 @@ class HeroButton extends StatelessWidget {
               Icon(icon, size: 18, color: Colors.white),
               const SizedBox(width: 8),
             ],
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
