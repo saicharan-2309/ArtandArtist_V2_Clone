@@ -310,7 +310,8 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
       ].join(' · '),
       pill: _self
           ? AvailablePill(
-              availText ?? 'Not open to work',
+              availText ?? 'Not taking work',
+              off: availText == null,
               onEdit: () => showAvailabilitySheet(context),
             )
           : availText == null

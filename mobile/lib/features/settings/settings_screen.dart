@@ -13,6 +13,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
+import '../../core/widgets/stars.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../data/catalog.dart';
@@ -277,14 +278,27 @@ class SettingsScreen extends ConsumerWidget {
         .where((m) => m.orgId == orgId)
         .firstOrNull;
     final viewer = c.viewer;
+    // Who acts for each house (`Z7`); the viewer's own row follows their
+    // membership.
+    final staff = switch (orgId) {
+      'konark' => [('Rajeev Menon', 'Owner', true)],
+      'tidewater' => [('Susan Mathew', 'Owner', true)],
+      _ => const <(String, String, bool)>[],
+    };
     final people = [
-      if (me != null) ('${viewer.name} (you)', me.role, me.canIssueCredits),
-      for (final (id, role) in houseTeams[orgId] ?? const <(String, String)>[])
-        (c.person(id).name, role, false),
+      ...staff,
+      if (me != null)
+        (
+          '${viewer.name} (you)',
+          staff.isEmpty ? me.role : 'Member',
+          me.canIssueCredits,
+        ),
     ];
+    final owner = staff.firstOrNull?.$1;
     final p = ref.watch(prefsProvider);
     Widget sw(String k, String label, String? detail) => SwitchRow(
       grouped: true,
+      inset: 0,
       label: label,
       detail: detail,
       value: p.toggles[k] ?? true,
@@ -295,6 +309,7 @@ class SettingsScreen extends ConsumerWidget {
     return [
       Group(
         flat: true,
+        outlined: true,
         title: 'Page',
         children: [
           GroupRow(
@@ -304,9 +319,30 @@ class SettingsScreen extends ConsumerWidget {
             value: 'View',
             onTap: () => context.push(Paths.org(orgId)),
           ),
-          _row(
-            'Verification',
-            value: pending ? 'Pending' : 'Verified',
+          GroupRow(
+            inset: 0,
+            label: 'Verification',
+            value: pending ? 'Pending' : null,
+            trailing: pending
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 8),
+                      Text(
+                        'Verified',
+                        style: TextStyle(fontSize: 15, color: AppColors.text2),
+                      ),
+                      const SizedBox(width: 4),
+                      const VerifiedBadge(size: 13),
+                      const SizedBox(width: 6),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 18,
+                        color: AppColors.text3,
+                      ),
+                    ],
+                  ),
             onTap: () => showAppSheet<void>(
               context,
               title: pending ? 'Verification pending' : 'Verified house',
@@ -335,9 +371,10 @@ class SettingsScreen extends ConsumerWidget {
       _gap(),
       Group(
         flat: true,
+        outlined: true,
         title: 'Who can act for this house',
         note:
-            'Members can open roles, review interest and message as the house. Only the owner can add or remove people.',
+            'Members can open roles, review interest and message as the house. Only the owner${owner == null ? '' : ', $owner,'} can add or remove people.',
         children: [
           for (final (name, role, _) in people)
             GroupRow(inset: 0, label: name, detail: role, chevron: false),
@@ -346,6 +383,7 @@ class SettingsScreen extends ConsumerWidget {
       _gap(),
       Group(
         flat: true,
+        outlined: true,
         title: 'Credit authority',
         note:
             "Credits on this house's projects are issued by the house, never by the person credited.",
@@ -363,6 +401,8 @@ class SettingsScreen extends ConsumerWidget {
       ),
       _gap(),
       Group(
+        flat: true,
+        outlined: true,
         title: 'House notifications',
         note: 'These go to everyone who acts for the house.',
         children: [
@@ -378,6 +418,7 @@ class SettingsScreen extends ConsumerWidget {
       _gap(),
       Group(
         flat: true,
+        outlined: true,
         title: 'This device',
         children: [
           _row(
@@ -391,9 +432,12 @@ class SettingsScreen extends ConsumerWidget {
       _gap(),
       Group(
         flat: true,
+        outlined: true,
         children: [
-          _row(
-            'Stop acting for ${house.name}',
+          GroupRow(
+            inset: 0,
+            label: 'Stop acting for ${house.name}',
+            chevron: false,
             danger: true,
             onTap: () => showAppSheet<void>(
               context,

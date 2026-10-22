@@ -185,7 +185,15 @@ final inboxBadgeProvider = Provider<int>((ref) {
             // Interest is received by whoever the viewer is acting as.
             ...ref.watch(actingProvider) == 'self'
                 ? ref.watch(interestsReceivedProvider)
-                : ref.watch(houseInterestsProvider),
+                : [
+                    for (final i in ref.watch(houseInterestsProvider))
+                      if (ref
+                              .watch(catalogProvider)
+                              .opportunity(i.opportunityId)
+                              .orgId ==
+                          ref.watch(actingProvider))
+                        i,
+                  ],
           ]
           .where((i) => !ref.watch(interestReviewProvider).containsKey(i.id))
           .length;

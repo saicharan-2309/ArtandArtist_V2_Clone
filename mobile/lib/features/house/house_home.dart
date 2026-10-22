@@ -295,7 +295,16 @@ class HouseHome extends ConsumerWidget {
                             const Center(
                               child: Icon(LucideIcons.bell, size: 22),
                             ),
-                            if (ref.watch(unreadNotificationsProvider) > 0)
+                            // Only this house's unread (`forId === acting`).
+                            if (ref
+                                .watch(notificationsProvider)
+                                .any(
+                                  (n) =>
+                                      n.forId == orgId &&
+                                      ref
+                                          .watch(unreadIdsProvider)
+                                          .contains(n.id),
+                                ))
                               Positioned(
                                 left: 23,
                                 top: 9,
@@ -765,7 +774,8 @@ class _ProjectCard extends ConsumerWidget {
     final ratings = desk.c.reviews(p.id).length;
     final format = p.format
         .replaceFirst('Feature film', 'Feature')
-        .replaceFirst('Web series', 'Series');
+        .replaceFirst('Web series', 'Series')
+        .replaceFirst('Docuseries', 'Documentary');
     const factStyle = TextStyle(fontSize: 13, height: 1.4);
     final Widget fact = p.isReleased
         ? Text.rich(
@@ -1197,14 +1207,46 @@ class HouseList extends ConsumerWidget {
         ],
       ),
     };
-    return PageScaffold(
+    final insets = MediaQuery.paddingOf(context);
+    // `.dhouse-page`: the back button scrolls away; the house above the
+    // title.
+    return Scaffold(
+      backgroundColor: AppColors.bg,
       body: ListView(
-        padding: EdgeInsets.only(
-          bottom: 32 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: EdgeInsets.only(top: insets.top, bottom: 48 + insets.bottom),
         children: [
-          LargeTitle(title),
-          _Pad(Column(children: items)),
+          const NavBar(),
+          _Pad(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 10),
+                Text(
+                  desk.c.org(orgId).name,
+                  style: TextStyle(fontSize: 15, color: AppColors.text2),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    height: 1.05,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...items,
+                if (kind == 'projects')
+                  AppButton(
+                    'New project',
+                    icon: LucideIcons.plus,
+                    expand: true,
+                    variant: ButtonVariant.outline,
+                    onTap: () => showNewProjectSheet(context),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

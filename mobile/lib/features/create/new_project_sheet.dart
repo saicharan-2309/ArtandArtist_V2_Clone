@@ -58,8 +58,14 @@ class _BodyState extends ConsumerState<_Body> {
   ];
 
   final _title = TextEditingController();
-  String? _format;
-  final Set<String> _langs = {};
+  String? _format = 'Feature';
+  final Set<String> _langs = {'Telugu'};
+
+  /// "Untitled Telugu feature", used when no working title is typed.
+  String get _untitled =>
+      'Untitled ${[for (final l in _languages)
+                if (_langs.contains(l)) l].firstOrNull ?? ''} ${(_format ?? '').toLowerCase()}'
+          .replaceAll(RegExp(r'\s+'), ' ');
 
   @override
   void initState() {
@@ -73,8 +79,7 @@ class _BodyState extends ConsumerState<_Body> {
     super.dispose();
   }
 
-  bool get _ready =>
-      _title.text.trim().isNotEmpty && _format != null && _langs.isNotEmpty;
+  bool get _ready => _format != null && _langs.isNotEmpty;
 
   void _create() {
     final user = ref.read(userContentProvider.notifier);
@@ -84,7 +89,7 @@ class _BodyState extends ConsumerState<_Body> {
     user.addProject(
       Project(
         id: id,
-        title: _title.text.trim(),
+        title: _title.text.trim().isEmpty ? _untitled : _title.text.trim(),
         year: '${DateTime.now().year + 1}',
         format:
             '$format · ${[for (final l in _languages)
@@ -110,15 +115,17 @@ class _BodyState extends ConsumerState<_Body> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(catalogProvider).viewer;
+    final acting = ref.watch(actingProvider);
+    final c = ref.watch(catalogProvider);
+    final who = acting == 'self' ? c.viewer.name : c.org(acting).name;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const FieldLabel('Working title'),
-        AppField(controller: _title, autofocus: true),
+        AppField(controller: _title, autofocus: true, hint: _untitled),
         const SizedBox(height: 6),
         Text(
-          'Only ${me.name} sees this. You choose a public title when you share.',
+          'Only $who sees this. You choose a public title when you share.',
           style: AppText.small,
         ),
         const SizedBox(height: 22),

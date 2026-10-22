@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
@@ -9,7 +8,6 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
-import 'house_routes.dart';
 
 /// "Acting as": switch between yourself and the houses you belong to.
 Future<void> showIdentitySheet(BuildContext context) => showAppSheet<void>(
@@ -52,7 +50,7 @@ class _Identity extends ConsumerWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadii.m),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
             avatar,
@@ -65,12 +63,17 @@ class _Identity extends ConsumerWidget {
                     title,
                     style: const TextStyle(
                       fontSize: 17,
+                      height: 1.3,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
                     sub,
-                    style: TextStyle(fontSize: 15, color: AppColors.text2),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: AppColors.text2,
+                    ),
                   ),
                 ],
               ),
@@ -107,22 +110,6 @@ class _Identity extends ConsumerWidget {
               Navigator.pop(context);
             },
           ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () {
-            Navigator.pop(context);
-            outer.push(HousePaths.setup);
-          },
-          icon: Icon(LucideIcons.plus, size: 18, color: AppColors.text),
-          label: Text(
-            'Set up a production house',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
-            ),
-          ),
-        ),
       ],
     );
   }

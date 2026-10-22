@@ -49,7 +49,7 @@ class Group extends StatelessWidget {
         Container(
           foregroundDecoration: outlined
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(flat ? 0 : 18),
                   border: Border.all(color: AppColors.hairline),
                 )
               : null,

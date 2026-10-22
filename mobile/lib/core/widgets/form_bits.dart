@@ -332,8 +332,12 @@ class SwitchRow extends StatelessWidget {
     required this.onChanged,
     this.detail,
     this.grouped = false,
+    this.inset = 16,
     super.key,
   });
+
+  /// Left padding; 0 on a flat page (`.dhouse-page`).
+  final double inset;
 
   final String label;
   final String? detail;
@@ -346,7 +350,7 @@ class SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      padding: EdgeInsets.fromLTRB(inset, 8, inset == 0 ? 0 : 12, 8),
       child: Row(
         children: [
           Expanded(

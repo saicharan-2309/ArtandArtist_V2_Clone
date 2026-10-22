@@ -274,10 +274,13 @@ class HeroIdentity extends StatelessWidget {
 
 /// "Open to work from 3 Oct" over the hero (`.pid-available`).
 class AvailablePill extends StatelessWidget {
-  const AvailablePill(this.text, {this.onEdit, super.key});
+  const AvailablePill(this.text, {this.onEdit, this.off = false, super.key});
 
   final String text;
   final VoidCallback? onEdit;
+
+  /// Not taking work: the dot dims (`.is-off`).
+  final bool off;
 
   @override
   Widget build(BuildContext context) {
@@ -296,8 +299,8 @@ class AvailablePill extends StatelessWidget {
             Container(
               width: 7,
               height: 7,
-              decoration: const BoxDecoration(
-                color: Color(0xFF3DD68C),
+              decoration: BoxDecoration(
+                color: off ? const Color(0x8CFFFFFF) : const Color(0xFF4CC38A),
                 shape: BoxShape.circle,
               ),
             ),

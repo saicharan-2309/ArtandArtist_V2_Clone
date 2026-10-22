@@ -137,7 +137,8 @@ class HouseProjectScreen extends ConsumerWidget {
                     ...format.map(
                       (f) => f
                           .replaceAll(' film', '')
-                          .replaceAll('Web series', 'Series'),
+                          .replaceAll('Web series', 'Series')
+                          .replaceAll('Docuseries', 'Documentary'),
                     ),
                     stage,
                   ].join(' · '),
