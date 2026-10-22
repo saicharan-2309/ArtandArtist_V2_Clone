@@ -87,12 +87,18 @@ class PendingCredit {
     required this.orgId,
     required this.projectId,
     required this.role,
-  });
+    String? workingRole,
+  }) : workingRole = workingRole ?? role;
 
   final String id;
   final String orgId;
   final String projectId;
+
+  /// The credit line as issued ("DoP, Episode 6 (additional photography)").
   final String role;
+
+  /// What the production added them as on the project.
+  final String workingRole;
 }
 
 abstract final class Profiles {
@@ -247,11 +253,7 @@ abstract final class Profiles {
           'Night exteriors, Available light, Handheld',
         ),
         const Detail(LucideIcons.camera, 'Own kit', 'Some'),
-        const Detail(
-          LucideIcons.clapperboard,
-          'Work',
-          'Feature, Series, Ad film',
-        ),
+        const Detail(LucideIcons.film, 'Work', 'Feature, Series, Ad film'),
       ],
       links: const ['IMDb'],
       workLinks: const ['Kaaval · camera tests'],
@@ -271,11 +273,7 @@ abstract final class Profiles {
         const Detail(LucideIcons.user, 'Build', 'Slim'),
         const Detail(LucideIcons.palette, 'Hair · Eyes', 'Black · Dark brown'),
         const Detail(LucideIcons.languages, 'Accents', 'Bambaiya, Malabar'),
-        const Detail(
-          LucideIcons.clapperboard,
-          'Work',
-          'Series, Feature, Theatre',
-        ),
+        const Detail(LucideIcons.film, 'Work', 'Series, Feature, Theatre'),
       ],
       reel: Reel('Acting reel', _m('reel-tara'), '1:52'),
     ),
@@ -284,11 +282,7 @@ abstract final class Profiles {
       details: [
         Detail(LucideIcons.briefcase, 'Experience', experience('10+')),
         const Detail(LucideIcons.lightbulb, 'Own kit', 'Yes'),
-        const Detail(
-          LucideIcons.clapperboard,
-          'Work',
-          'Feature, Ad film, Series',
-        ),
+        const Detail(LucideIcons.film, 'Work', 'Feature, Ad film, Series'),
       ],
       links: const ['IMDb'],
       reel: Reel('Lighting reel', _m('sameer-1'), '1:48'),
@@ -328,11 +322,7 @@ abstract final class Profiles {
           'Available light, Handheld, Music video',
         ),
         const Detail(LucideIcons.camera, 'Own kit', 'Some'),
-        const Detail(
-          LucideIcons.clapperboard,
-          'Work',
-          'Feature, Music video, Ad film',
-        ),
+        const Detail(LucideIcons.film, 'Work', 'Feature, Music video, Ad film'),
       ],
       links: const ['IMDb'],
       reel: Reel('Showreel 2026', _m('vikramreel'), '2:05'),
@@ -351,11 +341,7 @@ abstract final class Profiles {
           'DaVinci Resolve, Baselight',
         ),
         const Detail(LucideIcons.sparkles, 'Specialisations', 'Grading'),
-        const Detail(
-          LucideIcons.clapperboard,
-          'Work',
-          'Feature, Series, Ad film',
-        ),
+        const Detail(LucideIcons.film, 'Work', 'Feature, Series, Ad film'),
       ],
       links: const ['IMDb'],
       reel: Reel('Grade reel', _m('saltwater'), '1:30'),
@@ -406,6 +392,7 @@ abstract final class Profiles {
       orgId: 'bluelotus',
       projectId: 'faultlines',
       role: 'DoP, Episode 6 (additional photography)',
+      workingRole: 'Additional photography, Episode 6',
     ),
   ];
 }

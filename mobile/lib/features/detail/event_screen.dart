@@ -129,46 +129,52 @@ class EventScreen extends ConsumerWidget {
                         color: AppColors.accent,
                       ),
                     ),
+                    // Measured: kind, 6, title (30/1.4), 12, a 40-tall byline.
                     const SizedBox(height: 6),
                     Text(
                       e.title,
                       style: const TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
-                        height: 1.3,
+                        height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Pressable(
                       scale: 0.98,
                       onTap: () => context.openParty(ref, e.hostId),
-                      child: Row(
-                        children: [
-                          PartyAvatar(e.hostId, size: 24),
-                          const SizedBox(width: 8),
-                          Text.rich(
-                            TextSpan(
-                              text: 'By ',
-                              children: [
-                                TextSpan(
-                                  text: host,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.text,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 40),
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PartyAvatar(e.hostId, size: 24),
+                            const SizedBox(width: 8),
+                            Text.rich(
+                              TextSpan(
+                                text: 'By ',
+                                children: [
+                                  TextSpan(
+                                    text: host,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.text,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.text2,
+                              ),
                             ),
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.text2,
-                            ),
-                          ),
-                          if (hostIsOrg) ...[
-                            const SizedBox(width: 4),
-                            VerifiedBadge(size: 13, color: AppColors.text2),
+                            if (hostIsOrg) ...[
+                              const SizedBox(width: 8),
+                              VerifiedBadge(size: 13, color: AppColors.text2),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                     if (banner != null) ...[
@@ -186,7 +192,7 @@ class EventScreen extends ConsumerWidget {
                     InfoGroup(
                       rows: [
                         InfoRow(
-                          icon: LucideIcons.calendar,
+                          icon: LucideIcons.calendarDays,
                           primary: Fmt.dayDateTime(e.start),
                           secondary: e.end == null
                               ? null
@@ -228,7 +234,7 @@ class EventScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     if (manage) ...[
                       AppButton(
                         'Requests · $pending',
@@ -241,7 +247,8 @@ class EventScreen extends ConsumerWidget {
                       Text(_counts(confirmed, e.capacity), style: AppText.meta),
                     ] else
                       _Attendance(event: e, host: host),
-                    const SizedBox(height: 72),
+                    // 20 under the block, 12 gap, 28 margin, 30 padding.
+                    const SizedBox(height: 90),
                     const Text('About', style: AppText.sectionTitle),
                     const SizedBox(height: 12),
                     BodyText(e.summary),
@@ -733,11 +740,15 @@ class _Attendance extends ConsumerWidget {
               builder: (_) => _RequestForm(event: e, host: host),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             'The organiser reviews requests before confirming places.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.text2),
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.35,
+              color: AppColors.text2,
+            ),
           ),
         ],
       );

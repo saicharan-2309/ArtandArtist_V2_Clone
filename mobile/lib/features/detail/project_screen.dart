@@ -223,7 +223,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           Text(
                             p.title,
                             style: const TextStyle(
-                              fontSize: 30,
+                              fontSize: 31,
                               fontWeight: FontWeight.w800,
                               height: 1.1,
                             ),
@@ -242,7 +242,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               'Released ${Fmt.date(p.releaseDate!)}',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppColors.text2,
+                                color: AppColors.text3,
                               ),
                             ),
                           const SizedBox(height: 6),
@@ -305,13 +305,47 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                           ),
                                         ),
                                       ),
-                                      AppButton(
-                                        mine == null ? 'Rate' : 'Your rating',
-                                        icon: LucideIcons.star,
-                                        size: ButtonSize.s,
-                                        variant: ButtonVariant.outline,
+                                      // `.wp-pill`: 40 tall, 14px semibold.
+                                      Pressable(
+                                        semanticLabel: mine == null
+                                            ? 'Rate'
+                                            : 'Your rating',
                                         onTap: () =>
                                             showRateSheet(context, p.id),
+                                        child: Container(
+                                          height: 40,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.bg,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: AppColors.line,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                LucideIcons.star,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                mine == null
+                                                    ? 'Rate'
+                                                    : 'Your rating',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   )
@@ -408,7 +442,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               ),
                             ),
                             SizedBox(
-                              height: 172,
+                              height: 176,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 clipBehavior: Clip.none,
@@ -573,6 +607,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                 child: AppButton(
                   ctaLabel,
                   size: ButtonSize.l,
+                  fontSize: 15,
                   expand: true,
                   onTap: p.isReleased
                       ? () => showRateSheet(context, p.id)
@@ -632,43 +667,46 @@ class _BuzzCard extends ConsumerWidget {
     return Pressable(
       scale: 0.98,
       onTap: () => context.openParty(ref, p.id),
+      // `.wp-buzz-card`: min(260, 68%) wide, at least 172 tall.
       child: Container(
-        width: 238,
+        width: ((MediaQuery.sizeOf(context).width - AppSpace.gutter * 2) * 0.68)
+            .clamp(0.0, 260.0),
+        constraints: const BoxConstraints(minHeight: 172),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: AppColors.bg,
-          borderRadius: BorderRadius.circular(AppRadii.l),
-          border: Border.all(color: AppColors.fillStrong),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.hairline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               '★' * r.stars.round(),
+              style: const TextStyle(fontSize: 18, color: _amber, height: 1.4),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '“${r.text}”',
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 14,
-                color: _amber,
-                letterSpacing: 1,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
               ),
             ),
             const SizedBox(height: 8),
-            Expanded(
-              child: Text(
-                '“${r.text}”',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                ),
-              ),
-            ),
             Text(
               '${p.name} · ${p.role}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: AppColors.text2),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: AppColors.text2,
+              ),
             ),
           ],
         ),

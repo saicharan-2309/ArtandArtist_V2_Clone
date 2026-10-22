@@ -28,23 +28,41 @@ class ProfileHero extends StatelessWidget {
     required this.height,
     required this.child,
     this.alignment = const Alignment(0, -0.4),
+    this.scroll = 0,
+    this.identityBottom = 52,
     super.key,
   });
+
+  /// `.profile-intro { bottom }`: max(52, tab-bar clearance + 20), so 120
+  /// on your own profile tab and 52 elsewhere.
+  final double identityBottom;
 
   final Media? media;
   final double height;
   final Widget child;
   final Alignment alignment;
 
+  /// How far the page has scrolled. The hero stays put (`position:
+  /// sticky`) and eases out as the sheet covers it (`--hero-t`).
+  final double scroll;
+
   @override
   Widget build(BuildContext context) {
+    final t = (scroll / height).clamp(0.0, 1.0);
     return SizedBox(
       height: height,
       child: Stack(
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: Color(0xFF171717)),
-          AppPhoto(media, alignment: alignment),
+          Transform.translate(
+            offset: Offset(0, scroll.clamp(0, height) * 0.3),
+            child: Transform.scale(
+              scale: 1 + 0.06 * t,
+              alignment: const Alignment(0, -0.3),
+              child: AppPhoto(media, alignment: alignment),
+            ),
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -61,7 +79,22 @@ class ProfileHero extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(left: 24, right: 24, bottom: 64, child: child),
+          if (t > 0)
+            IgnorePointer(
+              child: ColoredBox(color: Colors.black.withValues(alpha: 0.6 * t)),
+            ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: identityBottom,
+            child: Opacity(
+              opacity: (1 - 1.5 * t).clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, -40 * t),
+                child: Transform.scale(scale: 1 - 0.05 * t, child: child),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -83,8 +116,20 @@ class HeroIdentity extends StatelessWidget {
     this.nameWeight = FontWeight.w600,
     this.tagline,
     this.onSwitch,
+    this.statsIcon = true,
+    this.statsTop = 2,
+    this.markGap = 14,
+    this.overlineGap = 4,
+    this.taglineColor = Colors.white,
     super.key,
   });
+
+  /// Houses show their stats without the verified mark, 8 under the line.
+  final bool statsIcon;
+  final double statsTop;
+  final double markGap;
+  final double overlineGap;
+  final Color taglineColor;
 
   final String name;
 
@@ -111,10 +156,10 @@ class HeroIdentity extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (mark != null) ...[mark!, const SizedBox(height: 14)],
+        if (mark != null) ...[mark!, SizedBox(height: markGap)],
         if (overline != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: EdgeInsets.only(bottom: overlineGap),
             child: Text(
               overline!,
               style: const TextStyle(
@@ -175,11 +220,7 @@ class HeroIdentity extends StatelessWidget {
             child: Text(
               tagline!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.4,
-                color: Colors.white,
-              ),
+              style: TextStyle(fontSize: 15, height: 1.4, color: taglineColor),
             ),
           ),
         for (final (i, l) in lines.indexed)
@@ -200,12 +241,14 @@ class HeroIdentity extends StatelessWidget {
           ),
         if (stats != null)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: EdgeInsets.only(top: statsTop),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(LucideIcons.circleCheck, size: 13, color: soft),
-                const SizedBox(width: 6),
+                if (statsIcon) ...[
+                  const Icon(LucideIcons.circleCheck, size: 13, color: soft),
+                  const SizedBox(width: 6),
+                ],
                 Flexible(
                   child: Text(
                     stats!,
@@ -216,7 +259,14 @@ class HeroIdentity extends StatelessWidget {
             ),
           ),
         if (pill != null) ...[const SizedBox(height: 10), pill!],
-        if (actions != null) ...[const SizedBox(height: 16), actions!],
+        // `.profile-actions` sits 36 from the screen edges (12 inside).
+        if (actions != null) ...[
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: actions!,
+          ),
+        ],
       ],
     );
   }
@@ -472,75 +522,78 @@ class ReelCard extends StatelessWidget {
       scale: 0.98,
       semanticLabel: 'Play showreel, ${reel.title}, ${reel.duration}',
       onTap: () => openVideo(context, title: reel.title, poster: reel.cover),
-      child: Container(
-        height: 197,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.l),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x5706141B),
-              offset: Offset(0, 18),
-              blurRadius: 36,
-              spreadRadius: -18,
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AppPhoto(reel.cover),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment(0, 0.2),
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0xA6000000)],
-                ),
+      // `.reel .photo { aspect-ratio: 16 / 9 }`
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.l),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x5706141B),
+                offset: Offset(0, 18),
+                blurRadius: 36,
+                spreadRadius: -18,
               ),
-            ),
-            Center(
-              child: Container(
-                width: 56,
-                height: 56,
-                padding: const EdgeInsets.only(left: 3),
-                decoration: const BoxDecoration(
-                  color: Color(0xF2F3F3F5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  size: 30,
-                  color: AppColors.ink,
-                ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 14,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    reel.title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AppPhoto(reel.cover),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment(0, 0.2),
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xA6000000)],
                   ),
-                  Text(
-                    reel.duration,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xDBFFFFFF),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+              Center(
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  padding: const EdgeInsets.only(left: 3),
+                  decoration: const BoxDecoration(
+                    color: Color(0xF2F3F3F5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    size: 30,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      reel.title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      reel.duration,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xDBFFFFFF),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -712,9 +765,10 @@ class CreditPosterCard extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: const Color(0x38FFFFFF)),
                       ),
+                      // `.poster-seal` holds the verified mark (circle check).
                       child: const Icon(
-                        LucideIcons.check,
-                        size: 12,
+                        LucideIcons.circleCheck,
+                        size: 13,
                         color: Colors.white,
                       ),
                     ),
@@ -725,7 +779,7 @@ class CreditPosterCard extends StatelessWidget {
             const SizedBox(height: 9),
             Text(
               p.title,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 14,
@@ -736,7 +790,7 @@ class CreditPosterCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               credit.role,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
@@ -800,21 +854,25 @@ class CreditShelf extends ConsumerWidget {
         ),
         LayoutBuilder(
           builder: (context, box) {
-            // The prototype sizes posters at ~40% of the content width.
-            final w = (box.maxWidth * 0.402).clamp(120.0, 200.0);
-            return SizedBox(
-              height: w * 1.5 + 84,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: credits.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => CreditPosterCard(
-                  credit: credits[i],
-                  width: w,
-                  onTap: () =>
-                      context.push(Paths.project(credits[i].project.id)),
-                ),
+            // `(100% + gutter - 24px) / 2.4` of the section's width.
+            final w = (box.maxWidth + AppSpace.gutter - 24) / 2.4;
+            // As tall as the tallest card, so wrapped titles fit.
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.only(top: 2, bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, c) in credits.take(6).indexed) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    CreditPosterCard(
+                      credit: c,
+                      width: w,
+                      onTap: () => context.push(Paths.project(c.project.id)),
+                    ),
+                  ],
+                ],
               ),
             );
           },
@@ -1099,12 +1157,19 @@ class DetailPair extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label, style: AppText.small),
+                Text(
+                  d.label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: AppColors.text2,
+                  ),
+                ),
                 Text(
                   d.value,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),

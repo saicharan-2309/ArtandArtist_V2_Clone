@@ -837,7 +837,7 @@ List<Detail> detailsFrom(ProfileEdit e) => [
       if (e.details[f.id] != null && e.visibilityOf(f) == Visibility.public)
         Detail(f.icon, f.label, fieldWords(f, e.details[f.id]).join(', ')),
   if (e.workTypes.isNotEmpty)
-    Detail(LucideIcons.clapperboard, 'Work', e.workTypes.join(', ')),
+    Detail(LucideIcons.film, 'Work', e.workTypes.join(', ')),
 ];
 
 /// Skills as the profile shows them.

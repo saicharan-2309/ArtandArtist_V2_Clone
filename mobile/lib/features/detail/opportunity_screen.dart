@@ -325,7 +325,7 @@ class OpportunityScreen extends ConsumerWidget {
                                   primary: o.city,
                                 ),
                                 InfoRow(
-                                  icon: LucideIcons.calendar,
+                                  icon: LucideIcons.calendarDays,
                                   primary: o.dates,
                                 ),
                                 if (o.language != null &&

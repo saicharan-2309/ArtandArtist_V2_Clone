@@ -156,7 +156,7 @@ class AssociationScreen extends ConsumerWidget {
                       children: [
                         Text('${house.name} added you as', style: AppText.meta),
                         Text(
-                          credit.role,
+                          credit.workingRole,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,

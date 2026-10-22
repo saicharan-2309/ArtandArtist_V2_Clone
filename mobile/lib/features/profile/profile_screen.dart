@@ -154,14 +154,29 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
               SliverToBoxAdapter(
                 child: Stack(
                   children: [
+                    // Pinned under the sheet: shifted down by the scroll.
                     Positioned(
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: ProfileHero(
-                        media: hero.$1,
-                        height: heroH,
-                        alignment: hero.$2,
+                      child: AnimatedBuilder(
+                        animation: _scroll,
+                        builder: (context, child) {
+                          final y = _scroll.hasClients
+                              ? _scroll.offset.clamp(0.0, heroH)
+                              : 0.0;
+                          return Transform.translate(
+                            offset: Offset(0, y),
+                            child: ProfileHero(
+                              media: hero.$1,
+                              height: heroH,
+                              alignment: hero.$2,
+                              scroll: y,
+                              identityBottom: widget.isTab ? 120 : 52,
+                              child: child!,
+                            ),
+                          );
+                        },
                         child: _identity(p),
                       ),
                     ),
@@ -420,15 +435,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     return [
       if (_self && pending.isNotEmpty) const PendingCreditCard(),
       if (extra.reel != null)
-        PSection(
-          title: 'Showreel',
-          top: _self && pending.isNotEmpty ? 28 : 0,
-          child: ReelCard(extra.reel!),
-        ),
+        PSection(title: 'Showreel', child: ReelCard(extra.reel!)),
       if (portfolio.isNotEmpty)
         PSection(
           title: 'Selected work',
-          top: extra.reel == null && !(_self && pending.isNotEmpty) ? 0 : 32,
           onSeeAll: () => openWork(0),
           child: WorkBento(items: portfolio, onOpen: openWork),
         ),
@@ -595,19 +605,16 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           padding: const EdgeInsets.only(top: 28),
           child: Row(
             children: [
-              AppButton(
-                savedCount == 0 ? 'Saved' : 'Saved $savedCount',
-                icon: LucideIcons.bookmark,
-                size: ButtonSize.s,
-                variant: ButtonVariant.plain,
+              _PrivateLink(
+                LucideIcons.bookmark,
+                'Saved',
+                count: savedCount,
                 onTap: () => context.push(Paths.saved),
               ),
-              const SizedBox(width: 8),
-              AppButton(
+              const SizedBox(width: 20),
+              _PrivateLink(
+                LucideIcons.list,
                 'Your activity',
-                icon: LucideIcons.list,
-                size: ButtonSize.s,
-                variant: ButtonVariant.plain,
                 onTap: () => showActivitySheet(context),
               ),
             ],
@@ -689,6 +696,55 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ),
         ),
     ];
+  }
+}
+
+/// "Saved 9" / "Your activity" under your profile (`.pid-private-link`).
+class _PrivateLink extends StatelessWidget {
+  const _PrivateLink(
+    this.icon,
+    this.label, {
+    required this.onTap,
+    this.count = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      semanticLabel: count > 0 ? '$label, $count' : label,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: AppColors.text2),
+            const SizedBox(width: 6),
+            Text.rich(
+              TextSpan(
+                text: label,
+                children: [
+                  if (count > 0)
+                    TextSpan(
+                      text: ' $count',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.text2,
+                      ),
+                    ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

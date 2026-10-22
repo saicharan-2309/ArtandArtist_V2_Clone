@@ -80,8 +80,11 @@ class InfoRow extends StatelessWidget {
                 if (action != null)
                   GestureDetector(
                     onTap: onAction,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 4),
+                    // `.info-action`: 4 above, 32 tall.
+                    child: Container(
+                      height: 32,
+                      margin: const EdgeInsets.only(top: 4),
+                      alignment: Alignment.centerLeft,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -89,7 +92,7 @@ class InfoRow extends StatelessWidget {
                             action!,
                             style: const TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               decoration: TextDecoration.underline,
                             ),
                           ),
@@ -397,6 +400,7 @@ class TrustNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(top: 32),
       padding: const EdgeInsets.only(top: 20),
       decoration: BoxDecoration(

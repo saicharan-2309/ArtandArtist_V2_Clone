@@ -140,12 +140,12 @@ class NetworkScreen extends ConsumerWidget {
                       onTap: () => context.push(it.path),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10),
+                        // `.ccard-row`: centred, 14px text, 12px meta.
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (it.lead != null)
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(14),
                                 child: SizedBox.square(
                                   dimension: 48,
                                   child: AppPhoto(it.lead),
@@ -170,18 +170,31 @@ class NetworkScreen extends ConsumerWidget {
                                         TextSpan(text: it.rest),
                                       ],
                                     ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 15,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
                                       height: 1.3,
                                     ),
                                   ),
-                                  Text(it.time, style: AppText.small),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    it.time,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
                                   if (it.tag != null)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 4),
                                       child: Text(
                                         it.tag!,
-                                        style: const TextStyle(fontSize: 13),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
                                 ],

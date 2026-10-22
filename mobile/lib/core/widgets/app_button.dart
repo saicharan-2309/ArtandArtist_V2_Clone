@@ -28,6 +28,7 @@ class AppButton extends StatelessWidget {
     this.expand = false,
     this.semanticLabel,
     this.busy = false,
+    this.fontSize,
     super.key,
   });
 
@@ -41,6 +42,9 @@ class AppButton extends StatelessWidget {
   final bool expand;
   final String? semanticLabel;
   final bool busy;
+
+  /// Overrides the size's text size (`.wp-cta` is 54 tall with 15px text).
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +88,7 @@ class AppButton extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: size.font,
+                fontSize: fontSize ?? size.font,
                 fontWeight: FontWeight.w600,
                 color: fg,
               ),

@@ -172,7 +172,9 @@ class PendingCreditCard extends ConsumerWidget {
     final corrections = ref.watch(creditCorrectionsProvider);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 4),
+      // Measured from the prototype: title at 32, poster 16 below it,
+      // actions 12 under the poster, the note 24 under the actions.
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 4),
       decoration: BoxDecoration(
         color: AppColors.bg,
         borderRadius: BorderRadius.circular(AppRadii.l),
@@ -191,11 +193,15 @@ class PendingCreditCard extends ConsumerWidget {
         children: [
           const Text(
             'Waiting for your confirmation',
-            style: AppText.sectionTitle,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+            ),
           ),
           for (final p in pending) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.only(top: 16, bottom: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -233,10 +239,11 @@ class PendingCreditCard extends ConsumerWidget {
                               ),
                               style: TextStyle(
                                 fontSize: 13,
+                                height: 1.3,
                                 color: AppColors.text2,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             GestureDetector(
                               onTap: () =>
                                   context.push(Paths.association(p.id)),
@@ -245,13 +252,20 @@ class PendingCreditCard extends ConsumerWidget {
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w600,
+                                  height: 1.25,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               p.role,
-                              style: const TextStyle(fontSize: 14, height: 1.4),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.35,
+                                color: AppColors.text,
+                              ),
                             ),
                           ],
                         ),
@@ -296,13 +310,15 @@ class PendingCreditCard extends ConsumerWidget {
               ),
             ),
           ],
-          Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Only credits you accept appear on your profile.',
-              style: TextStyle(fontSize: 12, color: AppColors.text2),
+          Text(
+            'Only credits you accept appear on your profile.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: AppColors.text2,
             ),
           ),
+          const SizedBox(height: 3),
         ],
       ),
     );
@@ -488,7 +504,7 @@ class PrivateProjectRow extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${p.role} · ${c.org(p.orgId).name}',
+                    '${p.workingRole} · ${c.org(p.orgId).name}',
                     style: TextStyle(fontSize: 15, color: AppColors.text2),
                   ),
                   Text(

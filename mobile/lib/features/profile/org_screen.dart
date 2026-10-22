@@ -124,23 +124,31 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                         media: (now ?? projects.firstOrNull)?.media,
                         height: heroH,
                         alignment: Alignment.center,
+                        // `.hhero-cue` ends 14 above the hero's foot.
+                        identityBottom: 14,
                         child: HeroIdentity(
                           name: org.name,
                           verified: org.verified && !pending,
                           onSwitch: widget.manage
                               ? () => showIdentitySheet(context)
                               : null,
-                          nameSize: 35,
+                          // Measured on the prototype's house page.
+                          nameSize: 37,
                           nameWeight: FontWeight.w700,
+                          statsIcon: false,
+                          statsTop: 8,
+                          markGap: 12,
+                          overlineGap: 5,
+                          taglineColor: const Color(0xEBFFFFFF),
                           mark: Column(
                             children: [
                               if (now != null) ...[
                                 _NowPill(now, released: making.isEmpty),
-                                const SizedBox(height: 22),
+                                const SizedBox(height: 18),
                               ],
                               Container(
-                                width: 56,
-                                height: 56,
+                                width: 52,
+                                height: 52,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: AppColors.ink,
@@ -153,7 +161,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                 child: Text(
                                   org.initials,
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                   ),
@@ -213,31 +221,35 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                         ),
                                       ],
                               ),
-                              const SizedBox(height: 10),
+                              // `.hhero-cue`: a 36-tall box 2 under the buttons.
+                              const SizedBox(height: 2),
                               GestureDetector(
+                                behavior: HitTestBehavior.opaque,
                                 onTap: () => _scroll.animateTo(
                                   heroH - 80,
                                   duration: const Duration(milliseconds: 400),
                                   curve: Curves.easeOutCubic,
                                 ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Explore work',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                child: const SizedBox(
+                                  height: 36,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Explore work',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFFF3F3F3),
+                                        ),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Icon(
+                                        LucideIcons.chevronDown,
+                                        size: 14,
                                         color: Color(0xDBFFFFFF),
                                       ),
-                                    ),
-                                    SizedBox(width: 4),
-                                    Icon(
-                                      LucideIcons.chevronDown,
-                                      size: 14,
-                                      color: Color(0xDBFFFFFF),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -294,7 +306,6 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                 if (making.isNotEmpty)
                                   PSection(
                                     title: 'Now making',
-                                    top: 0,
                                     child: Column(
                                       children: [
                                         for (final p in making)
