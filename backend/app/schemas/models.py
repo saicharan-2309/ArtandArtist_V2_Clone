@@ -10,7 +10,7 @@ class Profile(BaseModel):
     email: str | None = None
     full_name: str | None = None
     avatar_url: str | None = None
-    role: Literal["artist", "patron", "admin"] = "patron"
+    role: Literal["member", "admin"] = "member"
     is_verified: bool = False
 
 
