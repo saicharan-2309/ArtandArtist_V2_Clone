@@ -11,7 +11,8 @@
          (used for design reviews; release builds have no deep links yet). -->
     <application>
         <activity android:name=".MainActivity" tools:node="merge">
-            <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"
+                tools:replace="android:value" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

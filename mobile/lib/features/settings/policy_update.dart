@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/account.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session.dart';
 import '../../core/storage/local_cache.dart';
@@ -11,12 +12,28 @@ import 'legal.dart';
 
 /// The Terms changed since the person last agreed (`policyUpdate`).
 class PolicyUpdate extends Notifier<bool> {
+  bool _answered = false;
+
   @override
   bool build() => ref.read(prefsBoxProvider).get(AppSession.policyKey) == '1';
 
-  void done() {
+  /// The database says they haven't agreed to the current Terms.
+  void show() {
+    if (!_answered && !state) state = true;
+  }
+
+  /// Agreed (or chose to leave): saved with the account when signed in.
+  void done({bool agreed = true}) {
+    _answered = true;
     ref.read(prefsBoxProvider).delete(AppSession.policyKey);
     state = false;
+    final person = ref.read(signedInPersonProvider);
+    if (agreed && person != null) {
+      ref
+          .read(accountRepositoryProvider)
+          .agreeToTerms(person)
+          .catchError((Object _) {});
+    }
   }
 }
 
@@ -142,7 +159,9 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                 Center(
                   child: GestureDetector(
                     onTap: () {
-                      ref.read(policyUpdateProvider.notifier).done();
+                      ref
+                          .read(policyUpdateProvider.notifier)
+                          .done(agreed: false);
                       widget.onYourData();
                     },
                     child: Padding(

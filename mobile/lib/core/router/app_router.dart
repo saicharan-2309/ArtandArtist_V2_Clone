@@ -61,6 +61,14 @@ final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
+    // Links the router doesn't own (Clerk's sign-in return,
+    // in.artonym.artonym://sso-callback) stay where the person is.
+    redirect: (context, state) =>
+        state.uri.host == 'sso-callback' ||
+            state.uri.path.isEmpty ||
+            state.uri.path == '/'
+        ? '/home'
+        : null,
     observers: [SentryNavigatorObserver()],
     routes: [
       StatefulShellRoute.indexedStack(

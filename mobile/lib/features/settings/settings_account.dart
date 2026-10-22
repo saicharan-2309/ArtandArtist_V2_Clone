@@ -1,6 +1,9 @@
+import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/account.dart';
+import '../../core/config/env.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -510,7 +513,26 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
                 variant: ButtonVariant.danger,
                 onTap: _confirm.text.trim().toUpperCase() != 'DELETE'
                     ? null
-                    : () {
+                    : () async {
+                        final clerk = Env.clerkConfigured
+                            ? ClerkAuth.of(context, listen: false)
+                            : null;
+                        if (clerk != null) {
+                          try {
+                            await ref
+                                .read(accountRepositoryProvider)
+                                .requestDeletion();
+                          } catch (_) {
+                            if (context.mounted) {
+                              showToast(
+                                context,
+                                "Couldn't delete your account. Check your connection and try again.",
+                              );
+                            }
+                            return;
+                          }
+                        }
+                        if (!context.mounted) return;
                         // Back to sign-in, as the prototype does.
                         ref.read(onboardedProvider.notifier).reset();
                         Navigator.of(context).popUntil((r) => r.isFirst);
@@ -518,6 +540,7 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
                           context,
                           'Your account is deactivated and will be deleted in 30 days. Sign in before then to restore it.',
                         );
+                        await clerk?.signOut();
                       },
               ),
             ],

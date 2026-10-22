@@ -11,6 +11,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../data/sample_data.dart';
 import '../../entry/entry_flow.dart';
 import '../../entry/entry_state.dart';
+import '../../settings/policy_update.dart';
 
 /// Decides what the app shows: the entry flow when signed out, the set-up
 /// steps for someone who just signed up, and [child] once they're in.
@@ -55,12 +56,8 @@ class AuthGate extends ConsumerWidget {
   }
 }
 
-/// The sample people a sign-in can be, and how they start (`Vp`).
-const _sampleStarts = {
-  'kiran': (acting: 'self', policy: false),
-  'aditi': (acting: 'konark', policy: false),
-  'tara': (acting: 'self', policy: true),
-};
+/// The sample people a sign-in can be, and who they start acting as.
+const _sampleStarts = {'kiran': 'self', 'aditi': 'konark', 'tara': 'self'};
 
 class _SignedIn extends ConsumerWidget {
   const _SignedIn({required this.auth, required this.child});
@@ -80,18 +77,24 @@ class _SignedIn extends ConsumerWidget {
       ),
       data: (a) {
         // Kiran, Aditi or Tara: the app shows their sample world.
-        if (_sampleStarts[a.personId] case final start?
+        if (_sampleStarts[a.personId] case final acting?
             when Sample.viewerId != a.personId) {
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => AppSession.switchTo(
               a.personId,
-              acting: start.acting,
-              policyUpdate: start.policy,
+              acting: acting,
               toast: 'Welcome back, ${_firstName(a.personId)}',
             ),
           );
           return const _Waiting();
         }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ref.read(signedInPersonProvider.notifier).set(a.personId);
+          // Agreed to older Terms: ask again before anything else.
+          if (a.onboarded && !a.termsCurrent) {
+            ref.read(policyUpdateProvider.notifier).show();
+          }
+        });
         if (!a.onboarded) {
           return EntryFlow(
             auth: auth,

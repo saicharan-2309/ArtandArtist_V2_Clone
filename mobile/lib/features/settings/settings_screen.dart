@@ -247,13 +247,14 @@ class SettingsScreen extends ConsumerWidget {
             size: ButtonSize.l,
             onTap: () async {
               Navigator.pop(sheet);
-              if (Env.clerkConfigured) {
-                await ClerkAuth.of(context, listen: false).signOut();
-              } else if (context.mounted) {
-                // Sample mode: back to the welcome screen.
-                context.go('/home');
-                ref.read(onboardedProvider.notifier).reset();
-              }
+              if (!context.mounted) return;
+              // Back to the welcome screen (the intro was seen already).
+              final clerk = Env.clerkConfigured
+                  ? ClerkAuth.of(context, listen: false)
+                  : null;
+              context.go('/home');
+              ref.read(onboardedProvider.notifier).reset();
+              await clerk?.signOut();
             },
           ),
           const SizedBox(height: 10),

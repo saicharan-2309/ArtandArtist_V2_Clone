@@ -1,13 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// The Terms everyone must have agreed to (legal.dart shows the same).
+const currentTermsVersion = 'Draft 0.3';
+
 /// Who a Clerk sign-in is in the database (`ensure_account`).
 class AccountInfo {
   const AccountInfo({
     required this.personId,
     required this.onboarded,
     required this.linked,
+    required this.termsCurrent,
   });
+
+  /// Agreed to [currentTermsVersion]; otherwise "We've updated our Terms".
+  final bool termsCurrent;
 
   final String personId;
 
@@ -58,17 +65,37 @@ class AccountRepository {
 
   /// Creates the account on first sign-in and finds or creates the person.
   Future<AccountInfo> ensure({String? name}) async {
+    // Signing in within 30 days of deleting brings the account back.
+    await _db.rpc<void>('restore_account');
     final rows = await _db.rpc<List<dynamic>>(
       'ensure_account',
       params: {'display_name': name},
     );
     final r = rows.first as Map<String, dynamic>;
+    final personId = r['person_id'] as String;
+    final agreed = await _db
+        .from('consents')
+        .select('version')
+        .eq('person_id', personId)
+        .eq('document', 'terms')
+        .eq('version', currentTermsVersion);
     return AccountInfo(
-      personId: r['person_id'] as String,
+      personId: personId,
       onboarded: r['onboarded'] as bool,
       linked: r['linked'] as bool,
+      termsCurrent: agreed.isNotEmpty,
     );
   }
+
+  /// "Agree and continue" on the updated Terms.
+  Future<void> agreeToTerms(String personId) => _db.from('consents').upsert({
+    'person_id': personId,
+    'document': 'terms',
+    'version': currentTermsVersion,
+  }, ignoreDuplicates: true);
+
+  /// "Deactivate and delete": hidden now, deleted after 30 days.
+  Future<void> requestDeletion() => _db.rpc<void>('request_account_deletion');
 
   /// Saves the set-up steps, the agreements made on the way, and the
   /// product-email choice.
@@ -97,7 +124,7 @@ class AccountRepository {
         .eq('id', personId);
     await _db.from('consents').upsert([
       for (final (doc, version) in const [
-        ('terms', 'Draft 0.3'),
+        ('terms', currentTermsVersion),
         ('privacy', 'Draft 0.3'),
         ('guidelines', 'Draft 0.3'),
         ('age', 'confirmed'),
@@ -110,6 +137,17 @@ class AccountRepository {
     });
   }
 }
+
+/// The person signed in through Clerk; null in sample mode.
+class SignedInPerson extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? id) => state = id;
+}
+
+final signedInPersonProvider = NotifierProvider<SignedInPerson, String?>(
+  SignedInPerson.new,
+);
 
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => AccountRepository(),
