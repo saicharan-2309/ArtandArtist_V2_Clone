@@ -20,7 +20,6 @@ abstract final class Paths {
   static String association(String creditId) => '/association/$creditId';
   static String settings([String? page]) =>
       page == null ? '/settings' : '/settings/$page';
-  static const notifications = '/notifications';
   static const saved = '/saved';
   static const network = '/network';
   static const editProfile = '/edit-profile';

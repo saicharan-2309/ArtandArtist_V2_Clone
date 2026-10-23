@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,7 +11,8 @@ import 'personal.dart';
 /// person's private channel, `person:<id>`, whenever something concerning
 /// them changes. A new message is added to its chat at once; anything else
 /// (a notification, interest, a credit, an event request) reloads their
-/// own data, a moment later so a burst of changes reloads once.
+/// own data, a moment later so a burst of changes reloads once. Coming
+/// back to the app reloads too.
 final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
   ref,
   personId,
@@ -60,9 +61,13 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
     (_) => db.realtime.setAuth(null),
   );
 
+  // Away from the app the channel pauses; catch up on coming back.
+  final lifecycle = AppLifecycleListener(onResume: refresh);
+
   ref.onDispose(() {
     reload?.cancel();
     keepSignedIn.cancel();
+    lifecycle.dispose();
     unawaited(db.removeChannel(channel));
   });
 });

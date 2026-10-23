@@ -3,13 +3,14 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/auth/clerk_session.dart';
 import '../core/router/app_router.dart';
 import '../core/router/routes.dart';
+import '../features/notifications/notifications_sheet.dart';
 
 // Firebase is moving phones to installation IDs (register/onRegistered),
 // marking registration tokens deprecated. The push function addresses
@@ -52,17 +53,17 @@ abstract final class Push {
     }
   }
 
-  /// Where a tapped notification leads.
-  static String pathFor(Map<String, dynamic> data) {
+  /// Where a tapped notification leads; null for the notifications sheet.
+  static String? pathFor(Map<String, dynamic> data) {
     final id = data['id'] as String? ?? '';
-    if (id.isEmpty) return Paths.notifications;
+    if (id.isEmpty) return null;
     return switch (data['type']) {
       'conversation' => Paths.conversation(id),
       'project' || 'house_project' => Paths.project(id),
       'person' => Paths.person(id),
       'event' => Paths.event(id),
       'role' => Paths.opportunity(id),
-      _ => Paths.notifications,
+      _ => null,
     };
   }
 }
@@ -92,8 +93,20 @@ final pushRegistrationProvider = Provider.autoDispose.family<void, String>((
     }
   }
 
-  void open(RemoteMessage m) =>
-      ref.read(routerProvider).push(Push.pathFor(m.data));
+  void open(RemoteMessage m) {
+    final router = ref.read(routerProvider);
+    if (Push.pathFor(m.data) case final path?) {
+      router.push(path);
+      return;
+    }
+    // Everything else is in the notifications sheet, over Home.
+    router.go('/home');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (rootNavigatorKey.currentContext case final context?) {
+        showNotificationsSheet(context);
+      }
+    });
+  }
 
   unawaited(() async {
     final allowed = await messaging.requestPermission();
