@@ -20,3 +20,6 @@ supabase/.temp/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Firebase service account key (sends push notifications). Secret.
+firebase-service-account*.json
