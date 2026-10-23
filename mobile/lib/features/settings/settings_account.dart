@@ -1,3 +1,4 @@
+import '../../data/e2e/keys.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuth;
 import 'package:flutter/material.dart';
@@ -542,6 +543,7 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
                           'Your account is deactivated and will be deleted in 30 days. Sign in before then to restore it.',
                         );
                         await Push.forget();
+                        MessageKeys.signOut();
                         await clerk?.signOut();
                       },
               ),

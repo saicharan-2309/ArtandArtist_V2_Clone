@@ -65,6 +65,8 @@ class Conversations extends Notifier<List<Conversation>> {
           fromMe: true,
           text: text,
           time: 'now',
+          // Signed in, everything sent is end-to-end encrypted.
+          encrypted: ref.read(personalProvider) != null,
         ),
       ],
     ),
@@ -131,6 +133,7 @@ class Conversations extends Notifier<List<Conversation>> {
           fromMe: fromMe,
           text: text,
           time: at == null ? 'now' : PersonalRepository.clock(at),
+          encrypted: m['encrypted'] == true,
         ),
       ],
     );

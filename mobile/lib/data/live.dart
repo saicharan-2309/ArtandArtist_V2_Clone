@@ -1,3 +1,4 @@
+import 'e2e/keys.dart';
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -39,11 +40,16 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
       )
       .onBroadcast(
         event: 'message',
-        callback: (m) {
+        callback: (m) async {
+          final message = body(m);
+          final text = await MessageKeys.open(message['envelope']);
+          final received = ref.read(conversationsProvider.notifier).receive({
+            ...message,
+            'body': text ?? PersonalRepository.cantOpen,
+            'encrypted': true,
+          });
           // A chat this phone doesn't have yet: reload to get it.
-          if (!ref.read(conversationsProvider.notifier).receive(body(m))) {
-            refresh();
-          }
+          if (!received) refresh();
         },
       )
       .onBroadcast(event: 'notification', callback: (_) => refresh())

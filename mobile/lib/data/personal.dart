@@ -1,3 +1,4 @@
+import 'e2e/keys.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -111,7 +112,8 @@ class PersonalRepository {
       _db
           .from('messages')
           .select(
-            'id, conversation_id, sender_id, as_house_id, body, quick_reply, created_at',
+            'id, conversation_id, sender_id, as_house_id, body, envelope, '
+            'quick_reply, created_at',
           )
           .order('created_at', ascending: true),
       _db
@@ -143,6 +145,19 @@ class PersonalRepository {
       ownRow,
       ownDetails,
     ] = results;
+    // Messages are opened here, on the phone: the server only has them
+    // locked.
+    await MessageKeys.ensure(me);
+    final opened = await Future.wait([
+      for (final m in messages)
+        m['body'] != null
+            ? Future.value(m['body'] as String)
+            : MessageKeys.open(m['envelope']),
+    ]);
+    final texts = {
+      for (final (i, m) in messages.indexed)
+        m['id'] as String: opened[i] ?? cantOpen,
+    };
     final own = [
       if (ownRow.firstOrNull case final row?)
         {...row, ...?ownDetails.firstOrNull},
@@ -251,8 +266,9 @@ class PersonalRepository {
               Message(
                 id: m['id'] as String,
                 fromMe: fromMe(m),
-                text: m['body'] as String,
+                text: texts[m['id']]!,
                 time: clock(DateTime.parse(m['created_at'] as String)),
+                encrypted: m['envelope'] != null,
               ),
           ],
         ),
@@ -374,6 +390,10 @@ class PersonalRepository {
     final c = parties[id]!.first['conversations'] as Map<String, dynamic>;
     return DateTime.parse(c['updated_at'] as String);
   }
+
+  /// Shown for a message this phone can't open: sent to a key it no
+  /// longer has.
+  static const cantOpen = "This message can't be shown on this phone.";
 
   /// "18:40" today, "Yesterday 18:40", otherwise "3d".
   static String clock(DateTime t) {

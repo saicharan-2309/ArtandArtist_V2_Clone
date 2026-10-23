@@ -1,3 +1,4 @@
+import 'e2e/keys.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Alignment;
@@ -206,11 +207,12 @@ class DbSync {
 
   void sendMessage(String conversationId, String? asHouse, String text) =>
       _run('message', (db, me) async {
+        final conversation = await _real(conversationId);
         await db.from('messages').insert({
-          'conversation_id': await _real(conversationId),
+          'conversation_id': conversation,
           'sender_id': me,
           'as_house_id': await _realOrNull(asHouse),
-          'body': text,
+          'envelope': await MessageKeys.lockFor(conversation, text),
         });
       });
 

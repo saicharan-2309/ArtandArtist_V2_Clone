@@ -1,3 +1,4 @@
+import '../../data/personal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,6 +87,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       );
     }
     final catalog = ref.watch(catalogProvider);
+    final signedIn = ref.watch(personalProvider) != null;
     final isOrg = catalog.isOrg(c.withId);
     final name = catalog.ownerName(c.withId);
     final subtitle = isOrg ? 'Production team' : catalog.person(c.withId).role;
@@ -160,8 +162,22 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 children: [
                   _ContextCard(c, name),
                   const SizedBox(height: 24),
+                  if (signedIn)
+                    _EncryptionNote(
+                      c.messages.isEmpty || c.messages.first.encrypted
+                          ? 'Messages are end-to-end encrypted. No one outside this chat, not even Art and Artist, can read them.'
+                          : 'Earlier messages in this chat aren’t end-to-end encrypted.',
+                    ),
                   for (final (i, m) in c.messages.indexed) ...[
-                    if (i > 0) const SizedBox(height: 10),
+                    if (signedIn &&
+                        i > 0 &&
+                        m.encrypted &&
+                        !c.messages[i - 1].encrypted)
+                      const _EncryptionNote(
+                        'Messages from here on are end-to-end encrypted.',
+                      )
+                    else if (i > 0)
+                      const SizedBox(height: 10),
                     _Bubble(m, c.withId),
                   ],
                   if (c.messages.isEmpty && c.context.refId == 'direct')
@@ -506,4 +522,38 @@ class _BlockedNote extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A centred line about encryption, with a lock.
+class _EncryptionNote extends StatelessWidget {
+  const _EncryptionNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(LucideIcons.lock, size: 13, color: AppColors.text2),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.35,
+              color: AppColors.text2,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

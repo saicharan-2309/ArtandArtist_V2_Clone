@@ -516,12 +516,16 @@ class Message {
     required this.text,
     required this.time,
     this.senderName,
+    this.encrypted = false,
   });
 
   final String id;
   final bool fromMe;
   final String text;
   final String time;
+
+  /// Sent end-to-end encrypted. Older messages weren't.
+  final bool encrypted;
 
   /// Who at a house sent it ("Aditi Ghosh · Konark Pictures").
   final String? senderName;

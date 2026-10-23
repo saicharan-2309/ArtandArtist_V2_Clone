@@ -1,3 +1,4 @@
+import '../../data/e2e/keys.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
@@ -256,6 +257,7 @@ class SettingsScreen extends ConsumerWidget {
               context.go('/home');
               ref.read(onboardedProvider.notifier).reset();
               await Push.forget();
+              MessageKeys.signOut();
               await clerk?.signOut();
             },
           ),
