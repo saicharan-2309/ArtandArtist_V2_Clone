@@ -1,3 +1,4 @@
+import '../../data/house.dart' show CreditState;
 import '../../data/personal.dart';
 import '../../data/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,8 +123,25 @@ final bioProvider = Provider.family<String?, String>((ref, id) {
 /// Credits waiting for the viewer. Accepting one moves it onto the profile.
 class PendingCredits extends Notifier<List<PendingCredit>> {
   @override
-  List<PendingCredit> build() =>
-      Sample.viewerId == 'kiran' ? Profiles.pendingCredits : const [];
+  List<PendingCredit> build() {
+    if (ref.watch(personalProvider) case final p?) {
+      final c = ref.watch(catalogProvider);
+      return [
+        for (final a in p.associations)
+          if (a.personId == p.personId &&
+              (a.credit == CreditState.proposed ||
+                  a.credit == CreditState.correction))
+            PendingCredit(
+              id: a.id,
+              orgId: c.project(a.projectId).orgIds.firstOrNull ?? '',
+              projectId: a.projectId,
+              role: a.creditLine ?? a.workingRole,
+              workingRole: a.workingRole,
+            ),
+      ];
+    }
+    return Sample.viewerId == 'kiran' ? Profiles.pendingCredits : const [];
+  }
 
   void resolve(String id) => state = [
     for (final c in state)

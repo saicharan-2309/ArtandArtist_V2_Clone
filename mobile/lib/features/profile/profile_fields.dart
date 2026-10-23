@@ -780,7 +780,7 @@ class ProfileEditNotifier extends Notifier<ProfileEdit> {
   ProfileEdit build() => switch (Sample.viewerId) {
     _ when ref.watch(personalProvider) != null => profileEditFrom(
       ref.watch(personalProvider)!.profile,
-    ),
+    ).copyWith(phone: () => ref.watch(personalProvider)!.verifiedPhone),
     'tara' => const ProfileEdit(
       craft: 'actor',
       details: {

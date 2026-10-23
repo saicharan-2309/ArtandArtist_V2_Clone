@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/notifications/notifications_data.dart';
+import 'events.dart';
 import 'house.dart';
 import 'models.dart';
 import 'world.dart';
@@ -28,6 +29,10 @@ class Personal {
     required this.saved,
     required this.blocked,
     required this.profile,
+    required this.associations,
+    required this.eventRequests,
+    this.verifiedPhone,
+    this.email,
   });
 
   final String personId;
@@ -55,6 +60,19 @@ class Personal {
 
   /// Their own `people` row, for the profile editor and availability.
   final Map<String, dynamic> profile;
+
+  /// People on their and their houses' projects, their own records on
+  /// others' projects, and records added by their number waiting for them.
+  final List<Association> associations;
+
+  /// Their requests to attend, and requests on their events.
+  final List<EventRequest> eventRequests;
+
+  /// The mobile number they verified, if any.
+  final String? verifiedPhone;
+
+  /// Their account email.
+  final String? email;
 }
 
 class PersonalNotifier extends Notifier<Personal?> {
@@ -113,6 +131,46 @@ class PersonalRepository {
       _db.from('people').select().eq('id', me),
     ]);
     final [parties, messages, notes, interests, saved, blocks, own] = results;
+
+    // Projects they're on the team of: their own and their houses'.
+    final [owned, housed, waiting, requests, phones] = await Future.wait([
+      _db.from('projects').select('id').eq('owner_id', me),
+      myHouses.isEmpty
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _db
+                .from('project_houses')
+                .select('project_id')
+                .inFilter('house_id', myHouses.toList()),
+      _db
+          .rpc<List<dynamic>>('records_waiting_for_me')
+          .then((r) => [for (final x in r) (x as Map).cast<String, dynamic>()]),
+      _db.from('event_requests').select(),
+      _db
+          .from('people_private')
+          .select('phone, phone_verified_at, email')
+          .eq('person_id', me),
+    ]);
+    final teamProjects = {
+      for (final p in owned) p['id'] as String,
+      for (final p in housed) p['project_id'] as String,
+    };
+    final records = await _db
+        .from('project_people')
+        .select(
+          'id, project_id, person_id, name, phone, working_role, department, '
+          'credit_state, credit_line, correction, not_me',
+        )
+        .or(
+          [
+            'person_id.eq.$me',
+            if (teamProjects.isNotEmpty)
+              'project_id.in.(${teamProjects.join(',')})',
+          ].join(','),
+        );
+    final phoneRow = phones.firstOrNull;
+    final verifiedPhone = phoneRow?['phone_verified_at'] == null
+        ? null
+        : phoneRow?['phone'] as String?;
 
     // Chats: my side is me or one of my houses; the other side is who
     // the thread is with.
@@ -247,6 +305,49 @@ class PersonalRepository {
       saved: {for (final s in saved) s['item_id'] as String},
       blocked: {for (final b in blocks) b['blocked_id'] as String},
       profile: own.firstOrNull ?? const {},
+      verifiedPhone: verifiedPhone,
+      email: phoneRow?['email'] as String?,
+      associations: [
+        for (final r in records)
+          Association(
+            id: r['id'] as String,
+            projectId: r['project_id'] as String,
+            personId: r['person_id'] as String?,
+            name: r['name'] as String?,
+            phone: r['phone'] as String?,
+            workingRole: r['working_role'] as String,
+            department: r['department'] as String? ?? '',
+            credit: CreditState.values.byName(r['credit_state'] as String),
+            creditLine: r['credit_line'] as String?,
+            correction: r['correction'] as String?,
+            notMe: r['not_me'] as bool? ?? false,
+          ),
+        for (final w in waiting)
+          Association(
+            id: w['id'] as String,
+            projectId: w['project_id'] as String,
+            name: w['name'] as String?,
+            phone: verifiedPhone,
+            workingRole: w['working_role'] as String,
+            department: w['department'] as String? ?? '',
+          ),
+      ],
+      eventRequests: [
+        for (final r in requests)
+          EventRequest(
+            id: r['id'] as String,
+            eventId: r['event_id'] as String,
+            personId: r['person_id'] as String,
+            email: r['email'] as String? ?? '',
+            note: r['note'] as String? ?? '',
+            status: switch (r['status']) {
+              'confirmed' => EventRequestStatus.confirmed,
+              'not_accommodated' => EventRequestStatus.notAccommodated,
+              'withdrawn' => EventRequestStatus.withdrawn,
+              _ => EventRequestStatus.pending,
+            },
+          ),
+      ],
     );
   }
 

@@ -1,3 +1,4 @@
+import 'personal.dart';
 import 'sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,24 +40,26 @@ class EventRequest {
 /// the two the prototype gives a house to review.
 class EventRequests extends Notifier<List<EventRequest>> {
   @override
-  List<EventRequest> build() => const [
-    EventRequest(
-      id: 'er-sameer',
-      eventId: 'ev-konark-crew',
-      personId: 'sameer',
-      email: 'sameer.event@example.com',
-      note:
-          'I would love to meet the camera and lighting team before the Araku shoot.',
-    ),
-    EventRequest(
-      id: 'er-sana',
-      eventId: 'ev-konark-crew',
-      personId: 'sana',
-      email: 'sana.event@example.com',
-      note:
-          'Interested in the camera-team discussion and meeting other assistants.',
-    ),
-  ];
+  List<EventRequest> build() =>
+      ref.watch(personalProvider)?.eventRequests ??
+      const [
+        EventRequest(
+          id: 'er-sameer',
+          eventId: 'ev-konark-crew',
+          personId: 'sameer',
+          email: 'sameer.event@example.com',
+          note:
+              'I would love to meet the camera and lighting team before the Araku shoot.',
+        ),
+        EventRequest(
+          id: 'er-sana',
+          eventId: 'ev-konark-crew',
+          personId: 'sana',
+          email: 'sana.event@example.com',
+          note:
+              'Interested in the camera-team discussion and meeting other assistants.',
+        ),
+      ];
 
   void request(String eventId, String email, String note) {
     final id = 'er-${Sample.viewerId}-$eventId';
@@ -71,21 +74,30 @@ class EventRequests extends Notifier<List<EventRequest>> {
         note: note,
       ),
     ];
+    ref.read(dbSyncProvider).requestPlace(eventId, email, note);
   }
 
-  void withdraw(String eventId) => _update(
-    (r) => r.eventId == eventId && r.personId == Sample.viewerId,
-    EventRequestStatus.withdrawn,
-  );
+  void withdraw(String eventId) {
+    _update(
+      (r) => r.eventId == eventId && r.personId == Sample.viewerId,
+      EventRequestStatus.withdrawn,
+    );
+    ref.read(dbSyncProvider).withdrawRequest(eventId);
+  }
 
-  void accept(String requestId) =>
-      _update((r) => r.id == requestId, EventRequestStatus.confirmed);
+  void accept(String requestId) {
+    _update((r) => r.id == requestId, EventRequestStatus.confirmed);
+    ref.read(dbSyncProvider).confirmRequest(requestId);
+  }
 
   /// Closing tells everyone still pending that a place couldn't be offered.
-  void closePending(String eventId) => _update(
-    (r) => r.eventId == eventId && r.status == EventRequestStatus.pending,
-    EventRequestStatus.notAccommodated,
-  );
+  void closePending(String eventId) {
+    _update(
+      (r) => r.eventId == eventId && r.status == EventRequestStatus.pending,
+      EventRequestStatus.notAccommodated,
+    );
+    ref.read(dbSyncProvider).closePendingRequests(eventId);
+  }
 
   void _update(bool Function(EventRequest) where, EventRequestStatus s) =>
       state = [for (final r in state) where(r) ? r.withStatus(s) : r];

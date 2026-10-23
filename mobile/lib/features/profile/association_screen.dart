@@ -1,3 +1,4 @@
+import '../../data/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,21 +24,33 @@ import 'profile_sheets.dart';
 /// ones, by credit id → reason. The production answers; until then the
 /// credit stays as it was.
 class CreditAsks extends Notifier<Map<String, String>> {
+  CreditAsks(this.kind);
+
+  /// 'correction' or 'amendment'.
+  final String kind;
+
   @override
   Map<String, String> build() => const {};
-  void ask(String creditId, String reason) =>
-      state = {...state, creditId: reason};
+  void ask(String creditId, String reason) {
+    state = {...state, creditId: reason};
+    ref.read(dbSyncProvider).askCreditChange(creditId, kind, reason);
+  }
 }
 
 final creditCorrectionsProvider =
-    NotifierProvider<CreditAsks, Map<String, String>>(CreditAsks.new);
+    NotifierProvider<CreditAsks, Map<String, String>>(
+      () => CreditAsks('correction'),
+    );
 final creditAmendmentsProvider =
-    NotifierProvider<CreditAsks, Map<String, String>>(CreditAsks.new);
+    NotifierProvider<CreditAsks, Map<String, String>>(
+      () => CreditAsks('amendment'),
+    );
 
 /// Accepts a pending credit: it moves to the profile.
 void acceptCredit(BuildContext context, WidgetRef ref, PendingCredit p) {
   ref.read(acceptedCreditsProvider.notifier).add(p);
   ref.read(pendingCreditsProvider.notifier).resolve(p.id);
+  ref.read(dbSyncProvider).acceptCredit(p.id);
   showToast(context, 'Credit accepted. It now shows on your profile.');
 }
 

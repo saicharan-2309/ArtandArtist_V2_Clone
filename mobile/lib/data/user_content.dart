@@ -1,6 +1,4 @@
 import 'sync.dart';
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'models.dart';
@@ -43,14 +41,8 @@ class UserContentNotifier extends Notifier<UserContent> {
   @override
   UserContent build() => const UserContent();
 
-  static final _random = Random.secure();
-
-  /// A fresh id for something the viewer creates, in the database's
-  /// format, so it keeps the same id once saved.
-  String nextId(String kind) => [
-    for (var i = 0; i < 16; i++)
-      _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ].join();
+  /// A fresh id for something the viewer creates.
+  String nextId(String kind) => newId();
 
   DbSync get _sync => ref.read(dbSyncProvider);
 

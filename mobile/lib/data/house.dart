@@ -142,6 +142,7 @@ class Associations extends Notifier<List<Association>> {
   /// correction), and Ravi, added by phone before he joined.
   @override
   List<Association> build() {
+    if (ref.watch(personalProvider) case final p?) return p.associations;
     final out = <Association>[];
     var n = 0;
     String id(String project, String person) => 'a-$project-$person-${n++}';
@@ -224,17 +225,32 @@ class Associations extends Notifier<List<Association>> {
     ],
   };
 
-  /// Added by this number and not yet claimed (`sI`).
+  /// Added by this number and not yet claimed (`sI`). Numbers match on
+  /// their last ten digits, with or without +91.
   List<Association> waitingFor(String phone) => [
     for (final a in state)
-      if (!a.onApp && !a.notMe && a.phone == phone) a,
+      if (!a.onApp && !a.notMe && a.phone != null && _same(a.phone!, phone)) a,
   ];
 
-  /// "Yes, it's me": the record joins the person's projects.
-  void claim(String id, String personId) =>
-      _update(id, (a) => a.copyWith(personId: personId));
+  static bool _same(String a, String b) {
+    String last10(String s) {
+      final d = s.replaceAll(RegExp(r'\D'), '');
+      return d.length > 10 ? d.substring(d.length - 10) : d;
+    }
 
-  void notMe(String id) => _update(id, (a) => a.copyWith(notMe: true));
+    return last10(a) == last10(b);
+  }
+
+  /// "Yes, it's me": the record joins the person's projects.
+  void claim(String id, String personId) {
+    _update(id, (a) => a.copyWith(personId: personId));
+    ref.read(dbSyncProvider).answerWaitingRecord(id, mine: true);
+  }
+
+  void notMe(String id) {
+    _update(id, (a) => a.copyWith(notMe: true));
+    ref.read(dbSyncProvider).answerWaitingRecord(id, mine: false);
+  }
 
   List<Association> forProject(String projectId) => [
     for (final a in state)
@@ -249,10 +265,9 @@ class Associations extends Notifier<List<Association>> {
     required String workingRole,
     required String department,
     String? creditLine,
-  }) => state = [
-    ...state,
-    Association(
-      id: 'a-new-${++_seq}',
+  }) {
+    final a = Association(
+      id: ref.read(personalProvider) == null ? 'a-new-${++_seq}' : newId(),
       projectId: projectId,
       personId: personId,
       name: name,
@@ -261,18 +276,26 @@ class Associations extends Notifier<List<Association>> {
       department: department,
       credit: creditLine == null ? CreditState.none : CreditState.proposed,
       creditLine: creditLine,
-    ),
-  ];
+    );
+    state = [...state, a];
+    ref.read(dbSyncProvider).addAssociation(a);
+  }
 
-  void issueCredit(String id, String line) => _update(
-    id,
-    (a) => a.copyWith(credit: CreditState.proposed, creditLine: line),
-  );
+  void issueCredit(String id, String line) {
+    _update(
+      id,
+      (a) => a.copyWith(credit: CreditState.proposed, creditLine: line),
+    );
+    ref.read(dbSyncProvider).issueCredit(id, line);
+  }
 
-  void remove(String id) => state = [
-    for (final a in state)
-      if (a.id != id) a,
-  ];
+  void remove(String id) {
+    state = [
+      for (final a in state)
+        if (a.id != id) a,
+    ];
+    ref.read(dbSyncProvider).removeAssociation(id);
+  }
 
   void _update(String id, Association Function(Association) f) =>
       state = [for (final a in state) a.id == id ? f(a) : a];

@@ -1,3 +1,4 @@
+import '../../data/personal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -846,6 +847,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
           ref.read(eventRequestsProvider),
           widget.event.id,
         )?.email ??
+        ref.read(personalProvider)?.email ??
         _accountEmail,
   );
   final _note = TextEditingController();

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Alignment;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,7 @@ import '../core/widgets/app_photo.dart';
 import '../features/profile/profile_data.dart' show Availability;
 import '../features/profile/profile_fields.dart';
 import 'catalog.dart';
-import 'house.dart' show RoleEdit, ProjectEdit;
+import 'house.dart' show Association, CreditState, RoleEdit, ProjectEdit;
 import 'models.dart';
 import 'personal.dart';
 
@@ -475,6 +476,96 @@ class DbSync {
     await db.from('houses').update({'about': about}).eq('id', await _real(id));
   });
 
+  // Crew and credits ----------------------------------------------------------------
+
+  void addAssociation(Association a) => _create('crew', a.id, (me) async {
+    await _db.from('project_people').insert({
+      'id': a.id,
+      'project_id': await _real(a.projectId),
+      'person_id': a.personId,
+      'name': a.name,
+      'phone': a.phone,
+      'working_role': a.workingRole,
+      'department': a.department,
+    });
+    // Added with a credit: issuing is its own step, and checks the house
+    // may issue credits.
+    if (a.credit == CreditState.proposed && a.creditLine != null) {
+      await _db.rpc<void>(
+        'issue_credit',
+        params: {'record_id': a.id, 'line': a.creditLine},
+      );
+    }
+    return a.id;
+  });
+
+  void issueCredit(String id, String line) => _run('credit', (db, me) async {
+    await db.rpc<void>(
+      'issue_credit',
+      params: {'record_id': await _real(id), 'line': line},
+    );
+  });
+
+  void removeAssociation(String id) => _run('crew', (db, me) async {
+    await db.from('project_people').delete().eq('id', await _real(id));
+  });
+
+  void answerWaitingRecord(String id, {required bool mine}) =>
+      _run('record', (db, me) async {
+        await db.rpc<void>(
+          'answer_waiting_record',
+          params: {'record_id': id, 'mine': mine},
+        );
+      });
+
+  void acceptCredit(String id) => _run('credit', (db, me) async {
+    await db.rpc<void>('accept_credit', params: {'record_id': id});
+  });
+
+  /// [kind] is 'correction' (a pending credit) or 'amendment' (accepted).
+  void askCreditChange(String id, String kind, String reason) =>
+      _run('credit', (db, me) async {
+        await db.rpc<String>(
+          'ask_credit_change',
+          params: {'record_id': id, 'request_kind': kind, 'why': reason},
+        );
+      });
+
+  // Event requests ----------------------------------------------------------------------
+
+  void requestPlace(String eventId, String email, String note) =>
+      _run('request', (db, me) async {
+        await db.from('event_requests').insert({
+          'event_id': await _real(eventId),
+          'person_id': me,
+          'email': email,
+          'note': note,
+        });
+      });
+
+  void withdrawRequest(String eventId) => _run('request', (db, me) async {
+    await db
+        .from('event_requests')
+        .update({'status': 'withdrawn'})
+        .eq('event_id', await _real(eventId))
+        .eq('person_id', me);
+  });
+
+  void confirmRequest(String id) => _run('request', (db, me) async {
+    await db
+        .from('event_requests')
+        .update({'status': 'confirmed'})
+        .eq('id', id);
+  });
+
+  void closePendingRequests(String eventId) => _run('request', (db, me) async {
+    await db
+        .from('event_requests')
+        .update({'status': 'not_accommodated'})
+        .eq('event_id', await _real(eventId))
+        .eq('status', 'pending');
+  });
+
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -487,6 +578,15 @@ class DbSync {
 }
 
 final dbSyncProvider = Provider<DbSync>((ref) => DbSync(ref));
+
+final _random = Random.secure();
+
+/// A fresh id in the database's format, so something made on the phone
+/// keeps its id once saved.
+String newId() => [
+  for (var i = 0; i < 16; i++)
+    _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+].join();
 
 /// The people columns the profile editor owns.
 Map<String, Object?> profileEditColumns(ProfileEdit e) => {
