@@ -1,3 +1,5 @@
+import '../../data/sync.dart';
+import '../inbox/inbox_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +18,6 @@ import '../../core/widgets/form_bits.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../discover/discover_data.dart';
-import '../inbox/inbox_data.dart';
 
 /// Reasons by what is reported (`UO`, `zO`, `OO`).
 const _reasons = [
@@ -51,6 +52,7 @@ Future<void> showReportSheet(
   required String subject,
   ReportKind kind = ReportKind.other,
   String? partyId,
+  String? conversationId,
 }) => showAppSheet<void>(
   context,
   title: 'Report',
@@ -58,6 +60,7 @@ Future<void> showReportSheet(
     subject: subject,
     kind: kind,
     partyId: partyId,
+    conversationId: conversationId,
     outer: context,
   ),
 );
@@ -68,11 +71,16 @@ class _ReportBody extends ConsumerStatefulWidget {
     required this.kind,
     required this.partyId,
     required this.outer,
+    this.conversationId,
   });
+
+  /// A chat being reported: the reporter may share its recent messages,
+  /// which Art and Artist can't otherwise read.
 
   final String subject;
   final ReportKind kind;
   final String? partyId;
+  final String? conversationId;
   final BuildContext outer;
 
   @override
@@ -82,6 +90,55 @@ class _ReportBody extends ConsumerStatefulWidget {
 class _ReportBodyState extends ConsumerState<_ReportBody> {
   String? _reason;
   final _details = TextEditingController();
+  bool _shareMessages = true;
+  bool _sending = false;
+
+  Future<void> _send() async {
+    setState(() => _sending = true);
+    final c = ref.read(catalogProvider);
+    final party = widget.partyId;
+    var details = _details.text.trim();
+    final chat = widget.conversationId;
+    if (chat != null && _shareMessages) {
+      final convo = ref.read(conversationsProvider.notifier).byId(chat);
+      final them = c.ownerName(convo?.withId ?? '');
+      final recent = [...?convo?.messages.reversed.take(20)].reversed;
+      details = [
+        if (details.isNotEmpty) details,
+        'Shared by the reporter from the chat:',
+        for (final m in recent)
+          '${m.fromMe ? 'Reporter' : them} (${m.time}): ${m.text}',
+      ].join('\n');
+    }
+    try {
+      await ref
+          .read(dbSyncProvider)
+          .report(
+            subject: widget.subject,
+            targetType: switch (widget.kind) {
+              ReportKind.event => 'event',
+              ReportKind.review => 'review',
+              ReportKind.other when chat != null => 'conversation',
+              ReportKind.other when party != null =>
+                c.isOrg(party) ? 'house' : 'person',
+              ReportKind.other => 'other',
+            },
+            targetId: chat ?? party,
+            reason: _reason!,
+            details: details,
+          );
+      if (mounted) setState(() => _done = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _sending = false);
+        showToast(
+          context,
+          "Couldn't send the report. Check your connection and try again.",
+        );
+      }
+    }
+  }
+
   bool _done = false;
 
   @override
@@ -168,13 +225,28 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             minLines: 2,
             hint: 'Anything that helps us check',
           ),
+          if (widget.conversationId != null) ...[
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _shareMessages,
+              onChanged: (v) => setState(() => _shareMessages = v ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('Include the last 20 messages'),
+              subtitle: Text(
+                'Messages are end-to-end encrypted, so we can only see what you share.',
+                style: AppText.meta,
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: 16),
         AppButton(
           'Send report',
           size: ButtonSize.l,
           expand: true,
-          onTap: _reason == null ? null : () => setState(() => _done = true),
+          busy: _sending,
+          onTap: _reason == null || _sending ? null : _send,
         ),
       ],
     );

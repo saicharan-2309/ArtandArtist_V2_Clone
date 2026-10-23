@@ -97,7 +97,8 @@ class _ViewerProfileNotifier extends Notifier<ViewerProfile> {
   void setPhoto(Media photo) {
     final c = ref.read(catalogProvider);
     final p = (state.person ?? c.viewer).copyWith(photo: photo);
-    save(person: p, bio: state.bio ?? Profiles.bios[p.id] ?? '');
+    // Keep the bio they have, from the database when signed in.
+    save(person: p, bio: state.bio ?? ref.read(bioProvider(p.id)) ?? '');
   }
 }
 
@@ -205,7 +206,11 @@ final profileCreditsProvider = Provider.family<List<ProfileCredit>, String>((
 class _ExtraNotifier extends Notifier<ProfileExtra?> {
   @override
   ProfileExtra? build() => null;
-  void set(ProfileExtra e) => state = e;
+  void set(ProfileExtra e) {
+    final before = state?.reel;
+    state = e;
+    if (e.reel != before) ref.read(dbSyncProvider).saveReel(e.reel);
+  }
 }
 
 final viewerExtraProvider = NotifierProvider<_ExtraNotifier, ProfileExtra?>(

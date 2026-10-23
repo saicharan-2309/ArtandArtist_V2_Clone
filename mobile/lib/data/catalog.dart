@@ -1,3 +1,4 @@
+import '../features/inbox/inbox_data.dart' show blockedProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/widgets/app_photo.dart';
@@ -34,6 +35,7 @@ class Catalog {
     this.eventEdits = const {},
     Map<String, ProjectEdit> projectEdits = const {},
     this.onMiss,
+    this.blocked = const {},
   ]) : world = world ?? World.sample(),
        _projectEdits = projectEdits,
        _people = {
@@ -54,6 +56,10 @@ class Catalog {
 
   /// The shared data underneath.
   final World world;
+
+  /// People the viewer blocked: their posts, roles, events and profiles
+  /// aren't listed. Looked up by id (a thread, a credit) they still show.
+  final Set<String> blocked;
 
   /// Told when something asked for isn't loaded, so it can be fetched.
   /// Until then a stand-in is shown.
@@ -137,22 +143,30 @@ class Catalog {
     return null;
   }
 
-  List<Person> get people => _people.values.toList();
+  List<Person> get people => [
+    for (final p in _people.values)
+      if (!blocked.contains(p.id)) p,
+  ];
   List<Org> get orgs => _orgs.values.toList();
   List<Project> get projects => [
     for (final p in [...mine.projects, ...world.projects]) _projects[p.id]!,
   ];
   List<Opportunity> get opportunities => [
     for (final o in [...mine.opportunities, ...world.opportunities])
-      switch (roleEdits[o.id]) {
-        null => o,
-        final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),
-      }.copyWith(project: _renamed[o.project]),
+      if (!blocked.contains(o.authorId) || o.orgId != null)
+        switch (roleEdits[o.id]) {
+          null => o,
+          final e => o.copyWith(city: e.city, dates: e.dates, about: e.about),
+        }.copyWith(project: _renamed[o.project]),
   ];
   List<AppEvent> get events => [
-    for (final e in [...mine.events, ...world.events]) eventEdits[e.id] ?? e,
+    for (final e in [...mine.events, ...world.events])
+      if (!blocked.contains(e.hostId)) eventEdits[e.id] ?? e,
   ];
-  List<Post> get posts => [...mine.posts, ...world.posts];
+  List<Post> get posts => [
+    for (final p in [...mine.posts, ...world.posts])
+      if (!blocked.contains(p.authorId)) p,
+  ];
 
   Opportunity opportunity(String id) =>
       opportunities.where((o) => o.id == id).firstOrNull ??
@@ -254,5 +268,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(eventEditsProvider),
     ref.watch(projectEditsProvider),
     ref.read(worldProvider.notifier).want,
+    ref.watch(blockedProvider),
   ),
 );

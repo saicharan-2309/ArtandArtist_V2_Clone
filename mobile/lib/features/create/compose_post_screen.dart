@@ -1,3 +1,4 @@
+import '../../core/config/env.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,11 +84,13 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
             label: 'Photos',
             onTap: () => Navigator.pop(sheet, 'photos'),
           ),
-          GroupRow(
-            icon: LucideIcons.video,
-            label: 'Video',
-            onTap: () => Navigator.pop(sheet, 'video'),
-          ),
+          // Video isn't hosted yet; sample mode keeps the prototype's.
+          if (!Env.clerkConfigured)
+            GroupRow(
+              icon: LucideIcons.video,
+              label: 'Video',
+              onTap: () => Navigator.pop(sheet, 'video'),
+            ),
           GroupRow(
             icon: LucideIcons.camera,
             label: 'Take a photo',
@@ -184,23 +187,28 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                 onPressed: _full ? null : _pickMedia,
               ),
               const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: _full
-                    ? null
-                    : () async {
-                        final m = await pickSampleStill(context);
-                        if (m != null) _add([_Item(m)]);
-                      },
-                icon: Icon(LucideIcons.images, size: 20, color: AppColors.text),
-                label: Text(
-                  'Samples',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              if (!Env.clerkConfigured)
+                TextButton.icon(
+                  onPressed: _full
+                      ? null
+                      : () async {
+                          final m = await pickSampleStill(context);
+                          if (m != null) _add([_Item(m)]);
+                        },
+                  icon: Icon(
+                    LucideIcons.images,
+                    size: 20,
                     color: AppColors.text,
                   ),
+                  label: Text(
+                    'Samples',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
+                  ),
                 ),
-              ),
               const Spacer(),
               if (_items.isNotEmpty)
                 AppButton(

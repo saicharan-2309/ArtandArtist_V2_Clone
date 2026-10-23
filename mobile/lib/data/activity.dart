@@ -46,12 +46,18 @@ class MyReviews extends Notifier<Map<String, FilmReview>> {
 
   void save(String projectId, FilmReview r) {
     state = {...state, projectId: r};
-    ref.read(myRatingsProvider.notifier).rate(projectId, r.stars.round());
+    ref
+        .read(myRatingsProvider.notifier)
+        .rate(projectId, r.stars.round(), save: false);
+    ref
+        .read(dbSyncProvider)
+        .saveReview(projectId, r.stars, body: r.text, spoiler: r.spoiler);
   }
 
   void delete(String projectId) {
     state = {...state}..remove(projectId);
     ref.read(myRatingsProvider.notifier).clear(projectId);
+    ref.read(dbSyncProvider).deleteReview(projectId);
   }
 }
 

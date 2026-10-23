@@ -1,3 +1,4 @@
+import '../../data/sync.dart';
 import '../../data/e2e/keys.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuth;
@@ -431,8 +432,19 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
     }
   }
 
-  void _download() =>
-      showToast(context, "We'll email you a copy within 48 hours");
+  Future<void> _download() async {
+    if (Env.clerkConfigured) {
+      try {
+        await ref.read(dbSyncProvider).requestExport();
+      } catch (_) {
+        if (mounted) {
+          showToast(context, "Couldn't send the request. Try again.");
+        }
+        return;
+      }
+    }
+    if (mounted) showToast(context, "We'll email you a copy within 48 hours");
+  }
 
   @override
   Widget build(BuildContext context) {

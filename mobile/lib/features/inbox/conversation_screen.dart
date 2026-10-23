@@ -300,7 +300,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             label: 'Report $name',
             onTap: () {
               Navigator.pop(sheet);
-              showReportSheet(context, subject: name, partyId: c.withId);
+              showReportSheet(
+                context,
+                subject: name,
+                partyId: c.withId,
+                conversationId: c.id,
+              );
             },
           ),
           GroupRow(

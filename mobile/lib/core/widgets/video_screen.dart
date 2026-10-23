@@ -1,20 +1,45 @@
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config/env.dart';
+import 'media_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import 'app_photo.dart';
 
-/// Public sample clip used for every reel and video post until reels are
-/// hosted (Flutter's own documentation asset).
+/// Public sample clip played for reels and video posts in sample mode
+/// (Flutter's own documentation asset).
 const sampleVideoUrl =
     'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4';
 
 /// Full-screen player with play/pause, scrubbing and close (`postVideo`).
+///
+/// Signed in, a reel's YouTube or Vimeo [link] opens in that app; video
+/// isn't hosted yet, so anything else shows its still.
 Future<void> openVideo(
   BuildContext context, {
   required String title,
   Media? poster,
+  String? link,
   String url = sampleVideoUrl,
+}) async {
+  if (Env.clerkConfigured) {
+    if (link != null && link.isNotEmpty) {
+      await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } else if (poster != null && context.mounted) {
+      await openMediaViewer(context, items: [poster], index: 0);
+    }
+    return;
+  }
+  await _play(context, title: title, poster: poster, url: url);
+}
+
+Future<void> _play(
+  BuildContext context, {
+  required String title,
+  Media? poster,
+  required String url,
 }) => Navigator.of(context, rootNavigator: true).push(
   PageRouteBuilder<void>(
     opaque: false,

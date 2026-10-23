@@ -1,3 +1,4 @@
+import '../../core/config/env.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -956,7 +957,20 @@ class ReelField extends StatelessWidget {
     );
   }
 
-  void _add(BuildContext context) => showAppSheet<void>(
+  void _add(BuildContext context) {
+    // Signed in, reels are links until video hosting exists.
+    if (Env.clerkConfigured) {
+      _edit(
+        context,
+        Reel('Showreel', const Media('covers/neela'), '', url: ''),
+        link: true,
+      );
+      return;
+    }
+    _addFrom(context);
+  }
+
+  void _addFrom(BuildContext context) => showAppSheet<void>(
     context,
     title: 'Add showreel',
     builder: (sheet) => Group(

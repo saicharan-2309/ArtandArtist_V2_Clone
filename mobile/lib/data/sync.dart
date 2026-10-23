@@ -11,7 +11,7 @@ import '../features/profile/profile_data.dart' show Availability;
 import '../features/profile/profile_fields.dart';
 import 'catalog.dart';
 import 'media_upload.dart';
-import 'profiles.dart' show WorkImage;
+import 'profiles.dart' show Reel, WorkImage;
 import 'house.dart' show Association, CreditState, RoleEdit, ProjectEdit;
 import 'models.dart';
 import 'personal.dart';
@@ -278,6 +278,24 @@ class DbSync {
         .eq('id', me);
   });
 
+  /// The showreel, when it's a link (uploaded video isn't hosted yet).
+  void saveReel(Reel? reel) => _run('showreel', (db, me) async {
+    final url = reel?.url;
+    await db
+        .from('people')
+        .update({
+          'reel': reel == null || url == null || url.isEmpty
+              ? null
+              : {
+                  'title': reel.title,
+                  'url': url,
+                  'duration': reel.duration,
+                  'cover': await _path(reel.cover),
+                },
+        })
+        .eq('id', me);
+  });
+
   void savePortfolio(List<WorkImage> work) => _run('portfolio', (db, me) async {
     await db
         .from('people')
@@ -495,6 +513,8 @@ class DbSync {
     required String city,
     required String about,
     required String title,
+    List<String> makes = const [],
+    String? website,
   }) => _create(
     'house',
     localId,
@@ -504,16 +524,128 @@ class DbSync {
         'house_name': name,
         'house_city': city,
         'house_about': about,
-        'house_makes': const <String>[],
-        'house_website': null,
+        'house_makes': makes,
+        'house_website': website == null || website.isEmpty ? null : website,
         'my_title': title,
       },
     ),
   );
 
+  /// A house's proof for verification: a photo of its registration or
+  /// GST certificate, or a link to an official listing.
+  void submitVerification(String house, {Media? document, String? link}) =>
+      _run('verification', (db, me) async {
+        // Official documents stay private, unlike photos.
+        final path = await mediaUploader.pathFor(document, bucket: 'documents');
+        final url = link?.trim();
+        if (path == null && (url == null || url.isEmpty)) return;
+        await db.from('house_verifications').insert({
+          'house_id': await _real(house),
+          'submitted_by': me,
+          'document_path': path,
+          'listing_url': url == null || url.isEmpty ? null : url,
+        });
+      });
+
   void setHouseAbout(String id, String about) => _run('house', (db, me) async {
     await db.from('houses').update({'about': about}).eq('id', await _real(id));
   });
+
+  // Reports, reviews, likes, settings, data ---------------------------------------
+
+  /// A report for Art and Artist to review. [details] may carry what the
+  /// reporter chose to share from an encrypted chat.
+  Future<void> report({
+    required String subject,
+    required String targetType,
+    String? targetId,
+    required String reason,
+    String details = '',
+  }) async {
+    final me = _me;
+    if (me == null) return;
+    await _db.from('reports').insert({
+      'reporter_id': me,
+      'subject': subject,
+      'target_type': targetType,
+      'target_id': targetId,
+      'reason': reason,
+      'details': details,
+    });
+  }
+
+  /// Stars alone ("Rate it") or with a written review.
+  void saveReview(
+    String projectId,
+    double stars, {
+    String? body,
+    bool? spoiler,
+  }) => _run('review', (db, me) async {
+    // Change theirs if there is one (only these columns may change);
+    // otherwise add it.
+    final project = await _real(projectId);
+    final values = {'stars': stars, 'body': ?body, 'spoiler': ?spoiler};
+    final changed = await db
+        .from('reviews')
+        .update(values)
+        .eq('project_id', project)
+        .eq('person_id', me)
+        .select('id');
+    if (changed.isEmpty) {
+      await db.from('reviews').insert({
+        'project_id': project,
+        'person_id': me,
+        ...values,
+      });
+    }
+  });
+
+  void deleteReview(String projectId) => _run('review', (db, me) async {
+    await db
+        .from('reviews')
+        .delete()
+        .eq('project_id', await _real(projectId))
+        .eq('person_id', me);
+  });
+
+  void like(String postId, bool on) => _run('like', (db, me) async {
+    final post = await _real(postId);
+    if (on) {
+      await db.from('post_likes').upsert({
+        'post_id': post,
+        'person_id': me,
+      }, ignoreDuplicates: true);
+    } else {
+      await db
+          .from('post_likes')
+          .delete()
+          .eq('post_id', post)
+          .eq('person_id', me);
+    }
+  });
+
+  /// The person's settings, as person_settings columns.
+  void saveSettings(Map<String, Object?> values) =>
+      _run('settings', (db, me) async {
+        await db.from('person_settings').upsert({
+          'person_id': me,
+          ...values,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
+      });
+
+  /// A house's notification settings for this member.
+  void saveHouseSettings(String house, Map<String, Object?> values) =>
+      _run('settings', (db, me) async {
+        await db.from('house_member_settings').upsert({
+          'house_id': await _real(house),
+          'person_id': me,
+          ...values,
+        });
+      });
+
+  /// "Download your data": a request Art and Artist fulfils by email.
+  Future<void> requestExport() => _db.rpc<void>('request_data_export');
 
   // Crew and credits ----------------------------------------------------------------
 
@@ -654,6 +786,15 @@ Map<String, Object?> profileEditColumns(ProfileEdit e) => {
   'experience': e.experience,
   'work_types': e.workTypes,
   'open_to_travel': e.openToTravel,
+  'cover': {
+    'kind': e.cover.kind,
+    'index': e.cover.index,
+    'project_id': e.cover.projectId,
+    'higher': e.cover.higher,
+    'focus_x': e.cover.focusX,
+    'focus_y': e.cover.focusY,
+    'subject': e.cover.subject,
+  },
   'photo_focus': {'x': e.avatarAlign.x, 'y': e.avatarAlign.y},
 };
 
@@ -711,6 +852,18 @@ ProfileEdit profileEditFrom(Map<String, dynamic> row) {
     experience: row['experience'] as String?,
     workTypes: [for (final w in list(row['work_types'])) '$w'],
     openToTravel: row['open_to_travel'] as bool? ?? false,
+    cover: switch (row['cover']) {
+      final Map<String, dynamic> c => CoverChoice(
+        kind: c['kind'] as String? ?? 'auto',
+        index: c['index'] as int?,
+        projectId: c['project_id'] as String?,
+        higher: c['higher'] as bool? ?? false,
+        focusX: (c['focus_x'] as num?)?.toDouble() ?? 50,
+        focusY: (c['focus_y'] as num?)?.toDouble() ?? 30,
+        subject: (c['subject'] as num?)?.toDouble() ?? 22,
+      ),
+      _ => const CoverChoice(),
+    },
     avatarAlign: switch (row['photo_focus']) {
       {'x': final num x, 'y': final num y} => Alignment(
         x.toDouble(),

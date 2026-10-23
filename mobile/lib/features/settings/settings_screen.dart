@@ -1,6 +1,7 @@
+import '../../data/personal.dart';
+import '../../data/sync.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/e2e/keys.dart';
-import '../../data/personal.dart';
 import '../e2e/message_backup.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
@@ -30,7 +31,8 @@ import '../house/identity_sheet.dart';
 import 'legal.dart';
 import 'settings_account.dart';
 
-/// On-device preferences. They move to the account once settings sync.
+/// The person's settings. Signed in, they're loaded from and saved to the
+/// database (person_settings, and house_member_settings per house).
 class Prefs {
   const Prefs({
     this.toggles = const {
@@ -64,12 +66,76 @@ class Prefs {
 }
 
 class _PrefsNotifier extends Notifier<Prefs> {
-  @override
-  Prefs build() => const Prefs();
+  /// Switches and the person_settings column each is.
+  static const _columns = {
+    'n-credits': 'notify_credits',
+    'n-messages': 'notify_messages',
+    'n-interest': 'notify_interest',
+    'n-matches': 'notify_matches',
+    'p-search': 'show_in_search',
+    'p-available': 'show_availability',
+    'twoStep': 'two_step',
+  };
 
-  void toggle(String k) =>
-      state = state.copyWith(toggles: {...state.toggles, k: !state.on(k)});
-  void set(Prefs p) => state = p;
+  /// House switches (`h-<house>-<kind>`) and their columns.
+  static const _houseColumns = {
+    'interest': 'notify_interest',
+    'corrections': 'notify_corrections',
+    'messages': 'notify_messages',
+  };
+
+  static const _who = {
+    'Everyone': 'everyone',
+    'People I follow': 'following',
+    'Productions only': 'productions',
+  };
+
+  @override
+  Prefs build() {
+    final p = ref.watch(personalProvider);
+    if (p == null) return const Prefs();
+    const d = Prefs();
+    return Prefs(
+      toggles: {
+        ...d.toggles,
+        for (final MapEntry(:key, :value) in _columns.entries)
+          if (p.settings[value] case final bool on) key: on,
+        for (final MapEntry(key: house, value: row) in p.houseSettings.entries)
+          for (final MapEntry(:key, :value) in _houseColumns.entries)
+            if (row[value] case final bool on) 'h-$house-$key': on,
+      },
+      whoCanMessage:
+          _who.entries
+              .where((e) => e.value == p.settings['who_can_message'])
+              .firstOrNull
+              ?.key ??
+          d.whoCanMessage,
+      appearance: d.appearance,
+    );
+  }
+
+  void toggle(String k) {
+    final on = !state.on(k);
+    state = state.copyWith(toggles: {...state.toggles, k: on});
+    final sync = ref.read(dbSyncProvider);
+    if (_columns[k] case final column?) {
+      sync.saveSettings({column: on});
+    } else if (RegExp(r'^h-(.+)-(\w+)$').firstMatch(k) case final m?) {
+      if (_houseColumns[m.group(2)] case final column?) {
+        sync.saveHouseSettings(m.group(1)!, {column: on});
+      }
+    }
+  }
+
+  void set(Prefs p) {
+    final who = p.whoCanMessage != state.whoCanMessage;
+    state = p;
+    if (who) {
+      ref.read(dbSyncProvider).saveSettings({
+        'who_can_message': _who[p.whoCanMessage] ?? 'everyone',
+      });
+    }
+  }
 }
 
 final prefsProvider = NotifierProvider<_PrefsNotifier, Prefs>(

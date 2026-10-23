@@ -16,14 +16,16 @@ class MediaUploader {
   /// The path to store for [m]: a stored photo keeps its path, a bundled
   /// sample keeps its 'sample/...' path as the seed writes them, and a
   /// photo from the phone is uploaded first.
-  Future<String?> pathFor(Media? m) async {
+  /// [bucket] is `media` (public photos) or `documents` (private).
+  Future<String?> pathFor(Media? m, {String bucket = 'media'}) async {
     if (m == null) return null;
     if (m.stored case final stored?) return stored;
     if (m.file case final file?) {
       // Video comes with its own service later; it stays on the phone.
       if (_isVideo(file)) return null;
-      return _uploads[file] ??= _upload(file).catchError((Object e) {
-        _uploads.remove(file);
+      final key = '$bucket:$file';
+      return _uploads[key] ??= _upload(file, bucket).catchError((Object e) {
+        _uploads.remove(key);
         throw e;
       });
     }
@@ -31,14 +33,14 @@ class MediaUploader {
     return Media.asset(m.path).replaceFirst('assets/images/', 'sample/');
   }
 
-  Future<String> _upload(String file) async {
+  Future<String> _upload(String file, String bucket) async {
     final owner = ClerkSession.state?.user?.id;
     if (owner == null) throw StateError('Not signed in');
     final dot = file.lastIndexOf('.');
     final ext = dot < 0 ? 'jpg' : file.substring(dot + 1).toLowerCase();
     final path = '$owner/${newId()}.$ext';
     await Supabase.instance.client.storage
-        .from('media')
+        .from(bucket)
         .upload(
           path,
           File(file),

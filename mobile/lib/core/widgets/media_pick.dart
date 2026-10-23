@@ -1,3 +1,4 @@
+import '../config/env.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -27,7 +28,7 @@ const sampleStills = [
 final _picker = ImagePicker();
 
 /// Asks where the photo comes from (gallery, camera or a sample) and returns
-/// it. Photos stay on the device until uploads are connected.
+/// it. Signed in, the photo is uploaded when what uses it is saved.
 Future<Media?> pickPhoto(
   BuildContext context, {
   String title = 'Add a photo',
@@ -47,11 +48,13 @@ Future<Media?> pickPhoto(
           label: 'Take a photo',
           onTap: () => Navigator.pop(sheet, 'camera'),
         ),
-        GroupRow(
-          icon: LucideIcons.layoutGrid,
-          label: 'Use a sample still',
-          onTap: () => Navigator.pop(sheet, 'sample'),
-        ),
+        // The bundled stills are for trying the app with sample data.
+        if (!Env.clerkConfigured)
+          GroupRow(
+            icon: LucideIcons.layoutGrid,
+            label: 'Use a sample still',
+            onTap: () => Navigator.pop(sheet, 'sample'),
+          ),
       ],
     ),
   );

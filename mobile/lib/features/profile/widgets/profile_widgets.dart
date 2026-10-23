@@ -528,7 +528,12 @@ class ReelCard extends StatelessWidget {
     return Pressable(
       scale: 0.98,
       semanticLabel: 'Play showreel, ${reel.title}, ${reel.duration}',
-      onTap: () => openVideo(context, title: reel.title, poster: reel.cover),
+      onTap: () => openVideo(
+        context,
+        title: reel.title,
+        poster: reel.cover,
+        link: reel.url,
+      ),
       // `.reel .photo { aspect-ratio: 16 / 9 }`
       child: AspectRatio(
         aspectRatio: 16 / 9,

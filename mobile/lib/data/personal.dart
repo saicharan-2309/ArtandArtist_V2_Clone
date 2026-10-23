@@ -32,6 +32,9 @@ class Personal {
     required this.profile,
     required this.associations,
     required this.eventRequests,
+    this.liked = const {},
+    this.settings = const {},
+    this.houseSettings = const {},
     this.verifiedPhone,
     this.email,
   });
@@ -68,6 +71,15 @@ class Personal {
 
   /// Their requests to attend, and requests on their events.
   final List<EventRequest> eventRequests;
+
+  /// Posts they liked.
+  final Set<String> liked;
+
+  /// Their person_settings row (empty: the defaults).
+  final Map<String, dynamic> settings;
+
+  /// Their notification settings per house they act for.
+  final Map<String, Map<String, dynamic>> houseSettings;
 
   /// The mobile number they verified, if any.
   final String? verifiedPhone;
@@ -164,7 +176,16 @@ class PersonalRepository {
     ];
 
     // Projects they're on the team of: their own and their houses'.
-    final [owned, housed, waiting, requests, phones] = await Future.wait([
+    final [
+      owned,
+      housed,
+      waiting,
+      requests,
+      phones,
+      likes,
+      mySettings,
+      houseRows,
+    ] = await Future.wait([
       _db.from('projects').select('id').eq('owner_id', me),
       myHouses.isEmpty
           ? Future.value(const <Map<String, dynamic>>[])
@@ -180,6 +201,9 @@ class PersonalRepository {
           .from('people_private')
           .select('phone, phone_verified_at, email')
           .eq('person_id', me),
+      _db.from('post_likes').select('post_id').eq('person_id', me),
+      _db.from('person_settings').select().eq('person_id', me),
+      _db.from('house_member_settings').select().eq('person_id', me),
     ]);
     final teamProjects = {
       for (final p in owned) p['id'] as String,
@@ -338,6 +362,9 @@ class PersonalRepository {
       blocked: {for (final b in blocks) b['blocked_id'] as String},
       profile: own.firstOrNull ?? const {},
       verifiedPhone: verifiedPhone,
+      liked: {for (final l in likes) l['post_id'] as String},
+      settings: mySettings.firstOrNull ?? const {},
+      houseSettings: {for (final h in houseRows) h['house_id'] as String: h},
       email: phoneRow?['email'] as String?,
       associations: [
         for (final r in records)

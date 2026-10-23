@@ -1,3 +1,5 @@
+import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/media_pick.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +33,9 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
   String? _city;
   final Set<String> _makes = {};
   bool _authorised = false;
-  bool _document = false;
+
+  /// A photo of the registration or GST certificate.
+  Media? _document;
 
   /// The house just created; shows the "is set up" page.
   String? _created;
@@ -348,19 +352,24 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       ),
       const SizedBox(height: 18),
       InkWell(
-        onTap: () => setState(() => _document = !_document),
+        onTap: () async {
+          final m = await pickPhoto(context, title: 'Add a document');
+          if (m != null && mounted) setState(() => _document = m);
+        },
         borderRadius: BorderRadius.circular(AppRadii.l),
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.l),
             border: Border.all(color: AppColors.fillStrong, width: 1.5),
-            color: _document ? AppColors.actionTint : null,
+            color: _document != null ? AppColors.actionTint : null,
           ),
           child: Row(
             children: [
               Icon(
-                _document ? LucideIcons.fileCheck : LucideIcons.fileText,
+                _document != null
+                    ? LucideIcons.fileCheck
+                    : LucideIcons.fileText,
                 size: 22,
               ),
               const SizedBox(width: 14),
@@ -369,7 +378,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _document ? 'Sample document added' : 'Add a document',
+                      _document != null ? 'Document added' : 'Add a document',
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -426,6 +435,9 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       city: _city!,
       about: _about.text.trim(),
       role: _role.text.trim(),
+      makes: [..._makes],
+      website: _link.text.trim(),
+      document: _document,
     );
     setState(() => _created = id);
   }

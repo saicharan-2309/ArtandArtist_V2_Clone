@@ -1,3 +1,5 @@
+import '../../data/personal.dart';
+import '../../data/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,12 +20,15 @@ import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../shared/report_sheet.dart';
 
-/// Posts the viewer has liked this session.
+/// Posts the viewer has liked.
 class _Liked extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
-  void toggle(String id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  Set<String> build() => ref.watch(personalProvider)?.liked ?? const {};
+  void toggle(String id) {
+    final on = !state.contains(id);
+    state = on ? {...state, id} : ({...state}..remove(id));
+    ref.read(dbSyncProvider).like(id, on);
+  }
 }
 
 final likedProvider = NotifierProvider<_Liked, Set<String>>(_Liked.new);

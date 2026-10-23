@@ -497,6 +497,9 @@ String createHouse(
   required String city,
   required String about,
   required String role,
+  List<String> makes = const [],
+  String? website,
+  Media? document,
 }) {
   final id =
       'house-${name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}';
@@ -509,8 +512,17 @@ String createHouse(
       .read(membershipsProvider.notifier)
       .add(Membership(id, role, canIssueCredits: false));
   ref.read(pendingHousesProvider.notifier).add(id);
-  ref
-      .read(dbSyncProvider)
-      .createHouse(id, name: name, city: city, about: about, title: role);
+  ref.read(dbSyncProvider)
+    ..createHouse(
+      id,
+      name: name,
+      city: city,
+      about: about,
+      title: role,
+      makes: makes,
+      website: website,
+    )
+    // What shows the house is real, for Art and Artist to check.
+    ..submitVerification(id, document: document, link: website);
   return id;
 }
