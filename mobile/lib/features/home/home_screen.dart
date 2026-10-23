@@ -53,26 +53,28 @@ class HomeScreen extends ConsumerWidget {
       Widget child, {
       VoidCallback? onSeeAll,
       double top = AppSpace.section,
-    }) => Padding(
-      padding: EdgeInsets.only(top: top),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHead(title, onSeeAll: onSeeAll),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    );
+      bool show = true,
+    }) => !show
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: EdgeInsets.only(top: top),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionHead(title, onSeeAll: onSeeAll),
+                const SizedBox(height: 12),
+                child,
+              ],
+            ),
+          );
 
     void discover(DiscoverView v) {
       ref.read(discoverViewProvider.notifier).set(v);
       context.go('/discover');
     }
 
-    void openWeek(WeekCard c) => context.push(
-      c.id.startsWith('ev-') ? Paths.event(c.id) : Paths.project(c.id),
-    );
+    void openWeek(WeekCard c) =>
+        context.push(c.event ? Paths.event(c.id) : Paths.project(c.id));
 
     return ColoredBox(
       color: AppColors.bg,
@@ -135,41 +137,43 @@ class HomeScreen extends ConsumerWidget {
                   'This week',
                   WeekCarousel(cards: feed.week, onOpen: openWeek),
                   top: 18,
+                  show: feed.week.isNotEmpty,
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.section),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SectionHead(
-                        'Opportunities for you',
-                        onSeeAll: () => discover(DiscoverView.opportunities),
-                      ),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.gutter,
+                if (feed.opportunities.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.section),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SectionHead(
+                          'Opportunities for you',
+                          onSeeAll: () => discover(DiscoverView.opportunities),
                         ),
-                        child: Column(
-                          children: [
-                            for (final o in feed.opportunities) ...[
-                              OpportunityRow(
-                                opportunity: o,
-                                owner: catalog.ownerName(
-                                  o.orgId ?? o.authorId!,
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpace.gutter,
+                          ),
+                          child: Column(
+                            children: [
+                              for (final o in feed.opportunities) ...[
+                                OpportunityRow(
+                                  opportunity: o,
+                                  owner: catalog.ownerName(
+                                    o.orgId ?? o.authorId!,
+                                  ),
+                                  onTap: () =>
+                                      context.push(Paths.opportunity(o.id)),
                                 ),
-                                onTap: () =>
-                                    context.push(Paths.opportunity(o.id)),
-                              ),
-                              if (o != feed.opportunities.last)
-                                const SizedBox(height: 8),
+                                if (o != feed.opportunities.last)
+                                  const SizedBox(height: 8),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 section(
                   'Explore by craft',
                   Rail(
@@ -200,6 +204,7 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                   onSeeAll: () => context.push(Paths.network),
+                  show: feed.network.isNotEmpty,
                 ),
                 section(
                   'Coming soon',
@@ -214,6 +219,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  show: feed.comingSoon.isNotEmpty,
                 ),
                 section(
                   'Events near you',
@@ -243,6 +249,7 @@ class HomeScreen extends ConsumerWidget {
                     },
                   ),
                   onSeeAll: () => discover(DiscoverView.events),
+                  show: feed.events.isNotEmpty,
                 ),
                 section(
                   'Film talk',
@@ -273,6 +280,7 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                   onSeeAll: () => discover(DiscoverView.reviews),
+                  show: feed.films.isNotEmpty,
                 ),
                 section(
                   'People near you',
@@ -294,6 +302,7 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                   onSeeAll: () => discover(DiscoverView.people),
+                  show: feed.peopleNear.isNotEmpty,
                 ),
                 KeepExploring(
                   onOpen: (c) => discover(switch (c) {

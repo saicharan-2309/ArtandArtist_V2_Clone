@@ -8,7 +8,10 @@ import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
+import '../../data/catalog.dart';
+import '../../data/personal.dart';
 import '../../data/sample_data.dart';
+import '../home/network_activity.dart';
 
 class _Item {
   const _Item(
@@ -108,6 +111,37 @@ class NetworkScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(catalogProvider);
+    // Signed in: what the people they follow have actually done.
+    final live = ref.watch(personalProvider) == null
+        ? null
+        : ref.watch(networkActivityProvider);
+    _Item item(NetworkItem it) => _Item(
+      it.actorId,
+      it.rest,
+      it.time,
+      it.path,
+      tag: it.tag,
+      lead: it.lead,
+    );
+    final sections = live == null
+        ? _sections
+        : [
+            if (live.work.isNotEmpty || live.credits.isNotEmpty)
+              (
+                'New credits and work',
+                'Added by people you know',
+                [
+                  for (final it in [...live.work, ...live.credits]) item(it),
+                ],
+              ),
+            if (live.hiring.isNotEmpty)
+              (
+                'Hiring and availability',
+                'Who needs crew, who is free',
+                [for (final it in live.hiring) item(it)],
+              ),
+          ];
     return PageScaffold(
       body: ListView(
         padding: EdgeInsets.only(
@@ -115,7 +149,18 @@ class NetworkScreen extends ConsumerWidget {
         ),
         children: [
           const LargeTitle('Your network'),
-          for (final (title, sub, items) in _sections)
+          if (sections.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.gutter,
+                vertical: 24,
+              ),
+              child: Text(
+                'Follow people and production houses to see their new work, credits and roles here.',
+                style: AppText.meta,
+              ),
+            ),
+          for (final (title, sub, items) in sections)
             Container(
               margin: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
@@ -162,7 +207,9 @@ class NetworkScreen extends ConsumerWidget {
                                     TextSpan(
                                       children: [
                                         TextSpan(
-                                          text: _names[it.actor],
+                                          text:
+                                              _names[it.actor] ??
+                                              c.ownerName(it.actor),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                           ),

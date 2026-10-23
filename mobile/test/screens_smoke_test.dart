@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:artonym/data/models.dart';
+import 'package:artonym/data/personal.dart';
 import 'package:artonym/data/world.dart';
 import 'package:artonym/app.dart';
 import 'package:artonym/core/router/app_router.dart';
@@ -109,6 +110,7 @@ void main() {
     Size size = const Size(1080, 2400),
     double ratio = 2.75,
     World? world,
+    Personal? personal,
   }) async {
     Sample.viewerId = viewer;
     addTearDown(() => Sample.viewerId = 'kiran');
@@ -127,6 +129,9 @@ void main() {
     addTearDown(container.dispose);
     container.read(actingProvider.notifier).set(acting);
     if (world != null) container.read(worldProvider.notifier).set(world);
+    if (personal != null) {
+      container.read(personalProvider.notifier).set(personal);
+    }
     expect(container.read(appearanceProvider), appearance);
 
     await tester.pumpWidget(
@@ -234,6 +239,57 @@ void main() {
         reviews: sample.reviews,
         following: const {},
       ),
+    );
+  });
+
+  testWidgets('every screen builds signed in, with Home from the database', (
+    tester,
+  ) async {
+    // Signed in, Home and the network page are built from the data rather
+    // than the prototype's cards: a newcomer who follows no one, then
+    // Kiran with his follows.
+    final sample = World.sample();
+    Personal personal(String id) => Personal(
+      personId: id,
+      conversations: const [],
+      muted: const {},
+      notifications: const [],
+      unreadNotifications: const {},
+      interestsSent: const {},
+      withdrawnSent: const {},
+      interestsReceived: const [],
+      houseInterests: const [],
+      houseWithdrawn: const [],
+      interestReview: const {},
+      memberships: const [],
+      saved: const {},
+      blocked: const {},
+      profile: const {'id': 'x'},
+      associations: const [],
+      eventRequests: const [],
+    );
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      viewer: 'kiran',
+      world: sample,
+      personal: personal('kiran'),
+    );
+    await visitAll(
+      tester,
+      appearance: 'Dark',
+      viewer: 'kiran',
+      world: World(
+        people: sample.people,
+        orgs: sample.orgs,
+        projects: sample.projects,
+        opportunities: sample.opportunities,
+        events: sample.events,
+        posts: sample.posts,
+        reviews: sample.reviews,
+        following: const {},
+      ),
+      personal: personal('kiran'),
     );
   });
 
