@@ -1,10 +1,9 @@
-import 'package:app_links/app_links.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/config/env.dart';
+import 'core/auth/clerk_session.dart';
 import 'core/router/routes.dart';
 import 'core/session.dart';
 import 'core/router/app_router.dart';
@@ -12,10 +11,6 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/appearance.dart';
 import 'core/theme/tokens.dart';
 import 'features/settings/policy_update.dart';
-
-/// Where Google and Apple sign-in return to (AndroidManifest, and Clerk's
-/// allowed redirect URLs).
-const ssoRedirect = 'in.artonym.artonym://sso-callback';
 
 class ArtonymApp extends ConsumerWidget {
   const ArtonymApp({super.key});
@@ -45,17 +40,9 @@ class ArtonymApp extends ConsumerWidget {
         ),
       ),
     );
-    if (!Env.clerkConfigured) return app;
-    return ClerkAuth(
-      config: ClerkAuthConfig(
-        publishableKey: Env.clerkPublishableKey,
-        // Google and Apple open the browser and come back to the app here
-        // (Google refuses sign-in inside an in-app web view).
-        redirectionGenerator: (_, _) => Uri.parse(ssoRedirect),
-        deepLinkStream: AppLinks().uriLinkStream,
-      ),
-      child: app,
-    );
+    final clerk = ClerkSession.state;
+    if (clerk == null) return app;
+    return ClerkAuth(authState: clerk, child: app);
   }
 }
 

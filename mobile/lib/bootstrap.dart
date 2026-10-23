@@ -4,6 +4,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/auth/clerk_session.dart';
 import 'core/auth/clerk_token_bridge.dart';
 import 'core/config/env.dart';
 import 'core/session.dart';
@@ -13,6 +14,7 @@ Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalCache.init();
   AppSession.load();
+  await ClerkSession.start();
 
   final tokenBridge = ClerkTokenBridge();
 
