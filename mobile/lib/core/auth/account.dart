@@ -73,6 +73,7 @@ class AccountRepository {
     );
     final r = rows.first as Map<String, dynamic>;
     final personId = r['person_id'] as String;
+    await syncPhone();
     final agreed = await _db
         .from('consents')
         .select('version')
@@ -85,6 +86,16 @@ class AccountRepository {
       linked: r['linked'] as bool,
       termsCurrent: agreed.isNotEmpty,
     );
+  }
+
+  /// Records the mobile number Clerk verified (from the session token);
+  /// null until the token carries one.
+  Future<String?> syncPhone() async {
+    try {
+      return await _db.rpc<String?>('sync_verified_phone');
+    } catch (_) {
+      return null;
+    }
   }
 
   /// "Agree and continue" on the updated Terms.

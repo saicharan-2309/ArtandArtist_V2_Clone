@@ -1,8 +1,12 @@
+import 'package:clerk_auth/clerk_auth.dart' show ClerkError, IdentifierType;
+import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuthState;
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/auth/account.dart';
+import '../../core/auth/clerk_session.dart';
 import '../../core/format.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
@@ -1471,7 +1475,11 @@ class _IsThisYou extends ConsumerWidget {
   }
 }
 
-/// "+91" number, a test code, then verified with Change (`Zz`).
+/// "+91" number, a code by text message, then verified with Change (`Zz`).
+///
+/// Signed in for real, Clerk sends the text and checks the code; the number
+/// then reaches the database through the session token. With sample data a
+/// test code stands in.
 class PhoneVerify extends ConsumerStatefulWidget {
   const PhoneVerify({super.key});
 
@@ -1481,10 +1489,19 @@ class PhoneVerify extends ConsumerStatefulWidget {
 
 class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
   static const _testCode = '246810';
+
+  /// Clerk's test numbers (+1 ... 555 0100–0199) take this code.
+  static const _clerkTestCode = '424242';
   final _number = TextEditingController();
   final _code = TextEditingController();
   bool _sent = false;
+  bool _busy = false;
   String? _error;
+
+  ClerkAuthState? get _clerk {
+    final c = ClerkSession.state;
+    return c?.user == null ? null : c;
+  }
 
   @override
   void initState() {
@@ -1502,14 +1519,136 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
 
   String get _digits => _number.text.replaceAll(RegExp(r'\D'), '');
 
-  static String _pretty(String n) =>
-      n.length == 10 ? '${n.substring(0, 5)} ${n.substring(5)}' : n;
+  /// A full international number when they type "+", otherwise India.
+  String get _e164 =>
+      _number.text.trim().startsWith('+') ? '+$_digits' : '+91$_digits';
+
+  bool get _valid => _number.text.trim().startsWith('+')
+      ? _digits.length >= 8
+      : _digits.length == 10;
+
+  bool get _clerkTestNumber => RegExp(r'^\+1\d{3}55501\d{2}$').hasMatch(_e164);
+
+  static String _pretty(String n) {
+    final d = n.replaceAll(RegExp(r'\D'), '');
+    final local = n.startsWith('+91') && d.length == 12 ? d.substring(2) : null;
+    if (local != null) {
+      return '+91 ${local.substring(0, 5)} ${local.substring(5)}';
+    }
+    if (d.length == 10) return '${d.substring(0, 5)} ${d.substring(5)}';
+    return n;
+  }
+
+  static String _clerkMessage(Object e) => e is ClerkError
+      ? (e.errors?.errors?.firstOrNull?.fullMessage ??
+            "Couldn't send the code. Try again.")
+      : "Couldn't reach Art and Artist. Check your connection and try again.";
+
+  Future<void> _send() async {
+    final clerk = _clerk;
+    if (clerk == null) {
+      setState(() => _sent = true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final existing = clerk.user?.identifierFrom(_e164);
+      if (existing == null) {
+        await clerk
+            .addIdentifyingData(_e164, IdentifierType.phoneNumber)
+            .timeout(const Duration(seconds: 20));
+      } else if (!existing.isVerified) {
+        // Added before but never confirmed: start again.
+        await clerk.deleteIdentifyingData(existing);
+        await clerk
+            .addIdentifyingData(_e164, IdentifierType.phoneNumber)
+            .timeout(const Duration(seconds: 20));
+      }
+      if (mounted) setState(() => _sent = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = _clerkMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verify(ProfileEdit e) async {
+    final notifier = ref.read(viewerEditProfileProvider.notifier);
+    final clerk = _clerk;
+    if (clerk == null) {
+      if (_code.text != _testCode) {
+        setState(() => _error = "That code didn't match. Try again.");
+        return;
+      }
+      notifier.set(e.copyWith(phone: () => _digits));
+      showToast(context, 'Phone number updated');
+      return;
+    }
+    final ident = clerk.user?.identifierFrom(_e164);
+    if (ident == null) return setState(() => _sent = false);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await clerk
+          .verifyIdentifyingData(ident, _code.text)
+          .timeout(const Duration(seconds: 20));
+      final now = clerk.user?.identifierFrom(_e164);
+      if (now?.isVerified != true) {
+        setState(() => _error = "That code didn't match. Try again.");
+        return;
+      }
+      // It becomes the number the session token carries.
+      if (clerk.user?.primaryPhoneNumberId != now!.id) {
+        await clerk.updateUser(primaryPhoneNumberId: now.id);
+      }
+      notifier.set(e.copyWith(phone: () => _e164));
+      if (mounted) showToast(context, 'Phone number verified');
+      _recordWhenTokenUpdates();
+    } catch (err) {
+      if (mounted) {
+        setState(
+          () => _error =
+              err is ClerkError &&
+                  (err.errors?.errors?.any(
+                        (x) =>
+                            x.code == 'form_code_incorrect' ||
+                            x.code == 'verification_failed',
+                      ) ??
+                      false)
+              ? "That code didn't match. Try again."
+              : _clerkMessage(err),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The session token picks up the new number within a minute; record it
+  /// in the database then (it's also recorded at every sign-in).
+  void _recordWhenTokenUpdates() {
+    final account = ref.read(accountRepositoryProvider);
+    for (final wait in const [5, 30, 65]) {
+      Future.delayed(Duration(seconds: wait), account.syncPhone);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final e = ref.watch(viewerEditProfileProvider);
     final notifier = ref.read(viewerEditProfileProvider.notifier);
-    if (e.phone != null) {
+    // Signed in for real: what Clerk has verified is the truth.
+    final clerkPhone = _clerk?.user?.phoneNumbers
+        ?.where((p) => p.isVerified)
+        .map((p) => p.identifier)
+        .firstOrNull;
+    final verified = _clerk == null ? e.phone : clerkPhone;
+    if (verified != null) {
       return Row(
         children: [
           Icon(LucideIcons.check, size: 18, color: AppColors.accent),
@@ -1519,7 +1658,7 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: _pretty(e.phone!),
+                    text: _pretty(verified),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const TextSpan(text: ' verified'),
@@ -1532,12 +1671,20 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
             'Change',
             size: ButtonSize.s,
             variant: ButtonVariant.plain,
-            onTap: () {
+            onTap: () async {
+              final clerk = _clerk;
+              if (clerk?.user?.identifierFrom(verified) case final id?) {
+                try {
+                  await clerk!.deleteIdentifyingData(id);
+                } catch (_) {}
+              }
               notifier.set(e.copyWith(phone: () => null));
-              setState(() {
-                _sent = false;
-                _code.clear();
-              });
+              if (mounted) {
+                setState(() {
+                  _sent = false;
+                  _code.clear();
+                });
+              }
             },
           ),
         ],
@@ -1554,14 +1701,19 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
         const FieldLabel('Mobile number'),
         Row(
           children: [
-            Text('+91', style: TextStyle(fontSize: 17, color: AppColors.text2)),
-            const SizedBox(width: 10),
+            if (!_number.text.trim().startsWith('+')) ...[
+              Text(
+                '+91',
+                style: TextStyle(fontSize: 17, color: AppColors.text2),
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: AppField(
                 controller: _number,
                 keyboardType: TextInputType.phone,
                 hint: '98480 12345',
-                errorText: _error,
+                errorText: _sent ? null : _error,
                 onChanged: (_) => setState(() {
                   _sent = false;
                   _error = null;
@@ -1576,40 +1728,42 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
             'Send code',
             size: ButtonSize.l,
             variant: ButtonVariant.secondary,
-            onTap: _digits.length == 10
-                ? () => setState(() => _sent = true)
-                : null,
+            busy: _busy,
+            onTap: _valid && !_busy ? _send : null,
           )
         else ...[
-          TestCodeNote(
-            what: 'text message',
-            code: _testCode,
-            onUse: () => _code.text = _testCode,
-          ),
+          if (_clerk == null)
+            TestCodeNote(
+              what: 'text message',
+              code: _testCode,
+              onUse: () => _code.text = _testCode,
+            )
+          else if (_clerkTestNumber)
+            TestCodeNote(
+              what: 'text message',
+              code: _clerkTestCode,
+              onUse: () => _code.text = _clerkTestCode,
+            )
+          else
+            Text(
+              'We sent a 6-digit code to ${_pretty(_e164)}.',
+              style: AppText.meta,
+            ),
           const SizedBox(height: 10),
           AppField(
             controller: _code,
             keyboardType: TextInputType.number,
             maxLength: 6,
             hint: '••••••',
+            errorText: _error,
           ),
           const SizedBox(height: 10),
           AppButton(
             'Verify',
             size: ButtonSize.l,
             variant: ButtonVariant.secondary,
-            onTap: _code.text.length == 6
-                ? () {
-                    if (_code.text != _testCode) {
-                      setState(
-                        () => _error = "That code didn't match. Try again.",
-                      );
-                      return;
-                    }
-                    notifier.set(e.copyWith(phone: () => _digits));
-                    showToast(context, 'Phone number updated');
-                  }
-                : null,
+            busy: _busy,
+            onTap: _code.text.length == 6 && !_busy ? () => _verify(e) : null,
           ),
         ],
       ],
