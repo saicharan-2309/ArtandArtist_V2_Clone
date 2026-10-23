@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:clerk_auth/clerk_auth.dart' show ClerkError, Status, Strategy;
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuthState;
@@ -167,6 +169,32 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       e.errors?.errors?.firstOrNull?.fullMessage ??
       'Something went wrong. Try again.';
 
+  /// No answer from Clerk: the phone is offline or can't reach it.
+  static const _offline =
+      "Couldn't reach Art and Artist. Check your connection and try again.";
+
+  /// Clerk retries a failed request quietly; past this, tell the person.
+  static Future<T> _limit<T>(Future<T> f) =>
+      f.timeout(const Duration(seconds: 20));
+
+  /// Can the phone reach Clerk? Checked first: offline, Clerk retries for a
+  /// minute or more behind its own spinner, with nothing said.
+  Future<bool> _online() async {
+    // The publishable key is "pk_test_" + base64("<clerk host>$").
+    final key = widget.auth!.config.publishableKey.split('_').last;
+    final host = utf8
+        .decode(base64.decode(base64.normalize(key)))
+        .replaceAll(r'$', '');
+    try {
+      final found = await InternetAddress.lookup(
+        host,
+      ).timeout(const Duration(seconds: 3));
+      return found.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// "Continue": signs in if the email has an account, otherwise starts
   /// a new one (unless they chose "Sign in"); either way a code is sent.
   Future<void> _sendCode() async {
@@ -176,11 +204,19 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       _busy = true;
       _emailError = null;
     });
+    if (!await _online()) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _emailError = _offline;
+        });
+      }
+      return;
+    }
     try {
       try {
-        await auth.attemptSignIn(
-          strategy: Strategy.emailCode,
-          identifier: email,
+        await _limit(
+          auth.attemptSignIn(strategy: Strategy.emailCode, identifier: email),
         );
         _signingUp = false;
       } on ClerkError catch (e) {
@@ -189,15 +225,16 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           setState(() => _notFound = email);
           return _go(_Stage.notFound);
         }
-        await auth.attemptSignUp(
-          strategy: Strategy.emailCode,
-          emailAddress: email,
+        await _limit(
+          auth.attemptSignUp(strategy: Strategy.emailCode, emailAddress: email),
         );
         _signingUp = true;
       }
       if (mounted) _go(_Stage.code);
     } on ClerkError catch (e) {
       if (mounted) setState(() => _emailError = _clerkMessage(e));
+    } catch (_) {
+      if (mounted) setState(() => _emailError = _offline);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -211,11 +248,24 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       _busy = true;
       _codeError = null;
     });
+    if (!await _online()) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _codeError = _offline;
+        });
+      }
+      return;
+    }
     try {
       if (_signingUp) {
-        await auth.attemptSignUp(strategy: Strategy.emailCode, code: code);
+        await _limit(
+          auth.attemptSignUp(strategy: Strategy.emailCode, code: code),
+        );
       } else {
-        await auth.attemptSignIn(strategy: Strategy.emailCode, code: code);
+        await _limit(
+          auth.attemptSignIn(strategy: Strategy.emailCode, code: code),
+        );
       }
       if (auth.user == null && mounted) {
         // The code was right but the account needs more than we ask for
@@ -242,6 +292,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               : _clerkMessage(e),
         );
       }
+    } catch (_) {
+      if (mounted) setState(() => _codeError = _offline);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -352,15 +404,26 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   /// the browser hands back to the app, and the gate takes over.
   Future<void> _sso(String kind) async {
     final name = kind == 'google' ? 'Google' : 'Apple';
-    await widget.auth!.ssoSignIn(
-      context,
-      kind == 'google' ? Strategy.oauthGoogle : Strategy.oauthApple,
-      onError: (_) {
-        if (mounted) {
-          showToast(context, "Couldn't continue with $name. Try again.");
-        }
-      },
-    );
+    if (!await _online()) {
+      if (mounted) showToast(context, _offline);
+      return;
+    }
+    if (!mounted) return;
+    try {
+      await _limit(
+        widget.auth!.ssoSignIn(
+          context,
+          kind == 'google' ? Strategy.oauthGoogle : Strategy.oauthApple,
+          onError: (_) {
+            if (mounted) {
+              showToast(context, "Couldn't continue with $name. Try again.");
+            }
+          },
+        ),
+      );
+    } catch (_) {
+      if (mounted) showToast(context, _offline);
+    }
   }
 
   /// "Choose an account" / "Sign in with Apple" (`j_`).
