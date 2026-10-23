@@ -1,3 +1,5 @@
+import '../../data/world.dart';
+import '../widgets/needs_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +36,13 @@ GoRoute _page(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, builder: (_, s) => build(s));
 
 String _id(GoRouterState s) => s.pathParameters['id']!;
+
+/// A page about one thing, fetched first if it isn't loaded.
+GoRoute _loaded(
+  String path,
+  WorldKind kind,
+  Widget Function(String id) build,
+) => _page(path, (s) => NeedsLoading(kind, _id(s), child: build(_id(s))));
 
 /// Composers rise from the bottom, like the prototype's sheets.
 GoRoute _compose(String path, Widget Function(GoRouterState s) build) =>
@@ -96,16 +105,32 @@ final routerProvider = Provider<GoRouter>(
       ),
       // Screens pushed over the tabs (root navigator, so the tab bar hides).
       _page('/conversation/:id', (s) => ConversationScreen(_id(s))),
-      _page('/person/:id', (s) => PersonScreen(_id(s))),
-      _page('/person/:id/credits', (s) => CreditsScreen(_id(s))),
-      _page('/org/:id', (s) => OrgScreen(_id(s))),
+      _loaded('/person/:id', WorldKind.people, (id) => PersonScreen(id)),
+      _loaded(
+        '/person/:id/credits',
+        WorldKind.people,
+        (id) => CreditsScreen(id),
+      ),
+      _loaded('/org/:id', WorldKind.houses, (id) => OrgScreen(id)),
       _page('/association/:id', (s) => AssociationScreen(_id(s))),
-      _page('/person/:id/reviews', (s) => PersonReviewsScreen(_id(s))),
-      _page('/project/:id', (s) => ProjectScreen(_id(s))),
-      _page('/film/:id/reviews', (s) => FilmReviewsScreen(_id(s))),
-      _page('/opportunity/:id', (s) => OpportunityScreen(_id(s))),
-      _page('/event/:id', (s) => EventScreen(_id(s))),
-      _page('/post/:id', (s) => PostsScreen(_id(s))),
+      _loaded(
+        '/person/:id/reviews',
+        WorldKind.people,
+        (id) => PersonReviewsScreen(id),
+      ),
+      _loaded('/project/:id', WorldKind.projects, (id) => ProjectScreen(id)),
+      _loaded(
+        '/film/:id/reviews',
+        WorldKind.projects,
+        (id) => FilmReviewsScreen(id),
+      ),
+      _loaded(
+        '/opportunity/:id',
+        WorldKind.roles,
+        (id) => OpportunityScreen(id),
+      ),
+      _loaded('/event/:id', WorldKind.events, (id) => EventScreen(id)),
+      _loaded('/post/:id', WorldKind.posts, (id) => PostsScreen(id)),
       _page('/settings', (_) => const SettingsScreen()),
       _page(
         '/settings/:page',
@@ -126,7 +151,11 @@ final routerProvider = Provider<GoRouter>(
           projectId: s.uri.queryParameters['project'],
         ),
       ),
-      _page('/house/project/:id', (s) => HouseProjectScreen(_id(s))),
+      _loaded(
+        '/house/project/:id',
+        WorldKind.projects,
+        (id) => HouseProjectScreen(id),
+      ),
       _page('/house/setup', (_) => const HouseSetupScreen()),
       _page('/house/list', (_) => const HouseListScreen()),
       _page(

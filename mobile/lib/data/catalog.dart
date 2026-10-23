@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/widgets/app_photo.dart';
 import 'activity.dart';
 import 'events.dart';
 import 'house.dart';
@@ -32,6 +33,7 @@ class Catalog {
     this.myReviews = const {},
     this.eventEdits = const {},
     Map<String, ProjectEdit> projectEdits = const {},
+    this.onMiss,
   ]) : world = world ?? World.sample(),
        _projectEdits = projectEdits,
        _people = {
@@ -52,6 +54,10 @@ class Catalog {
 
   /// The shared data underneath.
   final World world;
+
+  /// Told when something asked for isn't loaded, so it can be fetched.
+  /// Until then a stand-in is shown.
+  final void Function(WorldKind kind, String id)? onMiss;
 
   /// What the viewer created on this device, listed ahead of the samples.
   final UserContent mine;
@@ -88,6 +94,7 @@ class Catalog {
   /// thread. They aren't listed or linked anywhere else.
   Person person(String id) =>
       _people[id] ??
+      _miss(WorldKind.people, id) ??
       Person(
         id: id,
         name: 'Art and Artist member',
@@ -100,6 +107,7 @@ class Catalog {
 
   Org org(String id) =>
       _orgs[id] ??
+      _miss(WorldKind.houses, id) ??
       Org(
         id: id,
         name: 'Production house',
@@ -110,7 +118,24 @@ class Catalog {
 
   /// Whether [id] is someone the viewer can open.
   bool canSee(String id) => _people.containsKey(id) || _orgs.containsKey(id);
-  Project project(String id) => _projects[id]!;
+  Project project(String id) =>
+      _projects[id] ??
+      _miss(WorldKind.projects, id) ??
+      Project(
+        id: id,
+        title: '',
+        year: '',
+        format: '',
+        stage: '',
+        media: const Media(''),
+        poster: false,
+      );
+
+  /// Asks for [id] and gives null, so a stand-in follows.
+  T? _miss<T>(WorldKind kind, String id) {
+    onMiss?.call(kind, id);
+    return null;
+  }
 
   List<Person> get people => _people.values.toList();
   List<Org> get orgs => _orgs.values.toList();
@@ -130,8 +155,48 @@ class Catalog {
   List<Post> get posts => [...mine.posts, ...world.posts];
 
   Opportunity opportunity(String id) =>
-      opportunities.firstWhere((o) => o.id == id);
-  AppEvent event(String id) => events.firstWhere((e) => e.id == id);
+      opportunities.where((o) => o.id == id).firstOrNull ??
+      _miss(WorldKind.roles, id) ??
+      Opportunity(
+        id: id,
+        kind: OpportunityKind.crew,
+        role: '',
+        project: '',
+        projectType: '',
+        city: '',
+        dates: '',
+        compensation: '',
+        paid: false,
+        stage: '',
+        about: '',
+        media: const Media(''),
+        postedAgo: '',
+      );
+  AppEvent event(String id) =>
+      events.where((e) => e.id == id).firstOrNull ??
+      _miss(WorldKind.events, id) ??
+      AppEvent(
+        id: id,
+        type: EventType.other,
+        title: '',
+        hostId: '',
+        city: '',
+        venue: '',
+        start: DateTime.now(),
+        summary: '',
+        media: const Media(''),
+        hasCover: false,
+      );
+
+  /// Whether [id] of [kind] is loaded.
+  bool has(WorldKind kind, String id) => switch (kind) {
+    WorldKind.people => _people.containsKey(id),
+    WorldKind.houses => _orgs.containsKey(id),
+    WorldKind.projects => _projects.containsKey(id),
+    WorldKind.roles => opportunities.any((o) => o.id == id),
+    WorldKind.events => events.any((e) => e.id == id),
+    WorldKind.posts => posts.any((p) => p.id == id),
+  };
 
   /// Who posted an opportunity or hosts an event: an org name or a person's name.
   String ownerName(String id) => _orgs[id]?.name ?? person(id).name;
@@ -188,5 +253,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(myReviewsProvider),
     ref.watch(eventEditsProvider),
     ref.watch(projectEditsProvider),
+    ref.read(worldProvider.notifier).want,
   ),
 );

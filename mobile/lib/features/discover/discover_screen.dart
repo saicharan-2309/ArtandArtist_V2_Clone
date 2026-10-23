@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../data/world.dart';
 import '../../shell/glass_tab_bar.dart';
 import 'discover_data.dart';
 import 'widgets/discover_header.dart';
@@ -18,6 +21,46 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
+  Timer? _searching;
+
+  @override
+  void dispose() {
+    _searching?.cancel();
+    super.dispose();
+  }
+
+  /// Signed in, only a page of everything is loaded; typing asks the
+  /// server too, so anyone can be found.
+  void _search(String q) {
+    _searching?.cancel();
+    _searching = Timer(
+      const Duration(milliseconds: 400),
+      () => ref.read(worldProvider.notifier).search(q),
+    );
+  }
+
+  /// Near the end of a list, the next page.
+  bool _onScroll(ScrollNotification n) {
+    // The page itself, not a rail scrolling sideways inside it.
+    if (n.depth == 0 &&
+        n.metrics.axis == Axis.vertical &&
+        n.metrics.extentAfter < 800) {
+      final loader = ref.read(worldProvider.notifier);
+      for (final kind in switch (ref.read(discoverViewProvider)) {
+        DiscoverView.all => const <WorldKind>[],
+        DiscoverView.posts => const [WorldKind.posts],
+        DiscoverView.people => const [WorldKind.people, WorldKind.houses],
+        DiscoverView.opportunities => const [WorldKind.roles],
+        DiscoverView.projects ||
+        DiscoverView.reviews => const [WorldKind.projects],
+        DiscoverView.events => const [WorldKind.events],
+      }) {
+        loader.more(kind);
+      }
+    }
+    return false;
+  }
+
   @override
   void didUpdateWidget(DiscoverScreen old) {
     super.didUpdateWidget(old);
@@ -43,6 +86,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(discoverQueryProvider, (_, q) => _search(q));
     final view = ref.watch(discoverViewProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
 
@@ -64,45 +108,48 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           // Tapping outside the search field dismisses the keyboard.
           onTap: () => FocusScope.of(context).unfocus(),
           behavior: HitTestBehavior.translucent,
-          child: CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpace.gutter,
-                    20,
-                    AppSpace.gutter,
-                    16,
-                  ),
-                  child: Text(
-                    'Discover',
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w600,
-                      height: 1.05,
-                      letterSpacing: -0.34,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpace.gutter,
+                      20,
+                      AppSpace.gutter,
+                      16,
+                    ),
+                    child: Text(
+                      'Discover',
+                      style: TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w600,
+                        height: 1.05,
+                        letterSpacing: -0.34,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SliverPersistentHeader(
-                pinned: true,
-                delegate: DiscoverHeaderDelegate(),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.only(
-                  top: 16,
-                  bottom: GlassTabBar.clearance + bottom,
+                const SliverPersistentHeader(
+                  pinned: true,
+                  delegate: DiscoverHeaderDelegate(),
                 ),
-                sliver: SliverToBoxAdapter(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: KeyedSubtree(key: ValueKey(view), child: body),
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: 16,
+                    bottom: GlassTabBar.clearance + bottom,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: KeyedSubtree(key: ValueKey(view), child: body),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

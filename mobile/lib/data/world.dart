@@ -1,6 +1,9 @@
 import 'package:flutter/painting.dart' show Alignment;
 
 import 'profiles.dart' show WorkImage;
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -25,6 +28,9 @@ class World {
     required this.following,
     this.privateRoles = const {},
     this.closedRoles = const {},
+    this.live = false,
+    this.pages = const {},
+    this.complete = const {},
   });
 
   World.sample()
@@ -37,7 +43,10 @@ class World {
       reviews = Sample.reviews,
       following = Sample.following,
       privateRoles = const {'r-neela-private-0', 'r-neela-private-1'},
-      closedRoles = const {};
+      closedRoles = const {},
+      live = false,
+      pages = const {},
+      complete = const {};
 
   final List<Person> people;
   final List<Org> orgs;
@@ -55,14 +64,180 @@ class World {
 
   /// The viewer's closed and filled roles, and why.
   final Map<String, String> closedRoles;
+
+  /// Loaded from the database (a page at a time); the sample is whole.
+  final bool live;
+
+  /// How many of each kind ([WorldKind]) have been paged in, as the offset
+  /// of the next page.
+  final Map<WorldKind, int> pages;
+
+  /// Kinds with nothing more to page in.
+  final Set<WorldKind> complete;
+
+  /// [other] on top of this: its items replace ones with the same id.
+  World merge(World other) {
+    List<T> join<T>(List<T> mine, List<T> theirs, String Function(T) id) {
+      final ids = {for (final t in theirs) id(t)};
+      return [
+        for (final t in mine)
+          if (!ids.contains(id(t))) t,
+        ...theirs,
+      ];
+    }
+
+    return World(
+      people: join(people, other.people, (p) => p.id),
+      orgs: join(orgs, other.orgs, (o) => o.id),
+      projects: join(projects, other.projects, (p) => p.id),
+      opportunities: join(opportunities, other.opportunities, (o) => o.id),
+      events: join(events, other.events, (e) => e.id),
+      posts: join(posts, other.posts, (p) => p.id),
+      reviews: {...reviews, ...other.reviews},
+      following: {...following, ...other.following},
+      privateRoles: {...privateRoles, ...other.privateRoles},
+      closedRoles: {...closedRoles, ...other.closedRoles},
+      live: live || other.live,
+      pages: {
+        ...pages,
+        for (final MapEntry(:key, :value) in other.pages.entries)
+          key: value > (pages[key] ?? 0) ? value : pages[key]!,
+      },
+      complete: {...complete, ...other.complete},
+    );
+  }
+
+  /// Whether [id] of [kind] is here.
+  bool has(WorldKind kind, String id) => switch (kind) {
+    WorldKind.people => people.any((p) => p.id == id),
+    WorldKind.houses => orgs.any((o) => o.id == id),
+    WorldKind.projects => projects.any((p) => p.id == id),
+    WorldKind.roles => opportunities.any((o) => o.id == id),
+    WorldKind.events => events.any((e) => e.id == id),
+    WorldKind.posts => posts.any((p) => p.id == id),
+  };
 }
 
+/// What the world holds, as the database pages it.
+enum WorldKind { people, houses, projects, roles, events, posts }
+
 /// The world the app is showing. The sign-in gate replaces it with the
-/// database's once the account is known.
+/// database's first page once the account is known; anything else is
+/// fetched when something asks for it ([want]) or a list scrolls on
+/// ([more]).
 class WorldNotifier extends Notifier<World> {
   @override
   World build() => World.sample();
-  void set(World w) => state = w;
+  void set(World w) {
+    _asked.clear();
+    _missing.clear();
+    state = w;
+  }
+
+  /// The world as the sign-in gate last loaded it.
+  World? loaded;
+
+  /// Starts from a freshly loaded world (a new sign-in or a reload). The
+  /// same one again changes nothing, keeping what was merged since.
+  void setLoaded(World w) {
+    if (identical(w, loaded)) return;
+    loaded = w;
+    set(w);
+  }
+
+  WorldRepository get _repo => ref.read(worldRepositoryProvider);
+
+  /// Ids already fetched or being fetched, so each is asked for once.
+  final _asked = <String>{};
+
+  /// Ids the database didn't have (deleted, or hidden from this viewer).
+  final _missing = <String>{};
+
+  final _wanted = <WorldKind?, Set<String>>{};
+  bool _scheduled = false;
+  final _done = <String, Completer<void>>{};
+
+  /// Whether [id] was looked for as [kind] and isn't there.
+  bool isMissing(WorldKind kind, String id) =>
+      _missing.contains('${kind.name}:$id') || _missing.contains('null:$id');
+
+  /// Asks for [id] (of [kind], or of any kind when null) to be fetched,
+  /// batched with other asks in the same moment. Safe to call while
+  /// building: the fetch starts afterwards. Completes when it's in.
+  Future<void> want(WorldKind? kind, String id) {
+    if (!state.live || id.isEmpty) return Future.value();
+    if (kind != null && state.has(kind, id)) return Future.value();
+    // A house id asked for as a person isn't missing as a house.
+    final key = '${kind?.name}:$id';
+    final done = _done[key];
+    if (done != null) return done.future;
+    if (_missing.contains(key) || !_asked.add(key)) return Future.value();
+    (_wanted[kind] ??= {}).add(id);
+    final c = _done[key] = Completer<void>();
+    if (!_scheduled) {
+      _scheduled = true;
+      Future.microtask(_fetchWanted);
+    }
+    return c.future;
+  }
+
+  Future<void> _fetchWanted() async {
+    _scheduled = false;
+    final wanted = {
+      for (final MapEntry(:key, :value) in _wanted.entries) key: {...value},
+    };
+    _wanted.clear();
+    final keys = {
+      for (final MapEntry(:key, :value) in wanted.entries)
+        for (final id in value) (key, id),
+    };
+    String name((WorldKind?, String) k) => '${k.$1?.name}:${k.$2}';
+    try {
+      final part = await _repo.fetch(state, wanted);
+      state = state.merge(part);
+      for (final k in keys) {
+        final (kind, id) = k;
+        final found = kind == null
+            ? WorldKind.values.any((w) => state.has(w, id))
+            : state.has(kind, id);
+        if (!found) _missing.add(name(k));
+      }
+    } catch (e) {
+      debugPrint('Loading failed: $e');
+      // Try again next time someone asks.
+      _asked.removeAll(keys.map(name));
+    } finally {
+      for (final k in keys) {
+        _done.remove(name(k))?.complete();
+      }
+    }
+  }
+
+  final _paging = <WorldKind>{};
+
+  /// The next page of [kind], for a list scrolled to its end.
+  Future<void> more(WorldKind kind) async {
+    if (!state.live || state.complete.contains(kind) || !_paging.add(kind)) {
+      return;
+    }
+    try {
+      state = state.merge(await _repo.page(state, kind));
+    } catch (e) {
+      debugPrint('Loading more failed: $e');
+    } finally {
+      _paging.remove(kind);
+    }
+  }
+
+  /// Search results from the server, added so lists can show them.
+  Future<void> search(String q) async {
+    if (!state.live || q.trim().length < 2) return;
+    try {
+      state = state.merge(await _repo.search(state, q.trim()));
+    } catch (e) {
+      debugPrint('Search failed: $e');
+    }
+  }
 }
 
 final worldProvider = NotifierProvider<WorldNotifier, World>(WorldNotifier.new);
@@ -73,81 +248,385 @@ final worldProvider = NotifierProvider<WorldNotifier, World>(WorldNotifier.new);
 class WorldRepository {
   SupabaseClient get _db => Supabase.instance.client;
 
+  static const _peopleColumns =
+      'id, name, headline, craft, city, years_active, languages, verified, '
+      'available_from, open_to_work, gear, is_private, photo_path, created_at';
+  static const _houseColumns = 'id, name, city, about, verification';
+  static const _projectColumns =
+      'id, title, public_title, year, format, stage, logline, poster_path, '
+      'stills, owner_id, shared, release_date, updated_at, '
+      'project_houses(house_id, is_lead)';
+  static const _eventColumns =
+      'id, type, title, host_person_id, host_house_id, city, venue, '
+      'online, link, starts_at, ends_at, summary, cover_path, project_id, '
+      'speaker_ids, audience, capacity, closed, cancelled, changed, '
+      'interested_count';
+
+  /// A page of each list; the first load takes one of each. Settable at
+  /// build time (`--dart-define=PAGE_SIZE=5`) to try paging on little data.
+  static const pageSize = int.fromEnvironment('PAGE_SIZE', defaultValue: 40);
+
+  /// `in` filters are kept short.
+  static const _chunk = 100;
+
+  Future<List<Map<String, dynamic>>> _byIds(
+    String table,
+    String columns,
+    Iterable<String> ids, {
+    String column = 'id',
+  }) async {
+    final list = ids.toSet().toList();
+    if (list.isEmpty) return const [];
+    final parts = await Future.wait([
+      for (var i = 0; i < list.length; i += _chunk)
+        _db
+            .from(table)
+            .select(columns)
+            .inFilter(
+              column,
+              list.sublist(
+                i,
+                i + _chunk > list.length ? list.length : i + _chunk,
+              ),
+            ),
+    ]);
+    return [for (final p in parts) ...p];
+  }
+
+  static String _now() => DateTime.now().toUtc().toIso8601String();
+
+  /// The first page for [personId]: recent posts, open roles, upcoming
+  /// events and shared projects, their own and their houses' things,
+  /// who they follow and people in their city, and everything those refer
+  /// to.
   Future<World> load(String personId) async {
-    final myHouses = [
-      for (final m
-          in await _db
-              .from('house_members')
-              .select('house_id')
-              .eq('person_id', personId))
-        m['house_id'] as String,
-    ];
-    final results = await Future.wait([
+    final [me, follows, memberships] = await Future.wait([
+      _db.from('people').select(_peopleColumns).eq('id', personId),
       _db
-          .from('people')
-          .select(
-            'id, name, headline, craft, city, years_active, languages, verified, '
-            'available_from, open_to_work, gear, is_private, photo_path',
-          ),
-      _db.from('houses').select('id, name, city, about, verification'),
-      _db
-          .from('projects')
-          .select(
-            'id, title, public_title, year, format, stage, logline, poster_path, '
-            'stills, owner_id, shared, release_date, project_houses(house_id, is_lead)',
-          ),
-      _db
-          .from('project_people')
-          .select(
-            'project_id, person_id, working_role, department, credit_state',
-          )
-          .not('person_id', 'is', null),
+          .from('follows')
+          .select('person_id, house_id')
+          .eq('follower_id', personId),
+      _db.from('house_members').select('house_id').eq('person_id', personId),
+    ]);
+    final city = me.firstOrNull?['city'] as String? ?? '';
+    final myHouses = [for (final m in memberships) m['house_id'] as String];
+    final mine = [
+      'author_id.eq.$personId',
+      if (myHouses.isNotEmpty) 'house_id.in.(${myHouses.join(',')})',
+    ].join(',');
+
+    final [
+      roles,
+      myRoles,
+      events,
+      myEvents,
+      posts,
+      projects,
+      ownProjects,
+      houseProjectIds,
+      nearby,
+    ] = await Future.wait([
       _db
           .from('roles')
           .select()
-          // Open roles, plus the viewer's own closed ones.
-          .or(
-            [
-              'status.eq.open',
-              'author_id.eq.$personId',
-              if (myHouses.isNotEmpty) 'house_id.in.(${myHouses.join(',')})',
-            ].join(','),
-          )
-          .order('created_at', ascending: false),
+          .eq('status', 'open')
+          .eq('visibility', 'open')
+          .order('created_at', ascending: false)
+          .limit(pageSize),
+      // Their own and their houses' roles, closed and private included.
+      _db.from('roles').select().or(mine),
       _db
           .from('events')
-          .select(
-            'id, type, title, host_person_id, host_house_id, city, venue, '
-            'online, link, starts_at, ends_at, summary, cover_path, project_id, '
-            'speaker_ids, audience, capacity, closed, cancelled, changed, '
-            'interested_count',
-          )
-          .order('starts_at', ascending: true),
+          .select(_eventColumns)
+          .gte('ends_at', _now())
+          .order('starts_at', ascending: true)
+          .limit(pageSize),
+      _db
+          .from('events')
+          .select(_eventColumns)
+          .or(
+            [
+              'host_person_id.eq.$personId',
+              if (myHouses.isNotEmpty)
+                'host_house_id.in.(${myHouses.join(',')})',
+              'speaker_ids.cs.{$personId}',
+            ].join(','),
+          ),
       _db
           .from('posts')
           .select()
           .order('created_at', ascending: false)
-          .limit(200),
+          .limit(pageSize),
       _db
-          .from('reviews')
-          .select('project_id, person_id, stars, body, spoiler, created_at'),
-      _db.from('follows').select('person_id').eq('follower_id', personId),
+          .from('projects')
+          .select(_projectColumns)
+          .eq('shared', true)
+          .order('updated_at', ascending: false)
+          .limit(pageSize),
+      _db.from('projects').select(_projectColumns).eq('owner_id', personId),
+      _byIds('project_houses', 'project_id', myHouses, column: 'house_id'),
+      city.isEmpty
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _db
+                .from('people')
+                .select(_peopleColumns)
+                .eq('city', city)
+                .limit(pageSize),
     ]);
-    final [
-      people,
-      houses,
-      projects,
-      projectPeople,
-      roles,
-      events,
-      posts,
-      reviews,
-      follows,
-    ] = results;
+    final houseProjects = await _byIds('projects', _projectColumns, {
+      for (final r in houseProjectIds) r['project_id'] as String,
+    });
+
+    final part = await _complete(
+      const World(
+        people: [],
+        orgs: [],
+        projects: [],
+        opportunities: [],
+        events: [],
+        posts: [],
+        reviews: {},
+        following: {},
+        live: true,
+      ),
+      people: [...me, ...nearby],
+      projects: [...projects, ...ownProjects, ...houseProjects],
+      roles: [...roles, ...myRoles],
+      events: [...events, ...myEvents],
+      posts: posts,
+      morePeople: {
+        for (final f in follows)
+          if (f['person_id'] case final String id) id,
+      },
+      moreHouses: {
+        ...myHouses,
+        for (final f in follows)
+          if (f['house_id'] case final String id) id,
+      },
+    );
+    return World(
+      people: part.people,
+      orgs: part.orgs,
+      projects: part.projects,
+      opportunities: part.opportunities,
+      events: part.events,
+      posts: part.posts,
+      reviews: part.reviews,
+      following: {
+        for (final f in follows) ?(f['person_id'] ?? f['house_id']) as String?,
+      },
+      privateRoles: part.privateRoles,
+      closedRoles: part.closedRoles,
+      live: true,
+      pages: {
+        WorldKind.roles: pageSize,
+        WorldKind.events: pageSize,
+        WorldKind.posts: pageSize,
+        WorldKind.projects: pageSize,
+      },
+      complete: {
+        if (roles.length < pageSize) WorldKind.roles,
+        if (events.length < pageSize) WorldKind.events,
+        if (posts.length < pageSize) WorldKind.posts,
+        if (projects.length < pageSize) WorldKind.projects,
+      },
+    );
+  }
+
+  /// [wanted] ids by kind (null: not sure which), and what they refer to.
+  Future<World> fetch(World have, Map<WorldKind?, Set<String>> wanted) async {
+    Set<String> of(WorldKind kind) => {...?wanted[kind], ...?wanted[null]};
+    final [people, houses, projects, roles, events, posts] = await Future.wait([
+      _byIds('people', _peopleColumns, of(WorldKind.people)),
+      _byIds('houses', _houseColumns, of(WorldKind.houses)),
+      _byIds('projects', _projectColumns, of(WorldKind.projects)),
+      _byIds('roles', '*', of(WorldKind.roles)),
+      _byIds('events', _eventColumns, of(WorldKind.events)),
+      _byIds('posts', '*', of(WorldKind.posts)),
+    ]);
+    return _complete(
+      have,
+      people: people,
+      houses: houses,
+      projects: projects,
+      roles: roles,
+      events: events,
+      posts: posts,
+    );
+  }
+
+  /// The next page of [kind].
+  Future<World> page(World have, WorldKind kind) async {
+    final from = have.pages[kind] ?? 0;
+    final to = from + pageSize - 1;
+    final rows = await switch (kind) {
+      WorldKind.people =>
+        _db
+            .from('people')
+            .select(_peopleColumns)
+            .order('created_at', ascending: false)
+            .range(from, to),
+      WorldKind.houses =>
+        _db.from('houses').select(_houseColumns).order('name').range(from, to),
+      WorldKind.projects =>
+        _db
+            .from('projects')
+            .select(_projectColumns)
+            .eq('shared', true)
+            .order('updated_at', ascending: false)
+            .range(from, to),
+      WorldKind.roles =>
+        _db
+            .from('roles')
+            .select()
+            .eq('status', 'open')
+            .eq('visibility', 'open')
+            .order('created_at', ascending: false)
+            .range(from, to),
+      WorldKind.events =>
+        _db
+            .from('events')
+            .select(_eventColumns)
+            .gte('ends_at', _now())
+            .order('starts_at', ascending: true)
+            .range(from, to),
+      WorldKind.posts =>
+        _db
+            .from('posts')
+            .select()
+            .order('created_at', ascending: false)
+            .range(from, to),
+    };
+    final part = await _complete(
+      have,
+      people: kind == WorldKind.people ? rows : const [],
+      houses: kind == WorldKind.houses ? rows : const [],
+      projects: kind == WorldKind.projects ? rows : const [],
+      roles: kind == WorldKind.roles ? rows : const [],
+      events: kind == WorldKind.events ? rows : const [],
+      posts: kind == WorldKind.posts ? rows : const [],
+    );
+    return part.merge(
+      World(
+        people: const [],
+        orgs: const [],
+        projects: const [],
+        opportunities: const [],
+        events: const [],
+        posts: const [],
+        reviews: const {},
+        following: const {},
+        live: true,
+        pages: {kind: from + rows.length},
+        complete: {if (rows.length < pageSize) kind},
+      ),
+    );
+  }
+
+  /// People, roles, projects and houses matching [q], from the server's
+  /// search (which reaches everyone, not just what's loaded).
+  Future<World> search(World have, String q) async {
+    final params = {'q': q, 'max_results': 20};
+    final [people, roles, projects, houses] = await Future.wait([
+      _db.rpc<List<dynamic>>('search_people', params: params),
+      _db.rpc<List<dynamic>>('search_roles', params: params),
+      _db.rpc<List<dynamic>>('search_projects', params: params),
+      _db.rpc<List<dynamic>>('search_houses', params: params),
+    ]);
+    List<Map<String, dynamic>> rows(List<dynamic> l) => [
+      for (final r in l) (r as Map).cast<String, dynamic>(),
+    ];
+    // Search gives people's public card; the rest of the row comes by id.
+    return _complete(
+      have,
+      roles: rows(roles),
+      houses: rows(houses),
+      morePeople: {for (final p in rows(people)) p['id'] as String},
+      moreProjects: {for (final p in rows(projects)) p['id'] as String},
+    );
+  }
+
+  /// Turns rows into a world, fetching what they refer to that [have]
+  /// doesn't hold: projects named by roles and events, those projects'
+  /// people and reviews, and the people and houses behind all of it.
+  Future<World> _complete(
+    World have, {
+    List<Map<String, dynamic>> people = const [],
+    List<Map<String, dynamic>> houses = const [],
+    List<Map<String, dynamic>> projects = const [],
+    List<Map<String, dynamic>> roles = const [],
+    List<Map<String, dynamic>> events = const [],
+    List<Map<String, dynamic>> posts = const [],
+    Set<String> morePeople = const {},
+    Set<String> moreHouses = const {},
+    Set<String> moreProjects = const {},
+  }) async {
+    final haveProjects = {for (final p in have.projects) p.id};
+    final haveIds = {
+      for (final p in have.people) p.id,
+      for (final o in have.orgs) o.id,
+    };
+
+    // Projects the roles and events belong to.
+    final projectIds = {for (final p in projects) p['id'] as String};
+    final referred = {
+      ...moreProjects,
+      for (final r in [...roles, ...events]) ?r['project_id'] as String?,
+    }.difference({...projectIds, ...haveProjects});
+    final allProjects = [
+      ...projects,
+      ...await _byIds('projects', _projectColumns, referred),
+    ];
+    final newProjectIds = [for (final p in allProjects) p['id'] as String];
+
+    final [projectPeople, reviews] = await Future.wait([
+      _byIds(
+        'project_people',
+        'project_id, person_id, working_role, department, credit_state',
+        newProjectIds,
+        column: 'project_id',
+      ),
+      _byIds(
+        'reviews',
+        'project_id, person_id, stars, body, spoiler, created_at',
+        newProjectIds,
+        column: 'project_id',
+      ),
+    ]);
+
+    // The people and houses behind it all.
+    final loadedPeople = {for (final p in people) p['id'] as String};
+    final loadedHouses = {for (final h in houses) h['id'] as String};
+    final personRefs = {
+      ...morePeople,
+      for (final p in posts) ?p['author_id'] as String?,
+      for (final r in roles) ?r['author_id'] as String?,
+      for (final e in events) ...[
+        ?e['host_person_id'] as String?,
+        for (final s in e['speaker_ids'] as List? ?? const []) '$s',
+      ],
+      for (final p in allProjects) ?p['owner_id'] as String?,
+      for (final r in projectPeople) ?r['person_id'] as String?,
+      for (final r in reviews) ?r['person_id'] as String?,
+    }.difference({...haveIds, ...loadedPeople});
+    final houseRefs = {
+      ...moreHouses,
+      for (final p in posts) ?p['author_house_id'] as String?,
+      for (final r in roles) ?r['house_id'] as String?,
+      for (final e in events) ?e['host_house_id'] as String?,
+      for (final p in allProjects)
+        for (final h in p['project_houses'] as List? ?? const [])
+          (h as Map)['house_id'] as String,
+    }.difference({...haveIds, ...loadedHouses});
+    final [morePeopleRows, moreHouseRows] = await Future.wait([
+      _byIds('people', _peopleColumns, personRefs),
+      _byIds('houses', _houseColumns, houseRefs),
+    ]);
 
     final credits = <String, List<Credit>>{};
     final added = <String, List<Credit>>{};
     for (final r in projectPeople) {
+      if (r['person_id'] == null) continue;
       final c = Credit(
         r['person_id'] as String,
         r['working_role'] as String,
@@ -156,13 +635,19 @@ class WorldRepository {
       final into = r['credit_state'] == 'accepted' ? credits : added;
       (into[r['project_id'] as String] ??= []).add(c);
     }
-
-    final projectList = [for (final p in projects) _project(p, credits, added)];
-    final titles = {for (final p in projectList) p.id: p};
-
-    final reviewMap = <String, List<FilmReview>>{};
+    final projectList = [
+      for (final p in allProjects) _project(p, credits, added),
+    ];
+    final titles = {
+      for (final p in have.projects) p.id: p,
+      for (final p in projectList) p.id: p,
+    };
+    final reviewMap = <String, List<FilmReview>>{
+      // A project fetched again replaces its reviews; one without any has none.
+      for (final id in newProjectIds) id: [],
+    };
     for (final r in reviews) {
-      (reviewMap[r['project_id'] as String] ??= []).add(
+      reviewMap[r['project_id'] as String]!.add(
         FilmReview(
           personId: r['person_id'] as String,
           stars: (r['stars'] as num).toDouble(),
@@ -176,9 +661,11 @@ class WorldRepository {
     }
 
     return World(
-      people: [for (final p in people) _person(p)],
+      people: [
+        for (final p in [...people, ...morePeopleRows]) _person(p),
+      ],
       orgs: [
-        for (final h in houses)
+        for (final h in [...houses, ...moreHouseRows])
           Org(
             id: h['id'] as String,
             name: h['name'] as String,
@@ -192,10 +679,7 @@ class WorldRepository {
       events: [for (final e in events) _event(e)],
       posts: [for (final p in posts) _post(p)],
       reviews: reviewMap,
-      following: {
-        for (final f in follows)
-          if (f['person_id'] case final String id) id,
-      },
+      following: const {},
       privateRoles: {
         for (final r in roles)
           if (r['visibility'] == 'private') r['id'] as String,
@@ -207,6 +691,7 @@ class WorldRepository {
                 r['closed_reason'] as String? ??
                 (r['status'] == 'filled' ? 'Filled' : 'Closed'),
       },
+      live: true,
     );
   }
 

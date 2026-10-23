@@ -134,14 +134,18 @@ class _SignedIn extends ConsumerWidget {
           error: (e, _) => const _Waiting(),
           data: (world) {
             if (personal == null) return const _Waiting();
-            if (!identical(ref.watch(worldProvider), world) ||
+            // The loaded world is a starting point: pages and lookups are
+            // merged into it afterwards, so compare with what was loaded.
+            ref.watch(worldProvider);
+            if (!identical(ref.read(worldProvider.notifier).loaded, world) ||
                 !identical(ref.watch(personalProvider), personal)) {
               // A refresh of someone already in: swap the data underneath.
               final already =
                   ref.read(personalProvider)?.personId == a.personId;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                ref.read(worldProvider.notifier).set(world);
+                ref.read(worldProvider.notifier).setLoaded(world);
                 ref.read(personalProvider.notifier).set(personal);
+                _prefetch(ref, personal);
                 ref.read(signedInPersonProvider.notifier).set(a.personId);
                 // Agreed to older Terms: ask again before anything else.
                 if (!already && a.onboarded && !a.termsCurrent) {
@@ -248,3 +252,27 @@ class _Failed extends StatelessWidget {
 final messageKeysProvider = FutureProvider.family<KeyState, String>(
   (ref, personId) => MessageKeys.prepare(personId),
 );
+
+/// What the person's own data points to (saved items, roles they showed
+/// interest in, events they asked to attend, projects they're on), so
+/// lists that show only what's loaded aren't missing any. The rest loads
+/// when a screen asks for it.
+void _prefetch(WidgetRef ref, Personal p) {
+  final world = ref.read(worldProvider.notifier);
+  for (final id in p.saved) {
+    world.want(null, id);
+  }
+  for (final id in [...p.interestsSent.keys, ...p.withdrawnSent]) {
+    world.want(WorldKind.roles, id);
+  }
+  for (final i in [...p.interestsReceived, ...p.houseInterests]) {
+    world.want(WorldKind.roles, i.opportunityId);
+    world.want(WorldKind.people, i.personId);
+  }
+  for (final r in p.eventRequests) {
+    world.want(WorldKind.events, r.eventId);
+  }
+  for (final a in p.associations) {
+    world.want(WorldKind.projects, a.projectId);
+  }
+}
