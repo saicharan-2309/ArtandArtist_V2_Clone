@@ -1,3 +1,4 @@
+import '../../core/storage/local_cache.dart';
 import '../../data/media_upload.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -528,6 +529,10 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   }
 
   void _go(_Stage s) {
+    // Seen once (or skipped), the slides don't come back on this phone.
+    if (_stage == _Stage.intro && s != _Stage.intro) {
+      ref.read(prefsBoxProvider).put(Onboarded.introSeenKey, '1');
+    }
     if (s == _Stage.code && _stage != _Stage.code) {
       _code.clear();
       _codeError = null;

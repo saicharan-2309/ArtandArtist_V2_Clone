@@ -574,12 +574,15 @@ class DbSync {
 
   void requestPlace(String eventId, String email, String note) =>
       _run('request', (db, me) async {
-        await db.from('event_requests').insert({
-          'event_id': await _real(eventId),
-          'person_id': me,
-          'email': email,
-          'note': note,
-        });
+        // Asks, or asks again after withdrawing.
+        await db.rpc<void>(
+          'request_place',
+          params: {
+            'event': await _real(eventId),
+            'contact_email': email,
+            'note': note,
+          },
+        );
       });
 
   void withdrawRequest(String eventId) => _run('request', (db, me) async {
