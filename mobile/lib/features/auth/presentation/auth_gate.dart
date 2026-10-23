@@ -1,3 +1,4 @@
+import '../../../data/push.dart';
 import '../../../data/live.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
@@ -129,6 +130,7 @@ class _SignedIn extends ConsumerWidget {
               if (!already) return const _Waiting();
             }
             ref.watch(liveUpdatesProvider(a.personId));
+            ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
               return EntryFlow(
                 auth: auth,

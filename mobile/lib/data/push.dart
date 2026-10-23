@@ -1,0 +1,112 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/auth/clerk_session.dart';
+import '../core/router/app_router.dart';
+import '../core/router/routes.dart';
+
+// Firebase is moving phones to installation IDs (register/onRegistered),
+// marking registration tokens deprecated. The push function addresses
+// phones by token, which FCM still serves; move both together once the
+// server side of installation IDs is documented.
+// ignore_for_file: deprecated_member_use
+
+/// Phone notifications. Firebase gives this phone an address; it's saved
+/// against the signed-in account, and the database's `push` function
+/// sends there when a message or notification arrives while the app is
+/// closed. Signing out forgets the address.
+abstract final class Push {
+  static bool _ready = false;
+
+  /// Starts Firebase; without it (no google-services.json, or a test) the
+  /// app runs without notifications.
+  static Future<void> init() async {
+    try {
+      await Firebase.initializeApp();
+      _ready = true;
+    } catch (e) {
+      debugPrint('Notifications are off: $e');
+    }
+  }
+
+  /// Stops notifications to this phone for the account signing out.
+  static Future<void> forget() async {
+    if (!_ready) return;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        await Supabase.instance.client
+            .from('push_tokens')
+            .delete()
+            .eq('token', token);
+      }
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (e) {
+      debugPrint('Forgetting this phone failed: $e');
+    }
+  }
+
+  /// Where a tapped notification leads.
+  static String pathFor(Map<String, dynamic> data) {
+    final id = data['id'] as String? ?? '';
+    if (id.isEmpty) return Paths.notifications;
+    return switch (data['type']) {
+      'conversation' => Paths.conversation(id),
+      'project' || 'house_project' => Paths.project(id),
+      'person' => Paths.person(id),
+      'event' => Paths.event(id),
+      'role' => Paths.opportunity(id),
+      _ => Paths.notifications,
+    };
+  }
+}
+
+/// While someone is signed in: ask once for permission, save this phone's
+/// address (and any new one Firebase hands out), and open what a tapped
+/// notification is about.
+final pushRegistrationProvider = Provider.autoDispose.family<void, String>((
+  ref,
+  personId,
+) {
+  if (!Push._ready) return;
+  final messaging = FirebaseMessaging.instance;
+  final account = ClerkSession.state?.user?.id;
+
+  Future<void> save(String token) async {
+    if (account == null) return;
+    try {
+      await Supabase.instance.client.from('push_tokens').upsert({
+        'token': token,
+        'profile_id': account,
+        'platform': Platform.isIOS ? 'ios' : 'android',
+        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('Saving this phone for notifications failed: $e');
+    }
+  }
+
+  void open(RemoteMessage m) =>
+      ref.read(routerProvider).push(Push.pathFor(m.data));
+
+  unawaited(() async {
+    final allowed = await messaging.requestPermission();
+    if (allowed.authorizationStatus == AuthorizationStatus.denied) return;
+    if (await messaging.getToken() case final token?) await save(token);
+    // Opened from a notification while the app was closed.
+    if (await messaging.getInitialMessage() case final m?) open(m);
+  }());
+
+  final refreshed = messaging.onTokenRefresh.listen(save);
+  final tapped = FirebaseMessaging.onMessageOpenedApp.listen(open);
+  ref.onDispose(() {
+    refreshed.cancel();
+    tapped.cancel();
+  });
+});

@@ -1,3 +1,4 @@
+import 'data/push.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -15,6 +16,7 @@ Future<void> bootstrap() async {
   await LocalCache.init();
   AppSession.load();
   await ClerkSession.start();
+  await Push.init();
 
   final tokenBridge = ClerkTokenBridge();
 
