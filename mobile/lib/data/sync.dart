@@ -615,6 +615,9 @@ Map<String, Object?> profileEditColumns(ProfileEdit e) => {
   'details': e.details,
   'detail_visibility': {
     for (final v in e.visibility.entries) v.key: v.value.name,
+    for (final set in setsFor(e.crafts))
+      for (final f in set.fields)
+        if (e.details.containsKey(f.id)) f.id: e.visibilityOf(f).name,
   },
   'skills': [
     for (final s in e.skills) {'id': s.id, 'level': s.level, 'cert': s.cert},
@@ -646,9 +649,14 @@ ProfileEdit profileEditFrom(Map<String, dynamic> row) {
     details: {
       for (final MapEntry(:key, :value) in map(row['details']).entries)
         if (value != null)
-          key: value is List
-              ? [for (final x in value) x as Object]
-              : value as Object,
+          // Lists come back untyped; the fields expect words or numbers.
+          key: switch (value) {
+            final List<Object?> l when l.every((x) => x is int) =>
+              l.cast<int>(),
+            final List<Object?> l => [for (final x in l) '$x'],
+            final num n when n == n.roundToDouble() => n.toInt(),
+            _ => value as Object,
+          },
     },
     visibility: {
       for (final MapEntry(:key, :value) in map(

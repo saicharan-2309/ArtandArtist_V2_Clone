@@ -391,17 +391,30 @@ final worldRepositoryProvider = Provider<WorldRepository>(
   (ref) => WorldRepository(),
 );
 
-/// The database's world as [personId] sees it.
-/// One person's row, for what their profile shows beyond [World]: bio
-/// and portfolio. Loaded when the profile opens.
-final personRowProvider = FutureProvider.family<Map<String, dynamic>?, String>(
-  (ref, id) async =>
-      (await Supabase.instance.client
-              .from('people')
-              .select('id, bio, work_images')
-              .eq('id', id))
-          .firstOrNull,
-);
+/// The people columns a profile shows. `details` isn't readable directly:
+/// each viewer gets the ones they may see from `profile_details`.
+const profileColumns =
+    'id, name, headline, craft, other_crafts, specialisation, city, '
+    'years_active, languages, bio, gear, photo_path, photo_focus, cover, '
+    'is_private, verified, open_to_work, available_from, work_where, '
+    'open_to_travel, work_types, experience, intents, skills, links, '
+    'featured, work_images, reel, onboarded_at';
+
+/// One person's row, for what their profile shows beyond [World]: bio,
+/// portfolio, skills, the details the viewer may see, links and reel.
+/// Loaded when the profile opens.
+final personRowProvider = FutureProvider.family<Map<String, dynamic>?, String>((
+  ref,
+  id,
+) async {
+  final db = Supabase.instance.client;
+  final [rows, details] = await Future.wait([
+    db.from('people').select(profileColumns).eq('id', id),
+    db.rpc<dynamic>('profile_details', params: {'person': id}),
+  ]);
+  final row = (rows as List).firstOrNull as Map<String, dynamic>?;
+  return row == null ? null : {...row, 'details': details ?? const {}};
+});
 
 /// A portfolio as the database keeps it: `[{path, caption, x, y}]`.
 List<WorkImage> workImagesFrom(Object? v) => [
@@ -419,6 +432,7 @@ List<WorkImage> workImagesFrom(Object? v) => [
           ),
 ];
 
+/// The database's world as [personId] sees it.
 final dbWorldProvider = FutureProvider.family<World, String>(
   (ref, personId) => ref.read(worldRepositoryProvider).load(personId),
 );

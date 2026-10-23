@@ -128,9 +128,25 @@ class PersonalRepository {
           .order('created_at', ascending: false),
       _db.from('saved_items').select('item_id').eq('person_id', me),
       _db.from('blocks').select('blocked_id').eq('blocker_id', me),
-      _db.from('people').select().eq('id', me),
+      _db.from('people').select(profileColumns).eq('id', me),
+      _db
+          .rpc<List<dynamic>>('my_profile_details')
+          .then((r) => [for (final x in r) (x as Map).cast<String, dynamic>()]),
     ]);
-    final [parties, messages, notes, interests, saved, blocks, own] = results;
+    final [
+      parties,
+      messages,
+      notes,
+      interests,
+      saved,
+      blocks,
+      ownRow,
+      ownDetails,
+    ] = results;
+    final own = [
+      if (ownRow.firstOrNull case final row?)
+        {...row, ...?ownDetails.firstOrNull},
+    ];
 
     // Projects they're on the team of: their own and their houses'.
     final [owned, housed, waiting, requests, phones] = await Future.wait([

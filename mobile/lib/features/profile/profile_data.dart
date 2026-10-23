@@ -10,6 +10,7 @@ import '../../core/widgets/app_photo.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/profiles.dart';
+import 'profile_fields.dart' show detailsFrom, skillsFrom;
 
 /// The viewer's availability (`Open to work from 3 Oct`).
 class Availability {
@@ -212,11 +213,56 @@ final viewerExtraProvider = NotifierProvider<_ExtraNotifier, ProfileExtra?>(
 );
 
 final profileExtraProvider = Provider.family<ProfileExtra, String>((ref, id) {
+  // Signed in: from the database, the viewer's own edits on top.
+  if (ref.watch(personalProvider) case final me?) {
+    final c = ref.watch(catalogProvider);
+    if (id == me.personId) {
+      return ref.watch(viewerExtraProvider) ?? _extraFrom(me.profile, c);
+    }
+    final row = ref.watch(personRowProvider(id)).value;
+    return row == null
+        ? const ProfileExtra()
+        : _extraFrom(row, c, allDetails: true);
+  }
   if (id == ref.watch(catalogProvider).viewer.id) {
     return ref.watch(viewerExtraProvider) ?? Profiles.extra(id);
   }
   return Profiles.extra(id);
 });
+
+/// What a profile shows from a person's row: skills, details, links,
+/// featured work and reel.
+ProfileExtra _extraFrom(
+  Map<String, dynamic> row,
+  Catalog c, {
+  bool allDetails = false,
+}) {
+  final e = profileEditFrom(row);
+  final reel = row['reel'];
+  return ProfileExtra(
+    skills: skillsFrom(e),
+    details: detailsFrom(e, all: allDetails),
+    links: [for (final l in e.links) l.label],
+    workLinks: [
+      for (final f in e.featured)
+        f.isProject
+            ? (c.projects
+                      .where((p) => p.id == f.projectId)
+                      .firstOrNull
+                      ?.title ??
+                  '')
+            : f.title,
+    ].where((t) => t.isNotEmpty).toList(),
+    reel: reel is Map
+        ? Reel(
+            '${reel['title'] ?? 'Showreel'}',
+            WorldRepository.media(reel['cover']) ?? const Media(''),
+            '${reel['duration'] ?? ''}',
+            url: reel['url'] as String?,
+          )
+        : null,
+  );
+}
 
 /// The viewer's portfolio after removals and reordering.
 class _PortfolioNotifier extends Notifier<List<WorkImage>?> {

@@ -860,7 +860,9 @@ List<String> fieldWords(FieldDef f, Object? v) => switch (v) {
 
 /// The public "Professional details" built from the edit (what the
 /// profile page shows), keeping Experience and Work first and last.
-List<Detail> detailsFrom(ProfileEdit e) => [
+/// [all] shows every detail given: the database has already left out
+/// the ones this viewer may not see.
+List<Detail> detailsFrom(ProfileEdit e, {bool all = false}) => [
   if (e.experience != null)
     Detail(
       LucideIcons.briefcase,
@@ -869,7 +871,8 @@ List<Detail> detailsFrom(ProfileEdit e) => [
     ),
   for (final set in setsFor(e.crafts))
     for (final f in set.fields)
-      if (e.details[f.id] != null && e.visibilityOf(f) == Visibility.public)
+      if (e.details[f.id] != null &&
+          (all || e.visibilityOf(f) == Visibility.public))
         Detail(f.icon, f.label, fieldWords(f, e.details[f.id]).join(', ')),
   if (e.workTypes.isNotEmpty)
     Detail(LucideIcons.film, 'Work', e.workTypes.join(', ')),
