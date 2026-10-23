@@ -1,3 +1,4 @@
+import '../../data/sync.dart';
 import '../../data/personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -220,8 +221,17 @@ class UnreadNotifications extends Notifier<Set<String>> {
       ref.watch(personalProvider)?.unreadNotifications ??
       {'n-credit', 'n-konark', 'n-interest', 'tn1', 'wn-seed-1', 'wn-seed-2'};
 
-  void read(String id) => state = {...state}..remove(id);
-  void readAll() => state = const {};
+  void read(String id) {
+    if (!state.contains(id)) return;
+    state = {...state}..remove(id);
+    ref.read(dbSyncProvider).readNotifications(id);
+  }
+
+  void readAll() {
+    if (state.isEmpty) return;
+    state = const {};
+    ref.read(dbSyncProvider).readNotifications();
+  }
 }
 
 final unreadIdsProvider = NotifierProvider<UnreadNotifications, Set<String>>(

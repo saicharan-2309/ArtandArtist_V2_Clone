@@ -1,3 +1,4 @@
+import 'sync.dart';
 import 'personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,11 +14,13 @@ class InterestsSent extends Notifier<Map<String, String>> {
   void send(String opportunityId, String note) {
     state = {...state, opportunityId: note};
     ref.read(withdrawnInterestProvider.notifier).clear(opportunityId);
+    ref.read(dbSyncProvider).sendInterest(opportunityId, note);
   }
 
   void withdraw(String opportunityId) {
     state = {...state}..remove(opportunityId);
     ref.read(withdrawnInterestProvider.notifier).add(opportunityId);
+    ref.read(dbSyncProvider).withdrawInterest(opportunityId);
   }
 }
 

@@ -1,3 +1,4 @@
+import '../../data/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog.dart';
@@ -69,8 +70,11 @@ class Following extends Notifier<Set<String>> {
   @override
   Set<String> build() => {...ref.watch(worldProvider).following};
 
-  void toggle(String id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  void toggle(String id) {
+    final on = !state.contains(id);
+    state = on ? {...state, id} : ({...state}..remove(id));
+    ref.read(dbSyncProvider).follow(id, on);
+  }
 }
 
 final followingProvider = NotifierProvider<Following, Set<String>>(

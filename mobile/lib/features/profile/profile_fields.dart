@@ -1,3 +1,5 @@
+import '../../data/personal.dart';
+import '../../data/sync.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -776,6 +778,9 @@ class ProfileEdit {
 class ProfileEditNotifier extends Notifier<ProfileEdit> {
   @override
   ProfileEdit build() => switch (Sample.viewerId) {
+    _ when ref.watch(personalProvider) != null => profileEditFrom(
+      ref.watch(personalProvider)!.profile,
+    ),
     'tara' => const ProfileEdit(
       craft: 'actor',
       details: {
@@ -827,7 +832,10 @@ class ProfileEditNotifier extends Notifier<ProfileEdit> {
     phone: '9876543210',
   );
 
-  void set(ProfileEdit e) => state = e;
+  void set(ProfileEdit e) {
+    state = e;
+    ref.read(dbSyncProvider).saveProfileEdit(e);
+  }
 }
 
 final viewerEditProfileProvider =

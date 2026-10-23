@@ -94,7 +94,7 @@ class WorldRepository {
             'speaker_ids, audience, capacity, closed, cancelled, changed, '
             'interested_count',
           )
-          .order('starts_at'),
+          .order('starts_at', ascending: true),
       _db
           .from('posts')
           .select()

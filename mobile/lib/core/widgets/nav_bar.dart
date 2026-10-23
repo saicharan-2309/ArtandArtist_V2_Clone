@@ -180,6 +180,8 @@ void showToast(
           16 + lift,
         ),
         duration: Duration(seconds: actionLabel == null ? 2 : 4),
+        // Toasts with "Undo" still go away by themselves.
+        persist: false,
         action: actionLabel == null
             ? null
             : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),

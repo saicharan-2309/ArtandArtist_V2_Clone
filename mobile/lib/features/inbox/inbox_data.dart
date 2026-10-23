@@ -1,3 +1,4 @@
+import '../../data/sync.dart';
 import '../../data/personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,9 +41,19 @@ class Conversations extends Notifier<List<Conversation>> {
   List<Conversation> build() =>
       ref.watch(personalProvider)?.conversations ?? Sample.conversations;
 
-  void markRead(String id) => _update(id, (c) => c.copyWith(unread: 0));
+  void markRead(String id) {
+    final c = byId(id);
+    if (c == null || c.unread == 0) return;
+    _update(id, (c) => c.copyWith(unread: 0));
+    ref.read(dbSyncProvider).markConversationRead(id, c.asId);
+  }
 
-  void send(String id, String text) => _update(
+  void send(String id, String text) {
+    ref.read(dbSyncProvider).sendMessage(id, byId(id)?.asId, text);
+    _send(id, text);
+  }
+
+  void _send(String id, String text) => _update(
     id,
     (c) => c.copyWith(
       unread: 0,
@@ -89,6 +100,7 @@ class Conversations extends Notifier<List<Conversation>> {
       messages: const [],
     );
     state = [c, ...state];
+    ref.read(dbSyncProvider).startConversation(c.id, withId, c);
     return c.id;
   }
 
@@ -115,8 +127,12 @@ final conversationsProvider =
 class _MutedNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() => ref.watch(personalProvider)?.muted ?? const {};
-  void toggle(String id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  void toggle(String id) {
+    final on = !state.contains(id);
+    state = on ? {...state, id} : ({...state}..remove(id));
+    final asId = ref.read(conversationsProvider.notifier).byId(id)?.asId;
+    ref.read(dbSyncProvider).muteConversation(id, asId, on);
+  }
 }
 
 final mutedProvider = NotifierProvider<_MutedNotifier, Set<String>>(
@@ -128,8 +144,15 @@ final mutedProvider = NotifierProvider<_MutedNotifier, Set<String>>(
 class _BlockedNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() => ref.watch(personalProvider)?.blocked ?? const {};
-  void block(String id) => state = {...state, id};
-  void unblock(String id) => state = {...state}..remove(id);
+  void block(String id) {
+    state = {...state, id};
+    ref.read(dbSyncProvider).block(id, true);
+  }
+
+  void unblock(String id) {
+    state = {...state}..remove(id);
+    ref.read(dbSyncProvider).block(id, false);
+  }
 }
 
 final blockedProvider = NotifierProvider<_BlockedNotifier, Set<String>>(
@@ -171,9 +194,10 @@ class InterestReview extends Notifier<Map<String, String>> {
   Map<String, String> build() =>
       ref.watch(personalProvider)?.interestReview ?? const {};
 
-  void set(String id, String? status) => state = status == null
-      ? ({...state}..remove(id))
-      : {...state, id: status};
+  void set(String id, String? status) {
+    state = status == null ? ({...state}..remove(id)) : {...state, id: status};
+    ref.read(dbSyncProvider).reviewInterest(id, status);
+  }
 }
 
 final interestReviewProvider =

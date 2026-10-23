@@ -1,3 +1,4 @@
+import 'sync.dart';
 import 'personal.dart';
 import 'dart:async';
 
@@ -26,6 +27,12 @@ class Saved extends Notifier<Set<String>> {
   }
 
   void _set(Set<String> next) {
+    for (final id in next.difference(state)) {
+      ref.read(dbSyncProvider).save(id, true);
+    }
+    for (final id in state.difference(next)) {
+      ref.read(dbSyncProvider).save(id, false);
+    }
     state = next;
     unawaited(ref.read(prefsBoxProvider).put(_key, next.join('\n')));
   }

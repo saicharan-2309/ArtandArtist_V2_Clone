@@ -27,6 +27,7 @@ class Personal {
     required this.memberships,
     required this.saved,
     required this.blocked,
+    required this.profile,
   });
 
   final String personId;
@@ -51,6 +52,9 @@ class Personal {
   final List<Membership> memberships;
   final Set<String> saved;
   final Set<String> blocked;
+
+  /// Their own `people` row, for the profile editor and availability.
+  final Map<String, dynamic> profile;
 }
 
 class PersonalNotifier extends Notifier<Personal?> {
@@ -91,7 +95,7 @@ class PersonalRepository {
           .select(
             'id, conversation_id, sender_id, as_house_id, body, quick_reply, created_at',
           )
-          .order('created_at'),
+          .order('created_at', ascending: true),
       _db
           .from('notifications')
           .select()
@@ -106,8 +110,9 @@ class PersonalRepository {
           .order('created_at', ascending: false),
       _db.from('saved_items').select('item_id').eq('person_id', me),
       _db.from('blocks').select('blocked_id').eq('blocker_id', me),
+      _db.from('people').select().eq('id', me),
     ]);
-    final [parties, messages, notes, interests, saved, blocks] = results;
+    final [parties, messages, notes, interests, saved, blocks, own] = results;
 
     // Chats: my side is me or one of my houses; the other side is who
     // the thread is with.
@@ -241,6 +246,7 @@ class PersonalRepository {
       ],
       saved: {for (final s in saved) s['item_id'] as String},
       blocked: {for (final b in blocks) b['blocked_id'] as String},
+      profile: own.firstOrNull ?? const {},
     );
   }
 

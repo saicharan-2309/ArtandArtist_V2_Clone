@@ -1,3 +1,5 @@
+import '../../data/personal.dart';
+import '../../data/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/sample_data.dart';
 
@@ -32,6 +34,14 @@ class Availability {
 class _AvailabilityNotifier extends Notifier<Availability> {
   @override
   Availability build() {
+    if (ref.watch(personalProvider)?.profile case final row?) {
+      final from = row['available_from'] as String?;
+      return Availability(
+        open: row['open_to_work'] as bool? ?? false,
+        from: from == null ? null : DateTime.parse(from),
+        where: row['work_where'] as String? ?? '',
+      );
+    }
     final now = DateTime.now();
     return switch (Sample.viewerId) {
       'tara' => const Availability(
@@ -52,7 +62,10 @@ class _AvailabilityNotifier extends Notifier<Availability> {
     };
   }
 
-  void set(Availability a) => state = a;
+  void set(Availability a) {
+    state = a;
+    ref.read(dbSyncProvider).saveAvailability(a);
+  }
 }
 
 final availabilityProvider =
@@ -75,6 +88,7 @@ class _ViewerProfileNotifier extends Notifier<ViewerProfile> {
   void save({required Person person, required String bio}) {
     state = ViewerProfile(person: person, bio: bio);
     ref.read(viewerEditProvider.notifier).set(person);
+    ref.read(dbSyncProvider).saveProfile(person, bio);
   }
 
   void setPhoto(Media photo) {
@@ -98,7 +112,9 @@ final profilePersonProvider = Provider.family<Person, String>((ref, id) {
 
 final bioProvider = Provider.family<String?, String>((ref, id) {
   if (id == ref.watch(catalogProvider).viewer.id) {
-    return ref.watch(viewerProfileProvider).bio ?? Profiles.bios[id];
+    return ref.watch(viewerProfileProvider).bio ??
+        ref.watch(personalProvider)?.profile['bio'] as String? ??
+        Profiles.bios[id];
   }
   return Profiles.bios[id];
 });
