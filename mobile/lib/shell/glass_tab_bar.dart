@@ -19,6 +19,7 @@ class GlassTabBar extends StatelessWidget {
     required this.onCreate,
     required this.inboxUnread,
     required this.avatar,
+    this.initials = '',
     this.houseInitials,
     super.key,
   });
@@ -29,7 +30,10 @@ class GlassTabBar extends StatelessWidget {
   final bool createOpen;
   final VoidCallback onCreate;
   final int inboxUnread;
-  final Media avatar;
+
+  /// The viewer's photo; their [initials] when they haven't added one.
+  final Media? avatar;
+  final String initials;
 
   /// While acting as a house the Profile tab shows its monogram.
   final String? houseInitials;
@@ -195,7 +199,7 @@ class GlassTabBar extends StatelessWidget {
                     item(
                       3,
                       houseInitials == null
-                          ? Avatar(avatar, size: 26)
+                          ? Avatar(avatar, size: 26, initials: initials)
                           : OrgMark(houseInitials!, size: 26),
                     ),
                   ],

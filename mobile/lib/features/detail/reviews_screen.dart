@@ -201,7 +201,10 @@ class PersonReviewsScreen extends ConsumerWidget {
         : const <String, FilmReview>{};
     final reviews = [
       for (final e in mine.entries) (e.key, e.value),
-      ...reviewsBy(personId).where((r) => !mine.containsKey(r.$1)),
+      ...reviewsBy(
+        ref.watch(catalogProvider),
+        personId,
+      ).where((r) => !mine.containsKey(r.$1)),
     ];
     return PageScaffold(
       body: ListView(

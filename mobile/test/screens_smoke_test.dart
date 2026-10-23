@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:artonym/data/models.dart';
+import 'package:artonym/data/world.dart';
 import 'package:artonym/app.dart';
 import 'package:artonym/core/router/app_router.dart';
 import 'package:artonym/core/storage/local_cache.dart';
@@ -106,6 +108,7 @@ void main() {
     List<String> extra = const [],
     Size size = const Size(1080, 2400),
     double ratio = 2.75,
+    World? world,
   }) async {
     Sample.viewerId = viewer;
     addTearDown(() => Sample.viewerId = 'kiran');
@@ -123,6 +126,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(actingProvider.notifier).set(acting);
+    if (world != null) container.read(worldProvider.notifier).set(world);
     expect(container.read(appearanceProvider), appearance);
 
     await tester.pumpWidget(
@@ -187,6 +191,49 @@ void main() {
         '/house/konark/members',
         '/conversation/c-aditi-kiran',
       ],
+    );
+  });
+
+  testWidgets('every screen builds for a new person on database data', (
+    tester,
+  ) async {
+    // What a newcomer's database view looks like: private people, unshared
+    // projects and house-only roles are hidden; they follow no one.
+    final sample = World.sample();
+    const meenu = Person(
+      id: 'u-meenu',
+      name: 'Meenu Joseph',
+      role: 'Editor',
+      craft: 'editor',
+      city: 'Kochi',
+      years: 0,
+      languages: ['Malayalam', 'English'],
+      openToWork: true,
+    );
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      viewer: meenu.id,
+      world: World(
+        people: [
+          for (final p in sample.people)
+            if (!p.isPrivate) p,
+          meenu,
+        ],
+        orgs: sample.orgs,
+        projects: [
+          for (final p in sample.projects)
+            if (p.shared) p,
+        ],
+        opportunities: [
+          for (final o in sample.opportunities)
+            if (!o.id.startsWith('r-neela-private')) o,
+        ],
+        events: sample.events,
+        posts: sample.posts,
+        reviews: sample.reviews,
+        following: const {},
+      ),
     );
   });
 

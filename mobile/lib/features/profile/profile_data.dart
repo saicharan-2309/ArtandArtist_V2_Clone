@@ -39,11 +39,16 @@ class _AvailabilityNotifier extends Notifier<Availability> {
         where: 'Mumbai · self-tapes anywhere',
       ),
       'aditi' => const Availability(open: false, where: 'Hyderabad'),
-      _ => Availability(
+      'kiran' => Availability(
         open: true,
         from: DateTime(now.year, 10, 3),
         where: 'Hyderabad · will travel',
       ),
+      // Anyone else: what their profile says.
+      _ => () {
+        final v = ref.read(catalogProvider).viewer;
+        return Availability(open: v.isAvailable, where: v.city);
+      }(),
     };
   }
 

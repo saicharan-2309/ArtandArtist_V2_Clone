@@ -9,6 +9,7 @@ import '../../../core/session.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../data/sample_data.dart';
+import '../../../data/world.dart';
 import '../../entry/entry_flow.dart';
 import '../../entry/entry_state.dart';
 import '../../settings/policy_update.dart';
@@ -76,33 +77,53 @@ class _SignedIn extends ConsumerWidget {
         onSignOut: auth.signOut,
       ),
       data: (a) {
-        // Kiran, Aditi or Tara: the app shows their sample world.
-        if (_sampleStarts[a.personId] case final acting?
-            when Sample.viewerId != a.personId) {
+        // The app becomes this person: their seeds, their acting identity.
+        if (Sample.viewerId != a.personId) {
+          final sample = _sampleStarts[a.personId];
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => AppSession.switchTo(
               a.personId,
-              acting: acting,
-              toast: 'Welcome back, ${_firstName(a.personId)}',
+              acting: sample ?? 'self',
+              toast: sample == null
+                  ? null
+                  : 'Welcome back, ${_firstName(a.personId)}',
             ),
           );
           return const _Waiting();
         }
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          ref.read(signedInPersonProvider.notifier).set(a.personId);
-          // Agreed to older Terms: ask again before anything else.
-          if (a.onboarded && !a.termsCurrent) {
-            ref.read(policyUpdateProvider.notifier).show();
-          }
-        });
-        if (!a.onboarded) {
-          return EntryFlow(
-            auth: auth,
-            personId: a.personId,
-            onFinished: () => ref.invalidate(accountInfoProvider(userId)),
-          );
-        }
-        return child;
+        // Their view of the database (the access rules decide what's in it).
+        final loaded = ref.watch(dbWorldProvider(a.personId));
+        return loaded.when(
+          loading: () => const _Waiting(),
+          error: (e, _) => _Failed(
+            onRetry: () => ref.invalidate(dbWorldProvider(a.personId)),
+            onSignOut: auth.signOut,
+          ),
+          data: (world) {
+            if (!identical(ref.watch(worldProvider), world)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                ref.read(worldProvider.notifier).set(world);
+                ref.read(signedInPersonProvider.notifier).set(a.personId);
+                // Agreed to older Terms: ask again before anything else.
+                if (a.onboarded && !a.termsCurrent) {
+                  ref.read(policyUpdateProvider.notifier).show();
+                }
+              });
+              return const _Waiting();
+            }
+            if (!a.onboarded) {
+              return EntryFlow(
+                auth: auth,
+                personId: a.personId,
+                onFinished: () {
+                  ref.invalidate(dbWorldProvider(a.personId));
+                  ref.invalidate(accountInfoProvider(userId));
+                },
+              );
+            }
+            return child;
+          },
+        );
       },
     );
   }

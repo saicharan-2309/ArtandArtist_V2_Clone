@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../data/profiles.dart';
 import '../../data/sample_data.dart';
+import '../../data/catalog.dart';
 
 /// The prototype's profile catalogues (`sn`, `Jt`, `D$`, `M$`, `XP`) and the
 /// viewer's editable profile, from which the public profile is drawn.
@@ -795,7 +796,9 @@ class ProfileEditNotifier extends Notifier<ProfileEdit> {
       workTypes: ['Series', 'Feature', 'Theatre'],
     ),
     'aditi' => const ProfileEdit(craft: 'production'),
-    _ => _kiran,
+    'kiran' => _kiran,
+    // Anyone else starts from their own craft, with nothing filled in.
+    _ => ProfileEdit(craft: ref.read(catalogProvider).viewer.craft),
   };
 
   static const _kiran = ProfileEdit(

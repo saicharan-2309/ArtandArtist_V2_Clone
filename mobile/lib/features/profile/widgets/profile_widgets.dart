@@ -239,7 +239,7 @@ class HeroIdentity extends StatelessWidget {
                   : const TextStyle(fontSize: 13, height: 1.5, color: soft),
             ),
           ),
-        if (stats != null)
+        if (stats != null && stats!.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(top: statsTop),
             child: Row(
@@ -1372,8 +1372,8 @@ class ProfileReviewCard extends ConsumerWidget {
 }
 
 /// Reviews a person has written, newest first.
-List<(String, FilmReview)> reviewsBy(String personId) => [
-  for (final e in Sample.reviews.entries)
+List<(String, FilmReview)> reviewsBy(Catalog c, String personId) => [
+  for (final e in c.world.reviews.entries)
     for (final r in e.value)
       if (r.personId == personId) (e.key, r),
 ]..sort((a, b) => a.$2.hoursAgo.compareTo(b.$2.hoursAgo));

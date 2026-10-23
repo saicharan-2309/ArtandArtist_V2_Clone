@@ -155,7 +155,12 @@ class OpportunityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = opportunity;
     final fact = [
-      if (o.closesInDays != null) 'Closes in ${o.closesInDays} days',
+      if (o.closesInDays case final d?)
+        switch (d) {
+          <= 0 => 'Closes today',
+          1 => 'Closes tomorrow',
+          _ => 'Closes in $d days',
+        },
       if (o.paid) 'Paid',
       o.city.split(' & ').first,
     ].join(' · ');

@@ -382,7 +382,7 @@ class _NewMessageState extends ConsumerState<_NewMessage> {
             .toList()
           ..sort((a, b) => a.name.compareTo(b.name));
     final orgs =
-        Sample.orgs
+        catalog.orgs
             .where(
               (o) =>
                   !blocked.contains(o.id) &&

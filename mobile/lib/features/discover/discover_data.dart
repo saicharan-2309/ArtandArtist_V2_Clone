@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalog.dart';
+import '../../data/world.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
@@ -63,10 +64,10 @@ class DiscoverFacets extends Notifier<Map<String, String>> {
 final discoverFacetsProvider =
     NotifierProvider<DiscoverFacets, Map<String, String>>(DiscoverFacets.new);
 
-/// People the viewer follows; starts from the sample follow list.
+/// People the viewer follows; starts from the world's follow list.
 class Following extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {...Sample.following};
+  Set<String> build() => {...ref.watch(worldProvider).following};
 
   void toggle(String id) =>
       state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};

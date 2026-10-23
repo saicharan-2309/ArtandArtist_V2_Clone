@@ -134,7 +134,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                     createOpen: _createOpen,
                     onCreate: () => setState(() => _createOpen = !_createOpen),
                     inboxUnread: ref.watch(inboxBadgeProvider),
-                    avatar: viewer.photo!,
+                    avatar: viewer.photo,
+                    initials: viewer.initials,
                     houseInitials: acting == 'self'
                         ? null
                         : ref.watch(catalogProvider).org(acting).initials,

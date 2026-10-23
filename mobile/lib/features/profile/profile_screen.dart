@@ -15,7 +15,6 @@ import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/profiles.dart';
 import '../../data/saved.dart';
-import '../../data/sample_data.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../discover/discover_data.dart';
 import '../me/activity_screen.dart';
@@ -296,7 +295,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     return HeroIdentity(
       name: p.name,
       onSwitch: hasHouse ? () => showIdentitySheet(context) : null,
-      verified: p.id == Sample.viewerId || p.verified,
+      verified: p.verified,
       lines: [
         p.role,
         [
@@ -306,7 +305,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
       ],
       stats: [
         if (credits > 0) '$credits verified credit${credits == 1 ? '' : 's'}',
-        '${p.years} years active',
+        if (p.years > 0) '${p.years} years active',
       ].join(' · '),
       pill: _self
           ? AvailablePill(
@@ -387,7 +386,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
               .where((x) => x.ownerId == p.id && x.orgIds.isEmpty && !x.shared)
               .toList()
         : const <Project>[];
-    final reviews = reviewsBy(p.id);
+    final reviews = reviewsBy(c, p.id);
     final now = DateTime.now();
     bool live(AppEvent e) => !e.cancelled && !e.closed && e.start.isAfter(now);
     final speaking = c.events
