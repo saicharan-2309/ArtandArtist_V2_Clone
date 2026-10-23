@@ -1,8 +1,9 @@
+import '../../features/settings/legal.dart' show legalVersion;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The Terms everyone must have agreed to (legal.dart shows the same).
-const currentTermsVersion = 'Draft 0.3';
+const currentTermsVersion = legalVersion;
 
 /// Who a Clerk sign-in is in the database (`ensure_account`).
 class AccountInfo {
@@ -148,8 +149,8 @@ class AccountRepository {
     await _db.from('consents').upsert([
       for (final (doc, version) in const [
         ('terms', currentTermsVersion),
-        ('privacy', 'Draft 0.3'),
-        ('guidelines', 'Draft 0.3'),
+        ('privacy', legalVersion),
+        ('guidelines', legalVersion),
         ('age', 'confirmed'),
       ])
         {'person_id': personId, 'document': doc, 'version': version},

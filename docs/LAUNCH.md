@@ -54,6 +54,34 @@ Google sign-in. Production needs:
    chat; put it in `mobile/env/prod.json` (copy `dev.example.json`,
    `APP_ENV` = `prod`). The developer builds the release with it.
 
+## 3b. Legal pages and moderation (you, before submitting)
+
+1. **Fill in the company details** at the top of `docs/legal/content.py`
+   (legal name, registered address, contact email, Grievance Officer name
+   and email, and the court city in Terms section 9), then run
+   `python docs/legal/build.py`. That rewrites the in-app text and the
+   pages in `docs/site/`. **Have a lawyer review them** (DPDP Act 2023).
+2. **Publish `docs/site/`** at your domain, e.g. `artonym.in/privacy.html`,
+   `/terms.html`, `/guidelines.html`, `/delete-account.html` (any static
+   host works: Vercel, Netlify, GitHub Pages). Both stores ask for the
+   privacy policy address; Google Play also asks for the account-deletion
+   address.
+3. **Moderators.** Everyone in `private.moderators` gets a phone alert for
+   each new report. Your account is the first. Add others in the Supabase
+   SQL editor: `insert into private.moderators (person_id) values ('<id>');`
+   Open reports: `select * from private.open_reports;` Close one:
+   `update reports set status = 'closed' where id = '<id>';` The stores
+   expect reports handled within 24 hours.
+4. **Requests to handle by hand** (the app records them; someone acts):
+   - *Download your data*: `select * from data_requests where kind = 'export' and status = 'pending';`
+     Email the person a copy, then set `status = 'done'`.
+   - *Deletion by email* (from the web page): find their account and run
+     the same deletion the app does, or ask the developer.
+   - *House verification*: `select * from house_verifications where status = 'pending';`
+     Documents are in the private `documents` bucket. To approve:
+     `update houses set verification = 'verified', verified_at = now() where id = '<house>';`
+     and `update house_verifications set status = 'approved', reviewed_at = now() where id = '<id>';`
+
 ## 4. Logo (you)
 
 The app icon is made from the 71 × 80 logo in the app, enlarged, so it's
@@ -135,8 +163,24 @@ Account → Delete account).
 ## 7. iPhone (later)
 
 Needs an Apple Developer account (organisation, $99/year, also needs the
-D-U-N-S number), a Mac or a cloud Mac to build, and an Apple push key
-added to Firebase.
+D-U-N-S number) and a Mac or cloud Mac to build. Already done in the
+project: the app name, the sign-in return address, camera and photo
+library explanations, and a privacy manifest. On the Mac:
+
+1. Xcode: add `ios/Runner/PrivacyInfo.xcprivacy` to the Runner target
+   (File, Add Files to "Runner", tick Runner).
+2. Signing & Capabilities: add **Sign in with Apple** (required, since
+   Google sign-in is offered; it's already switched on in Clerk) and
+   **Push Notifications** with **Background Modes, Remote notifications**.
+3. Firebase: add an iOS app (`in.artonym.artonym`), put
+   `GoogleService-Info.plist` in `ios/Runner`, and upload an APNs key
+   (Apple Developer, Keys).
+4. App Store Connect, export compliance: the app uses encryption (HTTPS,
+   and end-to-end encrypted messages with standard algorithms: X25519,
+   AES-256-GCM, HKDF, Argon2id). Answer *yes, it uses encryption*; it
+   qualifies for the mass-market exemption, which may require an annual
+   self-classification report to the US BIS. Confirm with your adviser.
+5. App Privacy answers: match the Data safety table below (no tracking).
 
 ## 8. Before going public
 

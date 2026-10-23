@@ -29,7 +29,6 @@ import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
-import '../../features/verification/presentation/verification_screen.dart';
 import '../../shell/app_shell.dart';
 
 GoRoute _page(String path, Widget Function(GoRouterState s) build) =>
@@ -169,7 +168,6 @@ final routerProvider = Provider<GoRouter>(
           kind: s.pathParameters['kind']!,
         ),
       ),
-      _page('/verification', (_) => const VerificationScreen()),
     ],
   ),
 );

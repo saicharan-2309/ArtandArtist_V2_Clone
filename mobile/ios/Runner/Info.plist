@@ -11,7 +11,19 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Artonym</string>
+	<string>Art and Artist</string>
+	<!-- Google and Apple sign-in return here from the browser. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>in.artonym.artonym</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>in.artonym.artonym</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
