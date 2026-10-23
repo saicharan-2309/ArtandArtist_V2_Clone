@@ -146,6 +146,14 @@ class DbSync {
 
   Future<String> _real(String id) => _ids[id] ?? Future.value(id);
 
+  /// Temporary id → the database's, once known.
+  final _aliases = <String, String>{};
+
+  /// Whether [a] and [b] name the same thing: one may be the temporary id
+  /// of the other.
+  bool same(String a, String? b) =>
+      b != null && (a == b || _aliases[a] == b || _aliases[b] == a);
+
   Future<String?> _realOrNull(String? id) async =>
       id == null ? null : _real(id);
 
@@ -183,7 +191,7 @@ class DbSync {
                 'media_path': await _path(c.media),
               },
             ),
-          ).catchError((Object e) {
+          ).then((real) => _aliases[localId] = real).catchError((Object e) {
             debugPrint('Save failed (start conversation): $e');
             AppSession.say(
               e is PostgrestException &&

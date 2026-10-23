@@ -68,10 +68,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = ref
-        .watch(conversationsProvider)
-        .where((c) => c.id == widget.id)
-        .firstOrNull;
+    ref.watch(conversationsProvider);
+    final c = ref.read(conversationsProvider.notifier).byId(widget.id);
+    // A message arriving while the chat is open is read.
+    if (c != null && c.unread > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(conversationsProvider.notifier).markRead(widget.id);
+        }
+      });
+    }
     if (c == null) {
       return const PageScaffold(
         body: Center(

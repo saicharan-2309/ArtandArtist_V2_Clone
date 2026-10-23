@@ -104,10 +104,48 @@ class Conversations extends Notifier<List<Conversation>> {
     return c.id;
   }
 
-  Conversation? byId(String id) => state.where((c) => c.id == id).firstOrNull;
+  Conversation? byId(String id) =>
+      state.where((c) => ref.read(dbSyncProvider).same(c.id, id)).firstOrNull;
 
-  void _update(String id, Conversation Function(Conversation) f) =>
-      state = [for (final c in state) c.id == id ? f(c) : c];
+  /// A message that just arrived live. False when this phone doesn't have
+  /// its chat yet.
+  bool receive(Map<String, dynamic> m) {
+    final c = byId(m['conversation_id'] as String? ?? '');
+    if (c == null) return false;
+    if (c.messages.any((x) => x.id == m['id'])) return true;
+    final me = ref.read(personalProvider)?.personId;
+    final fromMe = c.asId == null
+        ? m['sender_id'] == me && m['as_house_id'] == null
+        : m['as_house_id'] == c.asId;
+    final text = m['body'] as String? ?? '';
+    // Sent from this phone: it's already on screen.
+    if (fromMe && c.messages.lastOrNull?.text == text) return true;
+    final at = DateTime.tryParse(m['created_at'] as String? ?? '');
+    final updated = c.copyWith(
+      unread: fromMe ? c.unread : c.unread + 1,
+      updated: 'now',
+      messages: [
+        ...c.messages,
+        Message(
+          id: m['id'] as String,
+          fromMe: fromMe,
+          text: text,
+          time: at == null ? 'now' : PersonalRepository.clock(at),
+        ),
+      ],
+    );
+    // The chat moves to the top of the inbox.
+    state = [
+      updated,
+      for (final x in state)
+        if (!identical(x, c)) x,
+    ];
+    return true;
+  }
+
+  void _update(String id, Conversation Function(Conversation) f) => state = [
+    for (final c in state) ref.read(dbSyncProvider).same(c.id, id) ? f(c) : c,
+  ];
 }
 
 /// Whose conversations the Inbox shows: 'self', a house id or 'all'.

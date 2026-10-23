@@ -252,7 +252,7 @@ class PersonalRepository {
                 id: m['id'] as String,
                 fromMe: fromMe(m),
                 text: m['body'] as String,
-                time: _clock(DateTime.parse(m['created_at'] as String)),
+                time: clock(DateTime.parse(m['created_at'] as String)),
               ),
           ],
         ),
@@ -376,7 +376,7 @@ class PersonalRepository {
   }
 
   /// "18:40" today, "Yesterday 18:40", otherwise "3d".
-  static String _clock(DateTime t) {
+  static String clock(DateTime t) {
     final l = t.toLocal();
     final now = DateTime.now();
     final hm =

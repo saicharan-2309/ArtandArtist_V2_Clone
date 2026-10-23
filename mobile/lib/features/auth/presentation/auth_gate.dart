@@ -1,3 +1,4 @@
+import '../../../data/live.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,17 +114,21 @@ class _SignedIn extends ConsumerWidget {
             if (personal == null) return const _Waiting();
             if (!identical(ref.watch(worldProvider), world) ||
                 !identical(ref.watch(personalProvider), personal)) {
+              // A refresh of someone already in: swap the data underneath.
+              final already =
+                  ref.read(personalProvider)?.personId == a.personId;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 ref.read(worldProvider.notifier).set(world);
                 ref.read(personalProvider.notifier).set(personal);
                 ref.read(signedInPersonProvider.notifier).set(a.personId);
                 // Agreed to older Terms: ask again before anything else.
-                if (a.onboarded && !a.termsCurrent) {
+                if (!already && a.onboarded && !a.termsCurrent) {
                   ref.read(policyUpdateProvider.notifier).show();
                 }
               });
-              return const _Waiting();
+              if (!already) return const _Waiting();
             }
+            ref.watch(liveUpdatesProvider(a.personId));
             if (!a.onboarded) {
               return EntryFlow(
                 auth: auth,
