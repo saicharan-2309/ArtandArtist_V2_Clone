@@ -1,6 +1,9 @@
 // Dev probe: listens on a person's live channel with a real Clerk token and
 // prints what arrives. Usage:
 //   dart run tool/live_probe.dart <person_id> <token_file> <seconds>
+// A terminal tool: it prints, and uses the supabase package the app gets
+// through supabase_flutter.
+// ignore_for_file: avoid_print, depend_on_referenced_packages
 import 'dart:convert';
 import 'dart:io';
 
