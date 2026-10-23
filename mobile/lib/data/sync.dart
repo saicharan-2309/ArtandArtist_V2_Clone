@@ -38,11 +38,19 @@ class DbSync {
     if (me == null) return;
     f(_db, me).catchError((Object e) {
       debugPrint('Save failed ($what): $e');
-      AppSession.say(
-        "Couldn't save that. Check your connection and try again.",
-      );
+      AppSession.say(failure(e));
     });
   }
+
+  /// What to tell the person when a save fails.
+  static String failure(Object e) =>
+      _limited(e) ?? "Couldn't save that. Check your connection and try again.";
+
+  /// The database refuses bursts (see the lockdown migration).
+  static String? _limited(Object e) =>
+      e is PostgrestException && e.message.startsWith('rate_limited')
+      ? "You're doing that a lot. Wait a minute and try again."
+      : null;
 
   bool _isHouse(String id) => _ref.read(catalogProvider).isOrg(id);
 
@@ -164,9 +172,7 @@ class DbSync {
     if (me == null) return;
     _ids[id] = f(me).catchError((Object e) {
       debugPrint('Save failed ($what): $e');
-      AppSession.say(
-        "Couldn't save that. Check your connection and try again.",
-      );
+      AppSession.say(failure(e));
       throw e;
     })..ignore(); // Reported here; writes waiting on it fail too.
   }
@@ -198,7 +204,8 @@ class DbSync {
               e is PostgrestException &&
                       e.message.contains('only takes messages')
                   ? 'This person only takes messages from some people.'
-                  : "Couldn't start the conversation. Try again.",
+                  : _limited(e) ??
+                        "Couldn't start the conversation. Try again.",
             );
             throw e;
           })
