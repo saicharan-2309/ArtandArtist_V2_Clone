@@ -152,7 +152,7 @@ class PersonalRepository {
       for (final m in messages)
         m['body'] != null
             ? Future.value(m['body'] as String)
-            : MessageKeys.open(m['envelope']),
+            : MessageKeys.open(m['envelope'], from: m['sender_id'] as String?),
     ]);
     final texts = {
       for (final (i, m) in messages.indexed)

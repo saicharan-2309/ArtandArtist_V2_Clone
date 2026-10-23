@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:artonym/data/e2e/backup.dart';
+import 'package:artonym/data/e2e/contacts.dart';
 import 'package:artonym/data/e2e/envelope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,4 +101,37 @@ void main() {
     );
     expect(jsonEncode(backup).contains('monsoon'), isFalse);
   });
+
+  test(
+    'both phones show the same security code; a swapped key changes it',
+    () async {
+      final kiran = await Envelope.publicKeyOf(await Envelope.newKeyPair());
+      final aditi = await Envelope.publicKeyOf(await Envelope.newKeyPair());
+      final intruder = await Envelope.publicKeyOf(await Envelope.newKeyPair());
+
+      final onKirans = await ContactKeys.securityCode(
+        'kiran',
+        kiran,
+        'aditi',
+        aditi,
+      );
+      final onAditis = await ContactKeys.securityCode(
+        'aditi',
+        aditi,
+        'kiran',
+        kiran,
+      );
+      expect(onKirans, onAditis);
+      expect(onKirans, hasLength(12));
+      expect(onKirans.every((g) => RegExp(r'^\d{5}$').hasMatch(g)), isTrue);
+
+      final swapped = await ContactKeys.securityCode(
+        'kiran',
+        kiran,
+        'aditi',
+        intruder,
+      );
+      expect(swapped, isNot(onKirans));
+    },
+  );
 }

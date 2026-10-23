@@ -1,3 +1,5 @@
+import '../../data/e2e/contacts.dart';
+import '../e2e/security_code.dart';
 import '../../data/personal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,6 +182,21 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       const SizedBox(height: 10),
                     _Bubble(m, c.withId),
                   ],
+                  // Their key changed since this phone first saw it.
+                  if (signedIn && !isOrg && ContactKeys.changed(c.withId))
+                    Pressable(
+                      onTap: () async {
+                        await showSecurityCodeSheet(
+                          context,
+                          personId: c.withId,
+                          name: name,
+                        );
+                        if (mounted) setState(() {});
+                      },
+                      child: _EncryptionNote(
+                        '${name.split(' ').first}\u2019s security code changed. This happens when they get a new phone without restoring a backup. Tap to compare codes.',
+                      ),
+                    ),
                   if (c.messages.isEmpty && c.context.refId == 'direct')
                     Text(
                       'Messages go straight to ${isOrg ? name : name.split(' ').first}. About a role or collaboration? Show interest on it instead, and the person who posted it will decide whether to message you.',
@@ -260,6 +277,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               showToast(context, muted ? 'Unmuted' : 'Muted');
             },
           ),
+          if (ref.read(personalProvider) != null &&
+              !ref.read(catalogProvider).isOrg(c.withId))
+            GroupRow(
+              icon: LucideIcons.lock,
+              label: 'Encryption',
+              onTap: () {
+                Navigator.pop(sheet);
+                showSecurityCodeSheet(context, personId: c.withId, name: name);
+              },
+            ),
           GroupRow(
             icon: LucideIcons.user,
             label: 'View profile',

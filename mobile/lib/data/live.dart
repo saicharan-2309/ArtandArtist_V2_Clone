@@ -42,7 +42,10 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
         event: 'message',
         callback: (m) async {
           final message = body(m);
-          final text = await MessageKeys.open(message['envelope']);
+          final text = await MessageKeys.open(
+            message['envelope'],
+            from: message['sender_id'] as String?,
+          );
           final received = ref.read(conversationsProvider.notifier).receive({
             ...message,
             'body': text ?? PersonalRepository.cantOpen,

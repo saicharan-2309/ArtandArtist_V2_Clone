@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'backup.dart';
+import 'contacts.dart';
 import 'envelope.dart';
 
 /// The signed-in person's message key. The private half lives in the
@@ -47,6 +48,7 @@ abstract final class MessageKeys {
   static Future<void> _use(String personId, SimpleKeyPair pair) async {
     _personId = personId;
     _pair = pair;
+    ContactKeys.signedIn(personId);
     await _publish(personId, pair);
   }
 
@@ -143,20 +145,50 @@ abstract final class MessageKeys {
       'conversation_keys',
       params: {'conversation': conversationId},
     );
-    return Envelope.lock(text, pair, {
+    final readers = {
       for (final r in rows.cast<Map<String, dynamic>>())
         r['person_id'] as String: r['public_key'] as String,
+    };
+    readers.forEach(ContactKeys.note);
+    return Envelope.lock(text, pair, {
+      ...readers,
       // Always readable by the sender, even before their key is listed.
       _personId!: await Envelope.publicKeyOf(pair),
     });
   }
 
   /// The text of a locked message, or null when this phone can't open it.
-  static Future<String?> open(Object? envelope) async {
+  /// [from] is who sent it: their key is noted, so a change shows.
+  static Future<String?> open(Object? envelope, {String? from}) async {
     final pair = _pair, me = _personId;
     if (envelope is! Map || pair == null || me == null) return null;
-    return Envelope.unlock(envelope.cast<String, dynamic>(), me, pair);
+    final text = await Envelope.unlock(
+      envelope.cast<String, dynamic>(),
+      me,
+      pair,
+    );
+    if (text != null && from != null && envelope['from'] is String) {
+      ContactKeys.note(from, envelope['from'] as String);
+    }
+    return text;
   }
+
+  /// Who this phone's key belongs to.
+  static String? get personId => _personId;
+
+  static Future<String?> myPublicKey() async {
+    final pair = _pair;
+    return pair == null ? null : Envelope.publicKeyOf(pair);
+  }
+
+  /// [personId]'s published key, or null if they have none yet.
+  static Future<String?> publicKeyFor(String personId) async =>
+      (await _db
+                  .from('person_keys')
+                  .select('public_key')
+                  .eq('person_id', personId))
+              .firstOrNull?['public_key']
+          as String?;
 
   /// Forgets the key in memory on sign-out; it stays in secure storage
   /// for when they sign in again on this phone.
