@@ -23,3 +23,6 @@ Thumbs.db
 
 # Firebase service account key (sends push notifications). Secret.
 firebase-service-account*.json
+
+# Memory dumps from builds that ran out of memory.
+*.hprof

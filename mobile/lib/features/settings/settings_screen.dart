@@ -1,3 +1,4 @@
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/e2e/keys.dart';
 import '../../data/personal.dart';
 import '../e2e/message_backup.dart';
@@ -93,7 +94,7 @@ class SettingsScreen extends ConsumerWidget {
       'privacy' => ('Privacy and safety', _privacy(context, ref)),
       'appearance' => ('Appearance', _appearance(context, ref)),
       'help' => ('Help and support', _help(context)),
-      'about' => ('About Art and Artist', _about(context)),
+      'about' => ('About Art and Artist', _about(context, ref)),
       'blocked' => ('Blocked accounts', _blocked(ref)),
       _ when acting != 'self' => (
         'House settings',
@@ -801,7 +802,7 @@ class SettingsScreen extends ConsumerWidget {
     ),
   ];
 
-  List<Widget> _about(BuildContext context) => [
+  List<Widget> _about(BuildContext context, WidgetRef ref) => [
     Group(
       children: [
         GroupRow(
@@ -812,7 +813,13 @@ class SettingsScreen extends ConsumerWidget {
           label: 'Privacy Policy',
           onTap: () => openLegal(context, LegalDoc.privacy),
         ),
-        const GroupRow(label: 'Version', value: '0.1.0 (sample data)'),
+        GroupRow(
+          label: 'Version',
+          value: switch (ref.watch(appVersionProvider).value) {
+            final v? => Env.clerkConfigured ? v : '$v (sample data)',
+            null => '',
+          },
+        ),
       ],
     ),
   ];
@@ -822,4 +829,10 @@ class SettingsScreen extends ConsumerWidget {
 final messageBackupProvider = FutureProvider.autoDispose<bool>((ref) async {
   final me = ref.watch(personalProvider)?.personId;
   return me != null && await MessageKeys.hasBackup(me);
+});
+
+/// "0.1.0 (1)", from the installed app.
+final appVersionProvider = FutureProvider<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return '${info.version} (${info.buildNumber})';
 });
