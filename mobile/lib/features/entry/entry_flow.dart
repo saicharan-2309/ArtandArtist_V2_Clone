@@ -1,3 +1,4 @@
+import '../../data/media_upload.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -625,6 +626,9 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     final city = _city ?? fallbackCity;
     setState(() => _busy = true);
     try {
+      // Photos go up first; the profile then points at them.
+      final photo = await mediaUploader.pathFor(_photo);
+      final work = [for (final m in _work) ?await mediaUploader.pathFor(m)];
       await ref
           .read(accountRepositoryProvider)
           .completeOnboarding(
@@ -648,6 +652,8 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               openToTravel: _travel,
               workWhere: '$city${_travel ? ' · will travel' : ''}',
               productEmails: _productEmails,
+              photoPath: photo,
+              workPaths: work,
             ),
           );
       widget.onFinished?.call();

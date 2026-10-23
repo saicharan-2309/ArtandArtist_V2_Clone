@@ -1,21 +1,37 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
+import '../config/env.dart';
 import '../theme/tokens.dart';
 
 /// A bundled image reference with an optional fallback, mirroring the
 /// prototype's `{src, fallback}` media objects.
 class Media {
-  const Media(this.path, {this.fallback}) : file = null;
+  const Media(this.path, {this.fallback}) : file = null, stored = null;
 
   /// A photo picked from the phone (absolute file path).
-  const Media.file(String this.file) : path = '', fallback = null;
+  const Media.file(String this.file)
+    : path = '',
+      fallback = null,
+      stored = null;
+
+  /// A photo in storage, by its path in the `media` bucket.
+  const Media.stored(String this.stored)
+    : path = '',
+      fallback = null,
+      file = null;
 
   /// Path under `assets/images/` without extension, e.g. `covers/neela`.
   final String path;
   final String? fallback;
   final String? file;
+  final String? stored;
+
+  /// Where a stored photo is served from.
+  static String url(String stored) =>
+      '${Env.supabaseUrl}/storage/v1/object/public/media/$stored';
 
   static String asset(String path) {
     final ext = switch (path) {
@@ -45,6 +61,18 @@ class AppPhoto extends StatelessWidget {
     final placeholder = ColoredBox(color: AppColors.photo);
     final m = media;
     if (m == null) return placeholder;
+    if (m.stored case final stored?) {
+      return CachedNetworkImage(
+        imageUrl: Media.url(stored),
+        fit: fit,
+        alignment: alignment,
+        width: double.infinity,
+        height: double.infinity,
+        fadeInDuration: const Duration(milliseconds: 150),
+        placeholder: (_, _) => placeholder,
+        errorWidget: (_, _, _) => placeholder,
+      );
+    }
     if (m.file != null) {
       return Image.file(
         File(m.file!),

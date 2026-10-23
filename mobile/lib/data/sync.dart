@@ -9,6 +9,8 @@ import '../core/widgets/app_photo.dart';
 import '../features/profile/profile_data.dart' show Availability;
 import '../features/profile/profile_fields.dart';
 import 'catalog.dart';
+import 'media_upload.dart';
+import 'profiles.dart' show WorkImage;
 import 'house.dart' show Association, CreditState, RoleEdit, ProjectEdit;
 import 'models.dart';
 import 'personal.dart';
@@ -178,7 +180,7 @@ class DbSync {
                 'label': c.context.label,
                 'detail': c.context.detail,
                 'ref_id': c.context.refId,
-                'media_path': mediaPath(c.media),
+                'media_path': await _path(c.media),
               },
             ),
           ).catchError((Object e) {
@@ -245,6 +247,7 @@ class DbSync {
   // Profile -----------------------------------------------------------------------------
 
   void saveProfile(Person p, String bio) => _run('profile', (db, me) async {
+    final photo = p.chosenPhoto;
     await db
         .from('people')
         .update({
@@ -253,6 +256,25 @@ class DbSync {
           'city': p.city,
           'languages': p.languages,
           'bio': bio,
+          if (photo != null) 'photo_path': await _path(photo),
+        })
+        .eq('id', me);
+  });
+
+  void savePortfolio(List<WorkImage> work) => _run('portfolio', (db, me) async {
+    await db
+        .from('people')
+        .update({
+          'work_images': [
+            for (final w in work)
+              if (await _path(w.media) case final path?)
+                {
+                  'path': path,
+                  'caption': w.caption,
+                  'x': w.align.x,
+                  'y': w.align.y,
+                },
+          ],
         })
         .eq('id', me);
   });
@@ -286,7 +308,7 @@ class DbSync {
       'project_label': p.project,
       'media': [
         for (final m in p.media)
-          if (mediaPath(m) case final path?)
+          if (await _path(m) case final path?)
             {'path': path, 'kind': p.videoDuration == null ? 'image' : 'video'},
       ],
       'aspect': p.aspect,
@@ -325,7 +347,7 @@ class DbSync {
       'paid': o.paid,
       'stage': o.stage,
       'about': o.about,
-      'media_path': mediaPath(o.media),
+      'media_path': await _path(o.media),
       'language': o.language,
       'looking_for': o.lookingFor,
       'questions': o.questions,
@@ -376,7 +398,7 @@ class DbSync {
       'format': p.format,
       'stage': p.stage,
       'logline': p.logline,
-      'poster_path': p.poster ? mediaPath(p.media) : null,
+      'poster_path': p.poster ? await _path(p.media) : null,
       'owner_id': me,
       'shared': p.shared,
     });
@@ -398,14 +420,14 @@ class DbSync {
           'public_title': ?e.title,
           'logline': ?e.logline,
           'stage': ?e.stage,
-          if (e.media != null) 'poster_path': mediaPath(e.media),
+          if (e.media != null) 'poster_path': await _path(e.media),
           if (release != null) 'release_date': _date(release),
           'shared': ?e.shared,
         })
         .eq('id', await _real(id));
   });
 
-  Map<String, Object?> _eventColumns(AppEvent e) => {
+  Future<Map<String, Object?>> _eventColumns(AppEvent e) async => {
     'type': e.type.name,
     'title': e.title,
     'city': e.city,
@@ -416,7 +438,7 @@ class DbSync {
     'starts_at': e.start.toUtc().toIso8601String(),
     'ends_at': e.end?.toUtc().toIso8601String(),
     'summary': e.summary,
-    if (e.hasCover) 'cover_path': mediaPath(e.media),
+    if (e.hasCover) 'cover_path': await _path(e.media),
     'audience': e.audience,
     'capacity': e.capacity,
     'closed': e.closed,
@@ -433,7 +455,7 @@ class DbSync {
       'project_id': await _realOrNull(e.projectId),
       'speaker_ids': e.speakerIds,
       // Closing, cancelling and changes come after it exists.
-      ...{..._eventColumns(e)}
+      ...{...await _eventColumns(e)}
         ..remove('closed')
         ..remove('cancelled')
         ..remove('changed'),
@@ -444,7 +466,7 @@ class DbSync {
   void updateEvent(AppEvent e) => _run('event', (db, me) async {
     await db
         .from('events')
-        .update(_eventColumns(e))
+        .update(await _eventColumns(e))
         .eq('id', await _real(e.id));
   });
 
@@ -569,12 +591,9 @@ class DbSync {
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// The storage path for an image: bundled sample images keep their
-  /// 'sample/...' path, as the seed writes them.
-  static String? mediaPath(Media? m) {
-    if (m == null || m.file != null || m.path.isEmpty) return null;
-    return Media.asset(m.path).replaceFirst('assets/images/', 'sample/');
-  }
+  /// The storage path for a photo, uploading it first if it's on the
+  /// phone.
+  Future<String?> _path(Media? m) => mediaUploader.pathFor(m);
 }
 
 final dbSyncProvider = Provider<DbSync>((ref) => DbSync(ref));
@@ -612,6 +631,7 @@ Map<String, Object?> profileEditColumns(ProfileEdit e) => {
   'experience': e.experience,
   'work_types': e.workTypes,
   'open_to_travel': e.openToTravel,
+  'photo_focus': {'x': e.avatarAlign.x, 'y': e.avatarAlign.y},
 };
 
 /// The profile editor's state from the person's row.
@@ -663,6 +683,12 @@ ProfileEdit profileEditFrom(Map<String, dynamic> row) {
     experience: row['experience'] as String?,
     workTypes: [for (final w in list(row['work_types'])) '$w'],
     openToTravel: row['open_to_travel'] as bool? ?? false,
-    avatarAlign: Alignment.center,
+    avatarAlign: switch (row['photo_focus']) {
+      {'x': final num x, 'y': final num y} => Alignment(
+        x.toDouble(),
+        y.toDouble(),
+      ),
+      _ => Alignment.center,
+    },
   );
 }

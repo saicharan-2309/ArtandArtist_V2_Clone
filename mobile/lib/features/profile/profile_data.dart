@@ -1,3 +1,4 @@
+import '../../data/world.dart';
 import '../../data/house.dart' show CreditState;
 import '../../data/personal.dart';
 import '../../data/sync.dart';
@@ -117,6 +118,10 @@ final bioProvider = Provider.family<String?, String>((ref, id) {
         ref.watch(personalProvider)?.profile['bio'] as String? ??
         Profiles.bios[id];
   }
+  if (ref.watch(personalProvider) != null) {
+    final bio = ref.watch(personRowProvider(id)).value?['bio'] as String?;
+    return bio == null || bio.isEmpty ? null : bio;
+  }
   return Profiles.bios[id];
 });
 
@@ -217,7 +222,10 @@ final profileExtraProvider = Provider.family<ProfileExtra, String>((ref, id) {
 class _PortfolioNotifier extends Notifier<List<WorkImage>?> {
   @override
   List<WorkImage>? build() => null;
-  void set(List<WorkImage> w) => state = w;
+  void set(List<WorkImage> w) {
+    state = w;
+    ref.read(dbSyncProvider).savePortfolio(w);
+  }
 }
 
 final viewerPortfolioProvider =
@@ -226,6 +234,16 @@ final viewerPortfolioProvider =
     );
 
 final portfolioProvider = Provider.family<List<WorkImage>, String>((ref, id) {
+  // Signed in: the database's, the viewer's edits on top.
+  if (ref.watch(personalProvider) case final me?) {
+    if (id == me.personId) {
+      return ref.watch(viewerPortfolioProvider) ??
+          workImagesFrom(me.profile['work_images']);
+    }
+    return workImagesFrom(
+      ref.watch(personRowProvider(id)).value?['work_images'],
+    );
+  }
   if (id == ref.watch(catalogProvider).viewer.id) {
     return ref.watch(viewerPortfolioProvider) ??
         Profiles.portfolios[id] ??

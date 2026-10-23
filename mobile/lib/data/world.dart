@@ -1,3 +1,6 @@
+import 'package:flutter/painting.dart' show Alignment;
+
+import 'profiles.dart' show WorkImage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -208,14 +211,14 @@ class WorldRepository {
   }
 
   /// 'sample/people/kiran.jpg' → the bundled image; anything else is a
-  /// storage path, shown once uploads are connected.
+  /// photo in storage.
   static Media? media(Object? path) {
     if (path is! String || path.isEmpty) return null;
     if (path.startsWith('sample/')) {
       final p = path.substring('sample/'.length);
       return Media(p.substring(0, p.lastIndexOf('.')));
     }
-    return Media(path);
+    return Media.stored(path);
   }
 
   static List<String> _strings(Object? v) =>
@@ -389,6 +392,33 @@ final worldRepositoryProvider = Provider<WorldRepository>(
 );
 
 /// The database's world as [personId] sees it.
+/// One person's row, for what their profile shows beyond [World]: bio
+/// and portfolio. Loaded when the profile opens.
+final personRowProvider = FutureProvider.family<Map<String, dynamic>?, String>(
+  (ref, id) async =>
+      (await Supabase.instance.client
+              .from('people')
+              .select('id, bio, work_images')
+              .eq('id', id))
+          .firstOrNull,
+);
+
+/// A portfolio as the database keeps it: `[{path, caption, x, y}]`.
+List<WorkImage> workImagesFrom(Object? v) => [
+  if (v is List)
+    for (final w in v)
+      if (w is Map)
+        if (WorldRepository.media(w['path']) case final m?)
+          WorkImage(
+            m,
+            '${w['caption'] ?? ''}',
+            align: Alignment(
+              (w['x'] as num?)?.toDouble() ?? 0,
+              (w['y'] as num?)?.toDouble() ?? 0,
+            ),
+          ),
+];
+
 final dbWorldProvider = FutureProvider.family<World, String>(
   (ref, personId) => ref.read(worldRepositoryProvider).load(personId),
 );

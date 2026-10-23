@@ -206,9 +206,31 @@ class DiscoverData {
     this.facets, {
     this.houseRoles = const [],
     this.houseCity,
+    this.hiddenRoles = const {},
   });
 
   final Catalog c;
+
+  /// Closed roles and roles kept to a house: not listed.
+  final Set<String> hiddenRoles;
+
+  /// The prototype's order for the sample items, with anything else (new,
+  /// or from the database) first, newest first. Items no longer there are
+  /// left out.
+  static List<T> _ordered<T>(
+    List<T> all,
+    List<String> order,
+    String Function(T) id,
+  ) {
+    final byId = {for (final x in all) id(x): x};
+    final known = order.toSet();
+    return [
+      for (final x in all)
+        if (!known.contains(id(x))) x,
+      for (final i in order) ?byId[i],
+    ];
+  }
+
   final String query;
   final Map<String, String> facets;
 
@@ -321,18 +343,38 @@ class DiscoverData {
 
   Post post(String id) => c.posts.firstWhere((p) => p.id == id);
 
+  /// Posts the prototype doesn't place: new ones, newest first.
+  List<Post> get _newPosts {
+    final known = {for (final col in _postColumns) ...col};
+    return [
+      for (final p in c.posts)
+        if (!known.contains(p.id)) p,
+    ];
+  }
+
   bool _postVisible(Post p) {
     final craft = facets['posts.craft'];
     return (craft == null || c.person(p.authorId).craft == craft) &&
         _match([p.text, c.person(p.authorId).name, p.project]);
   }
 
-  List<List<Post>> get postColumns => [
-    for (final col in _postColumns) col.map(post).where(_postVisible).toList(),
-  ];
+  List<List<Post>> get postColumns {
+    final byId = {for (final p in c.posts) p.id: p};
+    final fresh = _newPosts;
+    return [
+      for (final (i, col) in _postColumns.indexed)
+        [
+          // New posts alternate across the two columns, at the top.
+          for (final (j, p) in fresh.indexed)
+            if (j % 2 == i) p,
+          for (final id in col) ?byId[id],
+        ].where(_postVisible).toList(),
+    ];
+  }
 
   /// The "All" rail: the first eight posts, kabir's note aside.
   List<Post> get postRail => [
+    ..._newPosts,
     for (final id in [
       'p-meera-note',
       'p-devika-note',
@@ -343,8 +385,8 @@ class DiscoverData {
       'p3',
       'p-vikram-video',
     ])
-      post(id),
-  ].where(_postVisible).toList();
+      ?c.posts.where((p) => p.id == id).firstOrNull,
+  ].where(_postVisible).take(8).toList();
 
   // Opportunities --------------------------------------------------------------
   static const _opportunityOrder = [
@@ -369,38 +411,42 @@ class DiscoverData {
     'o-saltwater-writer',
   ];
 
-  List<Opportunity> get opportunities => _opportunityOrder
-      .map(c.opportunity)
-      .where(
-        (o) =>
-            facets['opps.type'] == null || o.kind.name == facets['opps.type'],
-      )
-      .where(
-        (o) =>
-            facets['opps.mine'] == null || o.forCrafts.contains(c.viewer.craft),
-      )
-      .where((o) => facets['opps.paid'] == null || o.paid)
-      .where((o) => facets['opps.verified'] == null || o.orgId != null)
-      .where(
-        (o) =>
-            facets['opps.travel'] == null ||
-            RegExp(
-              'travel',
-              caseSensitive: false,
-            ).hasMatch('${o.distance ?? ''} ${o.about}'),
-      )
-      .where(
-        (o) => facets['opps.near'] == null || o.city.contains(c.viewer.city),
-      )
-      .where(
-        (o) => _match([
-          o.role,
-          o.project,
-          c.ownerName(o.orgId ?? o.authorId!),
-          o.city,
-        ]),
-      )
-      .toList();
+  List<Opportunity> get opportunities =>
+      _ordered(c.opportunities, _opportunityOrder, (o) => o.id)
+          .where((o) => !hiddenRoles.contains(o.id))
+          .where(
+            (o) =>
+                facets['opps.type'] == null ||
+                o.kind.name == facets['opps.type'],
+          )
+          .where(
+            (o) =>
+                facets['opps.mine'] == null ||
+                o.forCrafts.contains(c.viewer.craft),
+          )
+          .where((o) => facets['opps.paid'] == null || o.paid)
+          .where((o) => facets['opps.verified'] == null || o.orgId != null)
+          .where(
+            (o) =>
+                facets['opps.travel'] == null ||
+                RegExp(
+                  'travel',
+                  caseSensitive: false,
+                ).hasMatch('${o.distance ?? ''} ${o.about}'),
+          )
+          .where(
+            (o) =>
+                facets['opps.near'] == null || o.city.contains(c.viewer.city),
+          )
+          .where(
+            (o) => _match([
+              o.role,
+              o.project,
+              c.ownerName(o.orgId ?? o.authorId!),
+              o.city,
+            ]),
+          )
+          .toList();
 
   // Projects -----------------------------------------------------------------
   static const _projectOrder = [
@@ -419,8 +465,9 @@ class DiscoverData {
 
   List<Project> get projects {
     final stage = facets['projects.stage'];
-    final list = _projectOrder
-        .map(c.project)
+    final list = _ordered(c.projects, _projectOrder, (p) => p.id)
+        // Projects not shared yet stay off Discover.
+        .where((p) => p.shared || _projectOrder.contains(p.id))
         .where(
           (p) => switch (stage) {
             'live' => !p.isReleased,
@@ -517,15 +564,16 @@ class DiscoverData {
 final discoverDataProvider = Provider<DiscoverData>((ref) {
   final c = ref.watch(catalogProvider);
   final acting = ref.watch(actingProvider);
+  final closed = ref.watch(closedRolesProvider);
+  final private = ref.watch(privateRolesProvider);
   if (acting == 'self') {
     return DiscoverData(
       c,
       ref.watch(discoverQueryProvider),
       ref.watch(discoverFacetsProvider),
+      hiddenRoles: {...closed.keys, ...private},
     );
   }
-  final closed = ref.watch(closedRolesProvider);
-  final private = ref.watch(privateRolesProvider);
   return DiscoverData(
     c,
     ref.watch(discoverQueryProvider),

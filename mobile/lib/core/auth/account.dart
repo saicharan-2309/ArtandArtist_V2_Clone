@@ -40,6 +40,8 @@ class Onboarding {
     required this.openToTravel,
     required this.workWhere,
     required this.productEmails,
+    this.photoPath,
+    this.workPaths = const [],
   });
 
   final String name;
@@ -56,6 +58,10 @@ class Onboarding {
   final bool openToTravel;
   final String workWhere;
   final bool productEmails;
+
+  /// Their photo and work samples, already uploaded.
+  final String? photoPath;
+  final List<String> workPaths;
 }
 
 /// Reads and writes the signed-in person's account. Every call carries the
@@ -130,6 +136,12 @@ class AccountRepository {
                     '${from.day.toString().padLeft(2, '0')}',
           'open_to_travel': o.openToTravel,
           'work_where': o.workWhere,
+          'photo_path': ?o.photoPath,
+          if (o.workPaths.isNotEmpty)
+            'work_images': [
+              for (final p in o.workPaths)
+                {'path': p, 'caption': '', 'x': 0, 'y': 0},
+            ],
           'onboarded_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', personId);

@@ -60,8 +60,8 @@ Future<Media?> pickPhoto(
   try {
     final file = await _picker.pickImage(
       source: source == 'camera' ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 2400,
-      imageQuality: 88,
+      maxWidth: 2000,
+      imageQuality: 82,
     );
     return file == null ? null : Media.file(file.path);
   } on Exception {
@@ -95,8 +95,8 @@ Future<String?> pickVideoFile(BuildContext context) async {
 Future<List<Media>> pickPhotos(BuildContext context) async {
   try {
     final files = await _picker.pickMultiImage(
-      maxWidth: 2400,
-      imageQuality: 88,
+      maxWidth: 2000,
+      imageQuality: 82,
       limit: 10,
     );
     return [for (final f in files) Media.file(f.path)];
