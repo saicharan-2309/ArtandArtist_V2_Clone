@@ -1,3 +1,4 @@
+import '../../data/personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_photo.dart';
@@ -36,7 +37,8 @@ final inboxFilterProvider = NotifierProvider<_FilterNotifier, InboxFilter>(
 /// backed by Supabase.
 class Conversations extends Notifier<List<Conversation>> {
   @override
-  List<Conversation> build() => Sample.conversations;
+  List<Conversation> build() =>
+      ref.watch(personalProvider)?.conversations ?? Sample.conversations;
 
   void markRead(String id) => _update(id, (c) => c.copyWith(unread: 0));
 
@@ -112,7 +114,7 @@ final conversationsProvider =
 /// Muted threads still arrive but don't count towards the badge.
 class _MutedNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
+  Set<String> build() => ref.watch(personalProvider)?.muted ?? const {};
   void toggle(String id) =>
       state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
 }
@@ -125,7 +127,7 @@ final mutedProvider = NotifierProvider<_MutedNotifier, Set<String>>(
 /// sides; history stays for reports.
 class _BlockedNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
+  Set<String> build() => ref.watch(personalProvider)?.blocked ?? const {};
   void block(String id) => state = {...state, id};
   void unblock(String id) => state = {...state}..remove(id);
 }
@@ -149,7 +151,9 @@ final quickRepliedProvider = NotifierProvider<_RepliedNotifier, Set<String>>(
 /// "Not now" and "Message" both take it off the list; the person isn't told.
 class InterestsReceived extends Notifier<List<Interest>> {
   @override
-  List<Interest> build() => Sample.interestsReceived;
+  List<Interest> build() =>
+      ref.watch(personalProvider)?.interestsReceived ??
+      Sample.interestsReceived;
 
   void dismiss(String id) => state = [
     for (final i in state)
@@ -164,7 +168,8 @@ final interestsReceivedProvider =
 /// Interest stays on record either way.
 class InterestReview extends Notifier<Map<String, String>> {
   @override
-  Map<String, String> build() => const {};
+  Map<String, String> build() =>
+      ref.watch(personalProvider)?.interestReview ?? const {};
 
   void set(String id, String? status) => state = status == null
       ? ({...state}..remove(id))

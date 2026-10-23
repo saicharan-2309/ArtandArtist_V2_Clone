@@ -1,3 +1,4 @@
+import 'personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'models.dart';
@@ -6,7 +7,8 @@ import 'ratings.dart';
 /// Interest the viewer has shown in roles, by opportunity id → note.
 class InterestsSent extends Notifier<Map<String, String>> {
   @override
-  Map<String, String> build() => const {};
+  Map<String, String> build() =>
+      ref.watch(personalProvider)?.interestsSent ?? const {};
 
   void send(String opportunityId, String note) {
     state = {...state, opportunityId: note};
@@ -25,7 +27,7 @@ final interestsSentProvider =
 /// Roles the viewer withdrew from ("No longer interested").
 class WithdrawnInterest extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
+  Set<String> build() => ref.watch(personalProvider)?.withdrawnSent ?? const {};
   void add(String id) => state = {...state, id};
   void clear(String id) => state = {...state}..remove(id);
 }

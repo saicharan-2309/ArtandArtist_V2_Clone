@@ -1,3 +1,4 @@
+import '../../data/personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/house.dart';
@@ -199,6 +200,7 @@ const _houseNotes = [
 
 /// The person's own, then those for houses they act for (`zu`).
 final notificationsProvider = Provider<List<AppNotification>>((ref) {
+  if (ref.watch(personalProvider) case final p?) return p.notifications;
   final houses = {for (final m in ref.watch(membershipsProvider)) m.orgId};
   return [
     ...switch (Sample.viewerId) {
@@ -214,14 +216,9 @@ final notificationsProvider = Provider<List<AppNotification>>((ref) {
 /// Ids of notifications still unread; the first three start unread.
 class UnreadNotifications extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {
-    'n-credit',
-    'n-konark',
-    'n-interest',
-    'tn1',
-    'wn-seed-1',
-    'wn-seed-2',
-  };
+  Set<String> build() =>
+      ref.watch(personalProvider)?.unreadNotifications ??
+      {'n-credit', 'n-konark', 'n-interest', 'tn1', 'wn-seed-1', 'wn-seed-2'};
 
   void read(String id) => state = {...state}..remove(id);
   void readAll() => state = const {};

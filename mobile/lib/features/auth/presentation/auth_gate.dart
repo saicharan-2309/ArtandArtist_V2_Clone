@@ -9,6 +9,7 @@ import '../../../core/session.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../data/sample_data.dart';
+import '../../../data/personal.dart';
 import '../../../data/world.dart';
 import '../../entry/entry_flow.dart';
 import '../../entry/entry_state.dart';
@@ -92,17 +93,29 @@ class _SignedIn extends ConsumerWidget {
           return const _Waiting();
         }
         // Their view of the database (the access rules decide what's in it).
+        // Shared data, and what's theirs (chats, notifications, interest).
         final loaded = ref.watch(dbWorldProvider(a.personId));
+        final own = ref.watch(dbPersonalProvider(a.personId));
+        if (loaded.hasError || own.hasError) {
+          return _Failed(
+            onRetry: () {
+              ref.invalidate(dbWorldProvider(a.personId));
+              ref.invalidate(dbPersonalProvider(a.personId));
+            },
+            onSignOut: auth.signOut,
+          );
+        }
+        final personal = own.value;
         return loaded.when(
           loading: () => const _Waiting(),
-          error: (e, _) => _Failed(
-            onRetry: () => ref.invalidate(dbWorldProvider(a.personId)),
-            onSignOut: auth.signOut,
-          ),
+          error: (e, _) => const _Waiting(),
           data: (world) {
-            if (!identical(ref.watch(worldProvider), world)) {
+            if (personal == null) return const _Waiting();
+            if (!identical(ref.watch(worldProvider), world) ||
+                !identical(ref.watch(personalProvider), personal)) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 ref.read(worldProvider.notifier).set(world);
+                ref.read(personalProvider.notifier).set(personal);
                 ref.read(signedInPersonProvider.notifier).set(a.personId);
                 // Agreed to older Terms: ask again before anything else.
                 if (a.onboarded && !a.termsCurrent) {
@@ -117,6 +130,7 @@ class _SignedIn extends ConsumerWidget {
                 personId: a.personId,
                 onFinished: () {
                   ref.invalidate(dbWorldProvider(a.personId));
+                  ref.invalidate(dbPersonalProvider(a.personId));
                   ref.invalidate(accountInfoProvider(userId));
                 },
               );

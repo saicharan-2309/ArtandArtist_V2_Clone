@@ -1,0 +1,296 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../features/notifications/notifications_data.dart';
+import 'house.dart';
+import 'models.dart';
+import 'world.dart';
+
+/// What belongs to the signed-in person: their chats, notifications,
+/// interest sent and received, the houses they act for, saved items,
+/// blocks and muted chats.
+///
+/// Null in sample mode; the providers then keep their sample seeds.
+class Personal {
+  const Personal({
+    required this.personId,
+    required this.conversations,
+    required this.muted,
+    required this.notifications,
+    required this.unreadNotifications,
+    required this.interestsSent,
+    required this.withdrawnSent,
+    required this.interestsReceived,
+    required this.houseInterests,
+    required this.houseWithdrawn,
+    required this.interestReview,
+    required this.memberships,
+    required this.saved,
+    required this.blocked,
+  });
+
+  final String personId;
+  final List<Conversation> conversations;
+  final Set<String> muted;
+  final List<AppNotification> notifications;
+  final Set<String> unreadNotifications;
+
+  /// Role id → the note they sent.
+  final Map<String, String> interestsSent;
+  final Set<String> withdrawnSent;
+
+  /// On their own roles.
+  final List<Interest> interestsReceived;
+
+  /// On their houses' roles.
+  final List<Interest> houseInterests;
+  final List<Interest> houseWithdrawn;
+
+  /// Interest id → 'messaged' or 'notNow'.
+  final Map<String, String> interestReview;
+  final List<Membership> memberships;
+  final Set<String> saved;
+  final Set<String> blocked;
+}
+
+class PersonalNotifier extends Notifier<Personal?> {
+  @override
+  Personal? build() => null;
+  void set(Personal? p) => state = p;
+}
+
+final personalProvider = NotifierProvider<PersonalNotifier, Personal?>(
+  PersonalNotifier.new,
+);
+
+/// Reads the person's own data as them; the access rules keep it to
+/// what's theirs and their houses'.
+class PersonalRepository {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  Future<Personal> load(String me) async {
+    final houses = [
+      for (final m
+          in await _db
+              .from('house_members')
+              .select('house_id, title, can_issue_credits')
+              .eq('person_id', me))
+        m,
+    ];
+    final myHouses = {for (final h in houses) h['house_id'] as String};
+
+    final results = await Future.wait([
+      _db
+          .from('conversation_parties')
+          .select(
+            'conversation_id, person_id, house_id, last_read_at, muted, '
+            'conversations(kind, label, detail, ref_id, media_path, updated_at)',
+          ),
+      _db
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_id, as_house_id, body, quick_reply, created_at',
+          )
+          .order('created_at'),
+      _db
+          .from('notifications')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(200),
+      _db
+          .from('interests')
+          .select(
+            'id, role_id, person_id, note, answers, withdrawn, review, created_at, '
+            'roles(house_id, author_id)',
+          )
+          .order('created_at', ascending: false),
+      _db.from('saved_items').select('item_id').eq('person_id', me),
+      _db.from('blocks').select('blocked_id').eq('blocker_id', me),
+    ]);
+    final [parties, messages, notes, interests, saved, blocks] = results;
+
+    // Chats: my side is me or one of my houses; the other side is who
+    // the thread is with.
+    final byConversation = <String, List<Map<String, dynamic>>>{};
+    for (final p in parties) {
+      (byConversation[p['conversation_id'] as String] ??= []).add(p);
+    }
+    final msgs = <String, List<Map<String, dynamic>>>{};
+    for (final m in messages) {
+      (msgs[m['conversation_id'] as String] ??= []).add(m);
+    }
+    bool mine(Map<String, dynamic> p) =>
+        p['person_id'] == me || myHouses.contains(p['house_id']);
+    final conversations = <Conversation>[];
+    final muted = <String>{};
+    for (final MapEntry(key: id, value: sides) in byConversation.entries) {
+      final my = sides.where(mine).firstOrNull;
+      final other = sides.where((p) => !identical(p, my)).firstOrNull;
+      if (my == null || other == null) continue;
+      if (my['muted'] == true) muted.add(id);
+      final asHouse = my['house_id'] as String?;
+      final c = my['conversations'] as Map<String, dynamic>;
+      bool fromMe(Map<String, dynamic> m) => asHouse == null
+          ? m['sender_id'] == me && m['as_house_id'] == null
+          : m['as_house_id'] == asHouse;
+      final list = msgs[id] ?? const [];
+      final readAt = my['last_read_at'] == null
+          ? null
+          : DateTime.parse(my['last_read_at'] as String);
+      final unread = list
+          .where(
+            (m) =>
+                !fromMe(m) &&
+                (readAt == null ||
+                    DateTime.parse(m['created_at'] as String).isAfter(readAt)),
+          )
+          .length;
+      final last = list.lastOrNull;
+      final reply = last != null && !fromMe(last) ? last['quick_reply'] : null;
+      conversations.add(
+        Conversation(
+          id: id,
+          withId: (other['person_id'] ?? other['house_id']) as String,
+          orgOwned: other['house_id'] != null,
+          asId: asHouse,
+          updated: WorldRepository.ago(
+            DateTime.parse(c['updated_at'] as String),
+          ),
+          media: WorldRepository.media(c['media_path']),
+          context: ThreadContext(
+            ThreadKind.values.byName(c['kind'] as String),
+            c['label'] as String? ?? '',
+            c['detail'] as String? ?? '',
+            refId: c['ref_id'] as String?,
+          ),
+          unread: unread,
+          action: reply is Map
+              ? QuickReply(reply['label'] as String, reply['reply'] as String)
+              : null,
+          messages: [
+            for (final m in list)
+              Message(
+                id: m['id'] as String,
+                fromMe: fromMe(m),
+                text: m['body'] as String,
+                time: _clock(DateTime.parse(m['created_at'] as String)),
+              ),
+          ],
+        ),
+      );
+    }
+    conversations.sort(
+      (a, b) =>
+          _order(byConversation, b.id).compareTo(_order(byConversation, a.id)),
+    );
+
+    // Interest: sent by me, on my roles, on my houses' roles.
+    final sent = <String, String>{};
+    final withdrawnSent = <String>{};
+    final received = <Interest>[];
+    final house = <Interest>[];
+    final houseGone = <Interest>[];
+    final review = <String, String>{};
+    for (final i in interests) {
+      final role = i['roles'] as Map<String, dynamic>?;
+      final it = Interest(
+        id: i['id'] as String,
+        personId: i['person_id'] as String,
+        opportunityId: i['role_id'] as String,
+        time: WorldRepository.ago(DateTime.parse(i['created_at'] as String)),
+        note: i['note'] as String?,
+        answers: [for (final a in i['answers'] as List? ?? const []) '$a'],
+      );
+      final gone = i['withdrawn'] == true;
+      if (i['person_id'] == me) {
+        gone
+            ? withdrawnSent.add(it.opportunityId)
+            : sent[it.opportunityId] = it.note ?? '';
+        continue;
+      }
+      if (i['review'] case 'messaged') review[it.id] = 'messaged';
+      if (i['review'] case 'not_now') review[it.id] = 'notNow';
+      if (role?['author_id'] == me && !gone) received.add(it);
+      if (myHouses.contains(role?['house_id'])) {
+        (gone ? houseGone : house).add(it);
+      }
+    }
+
+    return Personal(
+      personId: me,
+      conversations: conversations,
+      muted: muted,
+      notifications: [for (final n in notes) _note(n)],
+      unreadNotifications: {
+        for (final n in notes)
+          if (n['read_at'] == null) n['id'] as String,
+      },
+      interestsSent: sent,
+      withdrawnSent: withdrawnSent,
+      interestsReceived: received,
+      houseInterests: house,
+      houseWithdrawn: houseGone,
+      interestReview: review,
+      memberships: [
+        for (final h in houses)
+          Membership(
+            h['house_id'] as String,
+            h['title'] as String? ?? '',
+            canIssueCredits: h['can_issue_credits'] as bool? ?? false,
+          ),
+      ],
+      saved: {for (final s in saved) s['item_id'] as String},
+      blocked: {for (final b in blocks) b['blocked_id'] as String},
+    );
+  }
+
+  static DateTime _order(
+    Map<String, List<Map<String, dynamic>>> parties,
+    String id,
+  ) {
+    final c = parties[id]!.first['conversations'] as Map<String, dynamic>;
+    return DateTime.parse(c['updated_at'] as String);
+  }
+
+  /// "18:40" today, "Yesterday 18:40", otherwise "3d".
+  static String _clock(DateTime t) {
+    final l = t.toLocal();
+    final now = DateTime.now();
+    final hm =
+        '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(l.year, l.month, l.day);
+    if (day == today) return hm;
+    if (today.difference(day).inDays == 1) return 'Yesterday $hm';
+    return WorldRepository.ago(t);
+  }
+
+  static AppNotification _note(Map<String, dynamic> n) => AppNotification(
+    id: n['id'] as String,
+    actorId: (n['actor_person_id'] ?? n['actor_house_id'] ?? '') as String,
+    actor: n['actor_label'] as String? ?? '',
+    text: n['body'] as String,
+    detail: n['detail'] as String?,
+    time: WorldRepository.ago(DateTime.parse(n['created_at'] as String)),
+    target: switch (n['target_type']) {
+      'conversation' => NoteTarget.conversation,
+      'interest' => NoteTarget.interest,
+      'project' => NoteTarget.project,
+      'person' => NoteTarget.person,
+      'house_project' => NoteTarget.houseProject,
+      _ => NoteTarget.profile,
+    },
+    targetId: n['target_id'] as String?,
+    toReview: n['to_review'] as bool? ?? false,
+    network: n['network'] as bool? ?? false,
+    forId: n['house_id'] as String?,
+  );
+}
+
+final personalRepositoryProvider = Provider<PersonalRepository>(
+  (ref) => PersonalRepository(),
+);
+
+final dbPersonalProvider = FutureProvider.family<Personal, String>(
+  (ref, personId) => ref.read(personalRepositoryProvider).load(personId),
+);

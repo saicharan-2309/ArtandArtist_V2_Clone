@@ -1,3 +1,4 @@
+import 'personal.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ class Saved extends Notifier<Set<String>> {
 
   @override
   Set<String> build() {
+    if (ref.watch(personalProvider) case final p?) return p.saved;
     final raw = ref.read(prefsBoxProvider).get(_key);
     return raw == null || raw.isEmpty ? const {} : raw.split('\n').toSet();
   }

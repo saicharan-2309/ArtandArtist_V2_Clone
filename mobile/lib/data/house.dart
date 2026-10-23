@@ -1,3 +1,4 @@
+import 'personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/session.dart';
@@ -33,13 +34,15 @@ class Membership {
 /// after verification is submitted.
 class Memberships extends Notifier<List<Membership>> {
   @override
-  List<Membership> build() => switch (Sample.viewerId) {
-    'aditi' => const [
-      Membership('konark', 'Line Producer'),
-      Membership('tidewater', 'Line Producer'),
-    ],
-    _ => const [],
-  };
+  List<Membership> build() =>
+      ref.watch(personalProvider)?.memberships ??
+      switch (Sample.viewerId) {
+        'aditi' => const [
+          Membership('konark', 'Line Producer'),
+          Membership('tidewater', 'Line Producer'),
+        ],
+        _ => const [],
+      };
 
   void add(Membership m) => state = [...state, m];
 
@@ -325,41 +328,43 @@ final roleEditsProvider = NotifierProvider<_RoleEdits, Map<String, RoleEdit>>(
 class HouseInterests extends Notifier<List<Interest>> {
   /// Konark's seeded interest (`ma.konark`); Teja has since withdrawn.
   @override
-  List<Interest> build() => const [
-    Interest(
-      id: 'k1',
-      personId: 'vikram',
-      opportunityId: 'o-neela-dop',
-      note:
-          'Shot Monsoon Letters with your team. Araku in the rain is exactly my kind of light.',
-      time: '1h',
-    ),
-    Interest(
-      id: 'k2',
-      personId: 'anvi',
-      opportunityId: 'o-neela-dop',
-      note: 'Two features on available light, reel attached to my profile.',
-      answers: [
-        'ARRI Alexa Mini LF, Sony Venice',
-        'The rooftop scene in Kaagaz, on my profile',
-        'Yes, free 12–15 Oct',
-      ],
-      time: '3h',
-    ),
-    Interest(
-      id: 'k3',
-      personId: 'raghu',
-      opportunityId: 'o-neela-dop',
-      time: '6h',
-    ),
-    Interest(
-      id: 'k4',
-      personId: 'dev',
-      opportunityId: 'o-neela-journalist',
-      note: 'Free for the full schedule.',
-      time: '1d',
-    ),
-  ];
+  List<Interest> build() =>
+      ref.watch(personalProvider)?.houseInterests ??
+      const [
+        Interest(
+          id: 'k1',
+          personId: 'vikram',
+          opportunityId: 'o-neela-dop',
+          note:
+              'Shot Monsoon Letters with your team. Araku in the rain is exactly my kind of light.',
+          time: '1h',
+        ),
+        Interest(
+          id: 'k2',
+          personId: 'anvi',
+          opportunityId: 'o-neela-dop',
+          note: 'Two features on available light, reel attached to my profile.',
+          answers: [
+            'ARRI Alexa Mini LF, Sony Venice',
+            'The rooftop scene in Kaagaz, on my profile',
+            'Yes, free 12–15 Oct',
+          ],
+          time: '3h',
+        ),
+        Interest(
+          id: 'k3',
+          personId: 'raghu',
+          opportunityId: 'o-neela-dop',
+          time: '6h',
+        ),
+        Interest(
+          id: 'k4',
+          personId: 'dev',
+          opportunityId: 'o-neela-journalist',
+          note: 'Free for the full schedule.',
+          time: '1d',
+        ),
+      ];
 
   /// Interest since withdrawn (`withdrawn: true`): shown under "No
   /// longer interested", never counted.

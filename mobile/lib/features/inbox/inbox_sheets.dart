@@ -12,6 +12,7 @@ import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
+import '../../data/personal.dart';
 import '../../data/sample_data.dart';
 import '../../data/house.dart';
 import 'inbox_data.dart';
@@ -71,7 +72,9 @@ class _ReviewInterest extends ConsumerWidget {
     }
     final gone = [
       if (asId != null)
-        for (final i in HouseInterests.withdrawn)
+        for (final i
+            in ref.watch(personalProvider)?.houseWithdrawn ??
+                HouseInterests.withdrawn)
           if ((opportunityId == null || i.opportunityId == opportunityId) &&
               c.opportunity(i.opportunityId).orgId == asId &&
               !blocked.contains(i.personId))
