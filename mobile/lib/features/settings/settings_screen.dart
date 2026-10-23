@@ -1,4 +1,6 @@
 import '../../data/e2e/keys.dart';
+import '../../data/personal.dart';
+import '../e2e/message_backup.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
@@ -658,6 +660,19 @@ class SettingsScreen extends ConsumerWidget {
       Group(
         title: 'Messages',
         children: [
+          if (ref.watch(personalProvider) != null)
+            GroupRow(
+              label: 'Message backup',
+              value: switch (ref.watch(messageBackupProvider).value) {
+                true => 'On',
+                false => 'Off',
+                null => '',
+              },
+              onTap: () async {
+                await showBackupSheet(context);
+                ref.invalidate(messageBackupProvider);
+              },
+            ),
           GroupRow(
             label: 'Who can message me',
             value: p.whoCanMessage,
@@ -802,3 +817,9 @@ class SettingsScreen extends ConsumerWidget {
     ),
   ];
 }
+
+/// Whether the signed-in person's message key is backed up.
+final messageBackupProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final me = ref.watch(personalProvider)?.personId;
+  return me != null && await MessageKeys.hasBackup(me);
+});

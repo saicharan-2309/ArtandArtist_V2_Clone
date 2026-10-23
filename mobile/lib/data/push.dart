@@ -25,6 +25,11 @@ import '../features/notifications/notifications_sheet.dart';
 abstract final class Push {
   static bool _ready = false;
 
+  /// Done once the phone has asked about notifications (or there was
+  /// nothing to ask), so other prompts don't land on top of Android's.
+  static Future<void> get asked => _asked.future;
+  static var _asked = Completer<void>();
+
   /// Starts Firebase; without it (no google-services.json, or a test) the
   /// app runs without notifications.
   static Future<void> init() async {
@@ -75,7 +80,11 @@ final pushRegistrationProvider = Provider.autoDispose.family<void, String>((
   ref,
   personId,
 ) {
-  if (!Push._ready) return;
+  if (Push._asked.isCompleted) Push._asked = Completer<void>();
+  if (!Push._ready) {
+    Push._asked.complete();
+    return;
+  }
   final messaging = FirebaseMessaging.instance;
   final account = ClerkSession.state?.user?.id;
 
@@ -110,6 +119,7 @@ final pushRegistrationProvider = Provider.autoDispose.family<void, String>((
 
   unawaited(() async {
     final allowed = await messaging.requestPermission();
+    if (!Push._asked.isCompleted) Push._asked.complete();
     if (allowed.authorizationStatus == AuthorizationStatus.denied) return;
     if (await messaging.getToken() case final token?) await save(token);
     // Opened from a notification while the app was closed.

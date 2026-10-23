@@ -152,10 +152,14 @@ class AppField extends StatelessWidget {
     this.showCounter = false,
     this.textAlign = TextAlign.start,
     this.fontSize = 17,
+    this.obscureText = false,
     super.key,
   });
 
   final TextAlign textAlign;
+
+  /// Hides what's typed (passwords).
+  final bool obscureText;
 
   /// 17 (`--t-3`); the code input uses 26 (`.code-input`).
   final double fontSize;
@@ -197,6 +201,9 @@ class AppField extends StatelessWidget {
       autofocus: autofocus,
       textCapitalization: textCapitalization,
       textAlign: textAlign,
+      obscureText: obscureText,
+      enableSuggestions: !obscureText,
+      autocorrect: !obscureText,
       style: TextStyle(fontSize: fontSize, height: 1.4),
       decoration: InputDecoration(
         hintText: hint,

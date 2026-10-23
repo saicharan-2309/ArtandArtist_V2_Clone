@@ -1,3 +1,5 @@
+import '../../../data/e2e/keys.dart';
+import '../../e2e/message_backup.dart';
 import '../../../data/push.dart';
 import '../../../data/live.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
@@ -94,6 +96,25 @@ class _SignedIn extends ConsumerWidget {
           );
           return const _Waiting();
         }
+        // Their message key first: a new phone with a backup asks for the
+        // password before anything is read.
+        final keys = ref.watch(messageKeysProvider(a.personId));
+        if (keys.hasError) {
+          return _Failed(
+            onRetry: () => ref.invalidate(messageKeysProvider(a.personId)),
+            onSignOut: auth.signOut,
+          );
+        }
+        switch (keys.value) {
+          case null:
+            return const _Waiting();
+          case KeyState.restore:
+            return RestoreMessagesScreen(
+              personId: a.personId,
+              onDone: () => ref.invalidate(messageKeysProvider(a.personId)),
+            );
+          case KeyState.ready:
+        }
         // Their view of the database (the access rules decide what's in it).
         // Shared data, and what's theirs (chats, notifications, interest).
         final loaded = ref.watch(dbWorldProvider(a.personId));
@@ -130,6 +151,14 @@ class _SignedIn extends ConsumerWidget {
               if (!already) return const _Waiting();
             }
             ref.watch(liveUpdatesProvider(a.personId));
+            // A key made on this phone: offer to back it up, once.
+            if (MessageKeys.offerBackup) {
+              MessageKeys.offerBackup = false;
+              // After Android's notification question, not on top of it.
+              Push.asked.then((_) {
+                if (context.mounted) showBackupSheet(context, first: true);
+              });
+            }
             ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
               return EntryFlow(
@@ -213,3 +242,9 @@ class _Failed extends StatelessWidget {
     ),
   );
 }
+
+/// Whether this phone can read [personId]'s messages yet (see
+/// [MessageKeys.prepare]).
+final messageKeysProvider = FutureProvider.family<KeyState, String>(
+  (ref, personId) => MessageKeys.prepare(personId),
+);

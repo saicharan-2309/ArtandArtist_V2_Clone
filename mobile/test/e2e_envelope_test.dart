@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:artonym/data/e2e/backup.dart';
 import 'package:artonym/data/e2e/envelope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,5 +72,32 @@ void main() {
       await Envelope.unlock(envelope, 'aditi', restored),
       'Before the new phone',
     );
+  });
+
+  test('a backup opens with the right password only', () async {
+    final kiran = await Envelope.newKeyPair();
+    final private = await Envelope.privateKeyOf(kiran);
+    final backup =
+        jsonDecode(
+              jsonEncode(
+                await KeyBackup.lock(private, 'monsoon letters 2026', 'kiran'),
+              ),
+            )
+            as Map<String, dynamic>;
+
+    expect(
+      await KeyBackup.unlock(backup, 'monsoon letters 2026', 'kiran'),
+      private,
+    );
+    expect(
+      await KeyBackup.unlock(backup, 'monsoon letters 2025', 'kiran'),
+      isNull,
+    );
+    // Someone else's backup slot doesn't open with it.
+    expect(
+      await KeyBackup.unlock(backup, 'monsoon letters 2026', 'aditi'),
+      isNull,
+    );
+    expect(jsonEncode(backup).contains('monsoon'), isFalse);
   });
 }

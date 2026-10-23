@@ -147,7 +147,7 @@ class PersonalRepository {
     ] = results;
     // Messages are opened here, on the phone: the server only has them
     // locked.
-    await MessageKeys.ensure(me);
+    await MessageKeys.prepare(me);
     final opened = await Future.wait([
       for (final m in messages)
         m['body'] != null
