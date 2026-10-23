@@ -1,9 +1,13 @@
+import 'sync.dart';
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'models.dart';
 
 /// Posts, roles, events and projects the viewer created on this device.
-/// Local until publishing is backed by the API.
+/// Signed in, each is also saved to the database; until the next load
+/// it shows from here.
 class UserContent {
   const UserContent({
     this.posts = const [],
@@ -39,23 +43,39 @@ class UserContentNotifier extends Notifier<UserContent> {
   @override
   UserContent build() => const UserContent();
 
-  int _seq = 0;
+  static final _random = Random.secure();
 
-  /// A fresh id for something the viewer creates ("u-post-1").
-  String nextId(String kind) => 'u-$kind-${++_seq}';
+  /// A fresh id for something the viewer creates, in the database's
+  /// format, so it keeps the same id once saved.
+  String nextId(String kind) => [
+    for (var i = 0; i < 16; i++)
+      _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 
-  void addPost(Post p) => state = state.copyWith(posts: [p, ...state.posts]);
+  DbSync get _sync => ref.read(dbSyncProvider);
 
-  void addOpportunity(Opportunity o) =>
-      state = state.copyWith(opportunities: [o, ...state.opportunities]);
+  void addPost(Post p) {
+    state = state.copyWith(posts: [p, ...state.posts]);
+    _sync.createPost(p);
+  }
 
-  void addEvent(AppEvent e) =>
-      state = state.copyWith(events: [e, ...state.events]);
+  /// [projectId] is the project the role belongs to, when there is one.
+  void addOpportunity(Opportunity o, {String? projectId}) {
+    state = state.copyWith(opportunities: [o, ...state.opportunities]);
+    _sync.createRole(o, projectId: projectId);
+  }
+
+  void addEvent(AppEvent e) {
+    state = state.copyWith(events: [e, ...state.events]);
+    _sync.createEvent(e);
+  }
 
   void addOrg(Org o) => state = state.copyWith(orgs: [...state.orgs, o]);
 
-  void addProject(Project p) =>
-      state = state.copyWith(projects: [p, ...state.projects]);
+  void addProject(Project p) {
+    state = state.copyWith(projects: [p, ...state.projects]);
+    _sync.createProject(p);
+  }
 }
 
 final userContentProvider = NotifierProvider<UserContentNotifier, UserContent>(

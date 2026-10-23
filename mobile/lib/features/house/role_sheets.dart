@@ -572,6 +572,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
             if (q.text.trim().isNotEmpty) q.text.trim(),
         ],
       ),
+      projectId: widget.project.id,
     );
     // Unverified houses can only keep roles to themselves.
     if (!_open || pendingHouse) {

@@ -1,3 +1,4 @@
+import 'sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'house.dart';
@@ -104,7 +105,10 @@ class EventEdits extends Notifier<Map<String, AppEvent>> {
   @override
   Map<String, AppEvent> build() => const {};
 
-  void set(AppEvent e) => state = {...state, e.id: e};
+  void set(AppEvent e) {
+    state = {...state, e.id: e};
+    ref.read(dbSyncProvider).updateEvent(e);
+  }
 }
 
 final eventEditsProvider = NotifierProvider<EventEdits, Map<String, AppEvent>>(

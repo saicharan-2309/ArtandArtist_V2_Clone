@@ -6,7 +6,9 @@ import '../core/storage/local_cache.dart';
 import '../core/widgets/app_photo.dart';
 import 'models.dart';
 import 'sample_data.dart';
+import 'sync.dart';
 import 'user_content.dart';
+import 'world.dart';
 
 /// Who the viewer is acting as: 'self' or a house id.
 class Acting extends Notifier<String> {
@@ -284,9 +286,12 @@ final associationsProvider = NotifierProvider<Associations, List<Association>>(
 /// the app.
 class _PrivateRoles extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {'r-neela-private-0', 'r-neela-private-1'};
-  void toggle(String id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  Set<String> build() => ref.watch(worldProvider).privateRoles;
+  void toggle(String id) {
+    final on = !state.contains(id);
+    state = on ? {...state, id} : ({...state}..remove(id));
+    ref.read(dbSyncProvider).setRolePrivate(id, on);
+  }
 }
 
 final privateRolesProvider = NotifierProvider<_PrivateRoles, Set<String>>(
@@ -296,9 +301,16 @@ final privateRolesProvider = NotifierProvider<_PrivateRoles, Set<String>>(
 /// Closed roles and why.
 class _Closed extends Notifier<Map<String, String>> {
   @override
-  Map<String, String> build() => const {};
-  void close(String id, String reason) => state = {...state, id: reason};
-  void reopen(String id) => state = {...state}..remove(id);
+  Map<String, String> build() => ref.watch(worldProvider).closedRoles;
+  void close(String id, String reason) {
+    state = {...state, id: reason};
+    ref.read(dbSyncProvider).closeRole(id, reason);
+  }
+
+  void reopen(String id) {
+    state = {...state}..remove(id);
+    ref.read(dbSyncProvider).reopenRole(id);
+  }
 }
 
 final closedRolesProvider = NotifierProvider<_Closed, Map<String, String>>(
@@ -317,7 +329,10 @@ class RoleEdit {
 class _RoleEdits extends Notifier<Map<String, RoleEdit>> {
   @override
   Map<String, RoleEdit> build() => const {};
-  void set(String id, RoleEdit e) => state = {...state, id: e};
+  void set(String id, RoleEdit e) {
+    state = {...state, id: e};
+    ref.read(dbSyncProvider).editRole(id, e);
+  }
 }
 
 final roleEditsProvider = NotifierProvider<_RoleEdits, Map<String, RoleEdit>>(
@@ -391,7 +406,10 @@ final houseInterestsProvider = NotifierProvider<HouseInterests, List<Interest>>(
 class _HouseEdits extends Notifier<Map<String, String>> {
   @override
   Map<String, String> build() => const {};
-  void setAbout(String orgId, String about) => state = {...state, orgId: about};
+  void setAbout(String orgId, String about) {
+    state = {...state, orgId: about};
+    ref.read(dbSyncProvider).setHouseAbout(orgId, about);
+  }
 }
 
 final houseAboutProvider = NotifierProvider<_HouseEdits, Map<String, String>>(
@@ -438,8 +456,10 @@ class ProjectEdit {
 class _ProjectEdits extends Notifier<Map<String, ProjectEdit>> {
   @override
   Map<String, ProjectEdit> build() => const {};
-  void apply(String id, ProjectEdit e) =>
-      state = {...state, id: (state[id] ?? const ProjectEdit()).merge(e)};
+  void apply(String id, ProjectEdit e) {
+    state = {...state, id: (state[id] ?? const ProjectEdit()).merge(e)};
+    ref.read(dbSyncProvider).editProject(id, e);
+  }
 }
 
 final projectEditsProvider =
@@ -466,5 +486,8 @@ String createHouse(
       .read(membershipsProvider.notifier)
       .add(Membership(id, role, canIssueCredits: false));
   ref.read(pendingHousesProvider.notifier).add(id);
+  ref
+      .read(dbSyncProvider)
+      .createHouse(id, name: name, city: city, about: about, title: role);
   return id;
 }

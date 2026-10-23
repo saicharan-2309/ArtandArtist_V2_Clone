@@ -20,6 +20,8 @@ class World {
     required this.posts,
     required this.reviews,
     required this.following,
+    this.privateRoles = const {},
+    this.closedRoles = const {},
   });
 
   World.sample()
@@ -30,7 +32,9 @@ class World {
       events = Sample.events,
       posts = Sample.posts,
       reviews = Sample.reviews,
-      following = Sample.following;
+      following = Sample.following,
+      privateRoles = const {'r-neela-private-0', 'r-neela-private-1'},
+      closedRoles = const {};
 
   final List<Person> people;
   final List<Org> orgs;
@@ -42,6 +46,12 @@ class World {
 
   /// Who the viewer follows.
   final Set<String> following;
+
+  /// The viewer's houses' roles kept to the house.
+  final Set<String> privateRoles;
+
+  /// The viewer's closed and filled roles, and why.
+  final Map<String, String> closedRoles;
 }
 
 /// The world the app is showing. The sign-in gate replaces it with the
@@ -61,6 +71,14 @@ class WorldRepository {
   SupabaseClient get _db => Supabase.instance.client;
 
   Future<World> load(String personId) async {
+    final myHouses = [
+      for (final m
+          in await _db
+              .from('house_members')
+              .select('house_id')
+              .eq('person_id', personId))
+        m['house_id'] as String,
+    ];
     final results = await Future.wait([
       _db
           .from('people')
@@ -84,7 +102,14 @@ class WorldRepository {
       _db
           .from('roles')
           .select()
-          .eq('status', 'open')
+          // Open roles, plus the viewer's own closed ones.
+          .or(
+            [
+              'status.eq.open',
+              'author_id.eq.$personId',
+              if (myHouses.isNotEmpty) 'house_id.in.(${myHouses.join(',')})',
+            ].join(','),
+          )
           .order('created_at', ascending: false),
       _db
           .from('events')
@@ -167,6 +192,17 @@ class WorldRepository {
       following: {
         for (final f in follows)
           if (f['person_id'] case final String id) id,
+      },
+      privateRoles: {
+        for (final r in roles)
+          if (r['visibility'] == 'private') r['id'] as String,
+      },
+      closedRoles: {
+        for (final r in roles)
+          if (r['status'] != 'open')
+            r['id'] as String:
+                r['closed_reason'] as String? ??
+                (r['status'] == 'filled' ? 'Filled' : 'Closed'),
       },
     );
   }

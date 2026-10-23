@@ -8,6 +8,7 @@ import '../core/widgets/app_photo.dart';
 import '../features/profile/profile_data.dart' show Availability;
 import '../features/profile/profile_fields.dart';
 import 'catalog.dart';
+import 'house.dart' show RoleEdit, ProjectEdit;
 import 'models.dart';
 import 'personal.dart';
 
@@ -135,10 +136,28 @@ class DbSync {
 
   // Conversations ------------------------------------------------------------------
 
-  /// Threads started on this device, until the database gives their id.
-  final _started = <String, Future<String>>{};
+  /// Things created on this device, by the id the screens use: done once
+  /// the database has them, with the database's id. Writes that refer to
+  /// one wait for it.
+  final _ids = <String, Future<String>>{};
 
-  Future<String> _real(String id) => _started[id] ?? Future.value(id);
+  Future<String> _real(String id) => _ids[id] ?? Future.value(id);
+
+  Future<String?> _realOrNull(String? id) async =>
+      id == null ? null : _real(id);
+
+  /// Starts creating [id] in the database; screens carry on meanwhile.
+  void _create(String what, String id, Future<String> Function(String me) f) {
+    final me = _me;
+    if (me == null) return;
+    _ids[id] = f(me).catchError((Object e) {
+      debugPrint('Save failed ($what): $e');
+      AppSession.say(
+        "Couldn't save that. Check your connection and try again.",
+      );
+      throw e;
+    })..ignore(); // Reported here; writes waiting on it fail too.
+  }
 
   /// Starts (or finds) the thread in the database for a thread the screen
   /// already shows as [localId].
@@ -146,29 +165,32 @@ class DbSync {
     final me = _me;
     if (me == null) return;
     final house = _isHouse(withId);
-    _started[localId] = _db
-        .rpc<String>(
-          'start_conversation',
-          params: {
-            'with_person': house ? null : withId,
-            'with_house': house ? withId : null,
-            'as_house': c.asId,
-            'kind': c.context.kind.name,
-            'label': c.context.label,
-            'detail': c.context.detail,
-            'ref_id': c.context.refId,
-            'media_path': mediaPath(c.media),
-          },
-        )
-        .catchError((Object e) {
-          debugPrint('Save failed (start conversation): $e');
-          AppSession.say(
-            e is PostgrestException && e.message.contains('only takes messages')
-                ? 'This person only takes messages from some people.'
-                : "Couldn't start the conversation. Try again.",
-          );
-          throw e;
-        });
+    _ids[localId] =
+        Future(
+            () async => _db.rpc<String>(
+              'start_conversation',
+              params: {
+                'with_person': house ? null : withId,
+                'with_house': house ? await _real(withId) : null,
+                'as_house': await _realOrNull(c.asId),
+                'kind': c.context.kind.name,
+                'label': c.context.label,
+                'detail': c.context.detail,
+                'ref_id': c.context.refId,
+                'media_path': mediaPath(c.media),
+              },
+            ),
+          ).catchError((Object e) {
+            debugPrint('Save failed (start conversation): $e');
+            AppSession.say(
+              e is PostgrestException &&
+                      e.message.contains('only takes messages')
+                  ? 'This person only takes messages from some people.'
+                  : "Couldn't start the conversation. Try again.",
+            );
+            throw e;
+          })
+          ..ignore();
   }
 
   void sendMessage(String conversationId, String? asHouse, String text) =>
@@ -176,7 +198,7 @@ class DbSync {
         await db.from('messages').insert({
           'conversation_id': await _real(conversationId),
           'sender_id': me,
-          'as_house_id': asHouse,
+          'as_house_id': await _realOrNull(asHouse),
           'body': text,
         });
       });
@@ -191,7 +213,9 @@ class DbSync {
         .from('conversation_parties')
         .update(values)
         .eq('conversation_id', await _real(conversationId));
-    await (asHouse == null ? q.eq('person_id', me) : q.eq('house_id', asHouse));
+    await (asHouse == null
+        ? q.eq('person_id', me)
+        : q.eq('house_id', await _real(asHouse)));
   }
 
   void markConversationRead(String conversationId, String? asHouse) =>
@@ -248,6 +272,208 @@ class DbSync {
       _run('profile details', (db, me) async {
         await db.from('people').update(profileEditColumns(e)).eq('id', me);
       });
+
+  // Posts, roles, projects, events, houses -----------------------------------------
+
+  void createPost(Post p) => _create('post', p.id, (me) async {
+    final house = _isHouse(p.authorId);
+    await _db.from('posts').insert({
+      'id': p.id,
+      'author_id': house ? null : me,
+      'author_house_id': house ? await _real(p.authorId) : null,
+      'body': p.text,
+      'project_label': p.project,
+      'media': [
+        for (final m in p.media)
+          if (mediaPath(m) case final path?)
+            {'path': path, 'kind': p.videoDuration == null ? 'image' : 'video'},
+      ],
+      'aspect': p.aspect,
+      'video_duration': p.videoDuration,
+    });
+    return p.id;
+  });
+
+  void createRole(Opportunity o, {String? projectId}) => _create('role', o.id, (
+    me,
+  ) async {
+    final c = _ref.read(catalogProvider);
+    final project =
+        projectId ??
+        c.projects
+            .where(
+              (p) =>
+                  p.title == o.project &&
+                  (o.orgId == null || p.orgIds.contains(o.orgId)),
+            )
+            .firstOrNull
+            ?.id;
+    final closes = o.closesInDays;
+    await _db.from('roles').insert({
+      'id': o.id,
+      'kind': o.kind.name,
+      'title': o.role,
+      'project_id': await _realOrNull(project),
+      'project_label': o.project,
+      'project_type': o.projectType,
+      'house_id': await _realOrNull(o.orgId),
+      'author_id': me,
+      'city': o.city,
+      'dates': o.dates,
+      'compensation': o.compensation,
+      'paid': o.paid,
+      'stage': o.stage,
+      'about': o.about,
+      'media_path': mediaPath(o.media),
+      'language': o.language,
+      'looking_for': o.lookingFor,
+      'questions': o.questions,
+      'for_crafts': o.forCrafts,
+      'highlight': o.highlight,
+      'allow_dm': o.allowDM,
+      'closes_on': closes == null
+          ? null
+          : _date(DateTime.now().add(Duration(days: closes))),
+    });
+    return o.id;
+  });
+
+  Future<void> _role(String id, Map<String, Object?> values) async =>
+      _db.from('roles').update(values).eq('id', await _real(id));
+
+  void setRolePrivate(String id, bool on) => _run(
+    'role',
+    (db, me) => _role(id, {'visibility': on ? 'private' : 'open'}),
+  );
+
+  void closeRole(String id, String reason) => _run(
+    'role',
+    (db, me) => _role(id, {
+      'status': reason.startsWith('Filled') ? 'filled' : 'closed',
+      'closed_reason': reason,
+    }),
+  );
+
+  void reopenRole(String id) => _run(
+    'role',
+    (db, me) => _role(id, {'status': 'open', 'closed_reason': null}),
+  );
+
+  void editRole(String id, RoleEdit e) => _run(
+    'role',
+    (db, me) =>
+        _role(id, {'city': ?e.city, 'dates': ?e.dates, 'about': ?e.about}),
+  );
+
+  void createProject(Project p) => _create('project', p.id, (me) async {
+    // A project starts as the viewer's; a house project then moves to
+    // the house.
+    await _db.from('projects').insert({
+      'id': p.id,
+      'title': p.title,
+      'year': p.year,
+      'format': p.format,
+      'stage': p.stage,
+      'logline': p.logline,
+      'poster_path': p.poster ? mediaPath(p.media) : null,
+      'owner_id': me,
+      'shared': p.shared,
+    });
+    if (p.orgIds.isNotEmpty) {
+      await _db.from('project_houses').insert([
+        for (final (i, h) in p.orgIds.indexed)
+          {'project_id': p.id, 'house_id': await _real(h), 'is_lead': i == 0},
+      ]);
+      await _db.from('projects').update({'owner_id': null}).eq('id', p.id);
+    }
+    return p.id;
+  });
+
+  void editProject(String id, ProjectEdit e) => _run('project', (db, me) async {
+    final release = e.releaseDate;
+    await db
+        .from('projects')
+        .update({
+          'public_title': ?e.title,
+          'logline': ?e.logline,
+          'stage': ?e.stage,
+          if (e.media != null) 'poster_path': mediaPath(e.media),
+          if (release != null) 'release_date': _date(release),
+          'shared': ?e.shared,
+        })
+        .eq('id', await _real(id));
+  });
+
+  Map<String, Object?> _eventColumns(AppEvent e) => {
+    'type': e.type.name,
+    'title': e.title,
+    'city': e.city,
+    'venue': e.venue,
+    'online': e.online,
+    'joining_url': e.joiningUrl,
+    'link': e.link,
+    'starts_at': e.start.toUtc().toIso8601String(),
+    'ends_at': e.end?.toUtc().toIso8601String(),
+    'summary': e.summary,
+    if (e.hasCover) 'cover_path': mediaPath(e.media),
+    'audience': e.audience,
+    'capacity': e.capacity,
+    'closed': e.closed,
+    'cancelled': e.cancelled,
+    'changed': e.changed,
+  };
+
+  void createEvent(AppEvent e) => _create('event', e.id, (me) async {
+    final house = _isHouse(e.hostId);
+    await _db.from('events').insert({
+      'id': e.id,
+      'host_person_id': house ? null : me,
+      'host_house_id': house ? await _real(e.hostId) : null,
+      'project_id': await _realOrNull(e.projectId),
+      'speaker_ids': e.speakerIds,
+      // Closing, cancelling and changes come after it exists.
+      ...{..._eventColumns(e)}
+        ..remove('closed')
+        ..remove('cancelled')
+        ..remove('changed'),
+    });
+    return e.id;
+  });
+
+  void updateEvent(AppEvent e) => _run('event', (db, me) async {
+    await db
+        .from('events')
+        .update(_eventColumns(e))
+        .eq('id', await _real(e.id));
+  });
+
+  /// The house gets its id from the database; until then the screens use
+  /// [localId].
+  void createHouse(
+    String localId, {
+    required String name,
+    required String city,
+    required String about,
+    required String title,
+  }) => _create(
+    'house',
+    localId,
+    (me) => _db.rpc<String>(
+      'create_house',
+      params: {
+        'house_name': name,
+        'house_city': city,
+        'house_about': about,
+        'house_makes': const <String>[],
+        'house_website': null,
+        'my_title': title,
+      },
+    ),
+  );
+
+  void setHouseAbout(String id, String about) => _run('house', (db, me) async {
+    await db.from('houses').update({'about': about}).eq('id', await _real(id));
+  });
 
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
