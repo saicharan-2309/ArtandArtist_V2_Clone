@@ -1,3 +1,4 @@
+import '../../core/theme/text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -106,24 +107,44 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
 
     void toggleFollow() => ref.read(followingProvider.notifier).toggle(org.id);
 
+    double scrolled() =>
+        _scroll.hasClients ? _scroll.offset.clamp(0.0, heroH) : 0.0;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Stack(
         children: [
+          // The photo, fixed behind the page: the sheet slides up over it.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedBuilder(
+              animation: _scroll,
+              builder: (context, _) => ProfileHero(
+                media: (now ?? projects.firstOrNull)?.media,
+                height: heroH,
+                alignment: Alignment.center,
+                scroll: scrolled(),
+                identity: false,
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          ),
           CustomScrollView(
             controller: _scroll,
             slivers: [
               SliverToBoxAdapter(
                 child: Stack(
                   children: [
+                    // Name and buttons: scroll with the page.
                     Positioned(
                       top: 0,
                       left: 0,
                       right: 0,
                       child: ProfileHero(
-                        media: (now ?? projects.firstOrNull)?.media,
+                        media: null,
                         height: heroH,
-                        alignment: Alignment.center,
+                        photo: false,
                         // `.hhero-cue` ends 14 above the hero's foot.
                         identityBottom: 14,
                         child: HeroIdentity(
@@ -326,7 +347,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                     title: 'Made by us',
                                     top: making.isEmpty ? 0 : 32,
                                     child: SizedBox(
-                                      height: 290,
+                                      height: 290 * textGrow(context),
                                       child: ListView.separated(
                                         scrollDirection: Axis.horizontal,
                                         clipBehavior: Clip.none,
@@ -403,11 +424,13 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                               color: AppColors.verified,
                                             ),
                                             const SizedBox(width: 6),
-                                            Text(
-                                              '${worked.length} people accepted credits on our work',
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                color: AppColors.text2,
+                                            Expanded(
+                                              child: Text(
+                                                '${worked.length} people accepted credits on our work',
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  color: AppColors.text2,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -613,6 +636,7 @@ class _NowPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
+            constraints: const BoxConstraints(maxWidth: 130),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -620,6 +644,9 @@ class _NowPill extends StatelessWidget {
             ),
             child: Text(
               released ? 'Latest release' : 'Now making',
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),

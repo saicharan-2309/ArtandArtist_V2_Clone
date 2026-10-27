@@ -1,3 +1,4 @@
+import '../../../core/theme/text_fit.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -13,9 +14,12 @@ import '../discover_data.dart';
 /// Sticky search field plus the object-chip row (`.search-wrap`), pinned
 /// under the large "Discover" title as the page scrolls.
 class DiscoverHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const DiscoverHeaderDelegate();
+  /// [grow]: the phone's text size (see textGrow); the chips grow with it.
+  const DiscoverHeaderDelegate({this.grow = 1});
 
-  static const _height = 4.0 + 58 + 107;
+  final double grow;
+
+  double get _height => 4.0 + 58 + 107 * grow;
 
   @override
   double get minExtent => _height;
@@ -24,7 +28,8 @@ class DiscoverHeaderDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => _height;
 
   @override
-  bool shouldRebuild(covariant DiscoverHeaderDelegate oldDelegate) => false;
+  bool shouldRebuild(covariant DiscoverHeaderDelegate oldDelegate) =>
+      oldDelegate.grow != grow;
 
   @override
   Widget build(
@@ -165,7 +170,7 @@ class _Chips extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(discoverViewProvider);
     return SizedBox(
-      height: 107,
+      height: 107 * textGrow(context),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(
@@ -211,8 +216,10 @@ class _ObjectChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
-        child: SizedBox(
-          width: 76,
+        // As wide as its label needs (at least the object's 76), so long
+        // labels and large system text never run into the next chip.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 76),
           child: Column(
             children: [
               AnimatedContainer(
@@ -274,7 +281,6 @@ class _ObjectChip extends StatelessWidget {
                 view.label,
                 maxLines: 1,
                 softWrap: false,
-                overflow: TextOverflow.visible,
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.2,

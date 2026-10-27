@@ -21,6 +21,8 @@ class NeedsLoading extends ConsumerWidget {
     final world = ref.watch(worldProvider);
     if (!world.live || ref.watch(catalogProvider).has(kind, id)) return child;
     final loader = ref.read(worldProvider.notifier);
+    // A post deleted here: its list shows what's left (or says so).
+    if (kind == WorldKind.posts && loader.wasDeleted(id)) return child;
     if (loader.isMissing(kind, id)) {
       return PageScaffold(
         body: Center(

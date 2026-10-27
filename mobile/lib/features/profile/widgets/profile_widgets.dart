@@ -30,8 +30,15 @@ class ProfileHero extends StatelessWidget {
     this.alignment = const Alignment(0, -0.4),
     this.scroll = 0,
     this.identityBottom = 52,
+    this.photo = true,
+    this.identity = true,
     super.key,
   });
+
+  /// The photo layer only, fixed behind the page (`identity: false`), or
+  /// the name layer only, which scrolls with it (`photo: false`).
+  final bool photo;
+  final bool identity;
 
   /// `.profile-intro { bottom }`: max(52, tab-bar clearance + 20), so 120
   /// on your own profile tab and 52 elsewhere.
@@ -42,8 +49,9 @@ class ProfileHero extends StatelessWidget {
   final Widget child;
   final Alignment alignment;
 
-  /// How far the page has scrolled. The hero stays put (`position:
-  /// sticky`) and eases out as the sheet covers it (`--hero-t`).
+  /// How far the page has scrolled. The photo stays exactly where it is;
+  /// the sheet slides up over it, the photo dims a little as it's
+  /// covered, and the name fades out under the sheet.
   final double scroll;
 
   @override
@@ -54,47 +62,45 @@ class ProfileHero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Color(0xFF171717)),
-          Transform.translate(
-            offset: Offset(0, scroll.clamp(0, height) * 0.3),
-            child: Transform.scale(
-              scale: 1 + 0.06 * t,
-              alignment: const Alignment(0, -0.3),
-              child: AppPhoto(media, alignment: alignment),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0, 0.18, 0.45, 0.8, 1],
-                colors: [
-                  Color(0x40000000),
-                  Color(0x00000000),
-                  Color(0x00000000),
-                  Color(0xA6000000),
-                  Color(0xD9000000),
-                ],
+          if (photo) ...[
+            const ColoredBox(color: Color(0xFF171717)),
+            // Repaints only when the photo itself changes, not on scroll.
+            RepaintBoundary(child: AppPhoto(media, alignment: alignment)),
+            if (photo)
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0, 0.18, 0.45, 0.8, 1],
+                    colors: [
+                      Color(0x40000000),
+                      Color(0x00000000),
+                      Color(0x00000000),
+                      Color(0xA6000000),
+                      Color(0xD9000000),
+                    ],
+                  ),
+                ),
+              ),
+            if (t > 0)
+              IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.35 * t),
+                ),
+              ),
+          ],
+          // The name and buttons, fading as the sheet reaches them.
+          if (identity)
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: identityBottom,
+              child: Opacity(
+                opacity: (1 - 2.5 * t).clamp(0.0, 1.0),
+                child: child,
               ),
             ),
-          ),
-          if (t > 0)
-            IgnorePointer(
-              child: ColoredBox(color: Colors.black.withValues(alpha: 0.6 * t)),
-            ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: identityBottom,
-            child: Opacity(
-              opacity: (1 - 1.5 * t).clamp(0.0, 1.0),
-              child: Transform.translate(
-                offset: Offset(0, -40 * t),
-                child: Transform.scale(scale: 1 - 0.05 * t, child: child),
-              ),
-            ),
-          ),
         ],
       ),
     );

@@ -83,10 +83,18 @@ class _AppShellState extends ConsumerState<AppShell> {
     final acting = ref.watch(actingProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
 
+    // Back: closes the Create menu; on Discover, Inbox or Profile goes to
+    // Home; only on Home does it leave the app.
+    final onHome = widget.shell.currentIndex == 0;
     return PopScope(
-      canPop: !_createOpen,
+      canPop: !_createOpen && onHome,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _createOpen = false);
+        if (didPop) return;
+        if (_createOpen) {
+          setState(() => _createOpen = false);
+        } else if (!onHome) {
+          widget.shell.goBranch(0);
+        }
       },
       child: Scaffold(
         body: Stack(

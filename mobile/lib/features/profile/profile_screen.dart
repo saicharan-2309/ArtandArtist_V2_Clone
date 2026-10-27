@@ -1,3 +1,4 @@
+import '../../core/theme/text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -143,39 +144,50 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
       ],
     ];
 
+    double scrolled() =>
+        _scroll.hasClients ? _scroll.offset.clamp(0.0, heroH) : 0.0;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Stack(
         children: [
+          // The photo, fixed behind the page: the sheet slides up over it.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedBuilder(
+              animation: _scroll,
+              builder: (context, _) => ProfileHero(
+                media: hero.$1,
+                height: heroH,
+                alignment: hero.$2,
+                scroll: scrolled(),
+                identity: false,
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          ),
           CustomScrollView(
             controller: _scroll,
             slivers: [
               SliverToBoxAdapter(
                 child: Stack(
                   children: [
-                    // Pinned under the sheet: shifted down by the scroll.
+                    // Name and buttons: scroll with the page, fading out.
                     Positioned(
                       top: 0,
                       left: 0,
                       right: 0,
                       child: AnimatedBuilder(
                         animation: _scroll,
-                        builder: (context, child) {
-                          final y = _scroll.hasClients
-                              ? _scroll.offset.clamp(0.0, heroH)
-                              : 0.0;
-                          return Transform.translate(
-                            offset: Offset(0, y),
-                            child: ProfileHero(
-                              media: hero.$1,
-                              height: heroH,
-                              alignment: hero.$2,
-                              scroll: y,
-                              identityBottom: widget.isTab ? 120 : 52,
-                              child: child!,
-                            ),
-                          );
-                        },
+                        builder: (context, child) => ProfileHero(
+                          media: null,
+                          height: heroH,
+                          scroll: scrolled(),
+                          identityBottom: widget.isTab ? 120 : 52,
+                          photo: false,
+                          child: child!,
+                        ),
                         child: _identity(p),
                       ),
                     ),
@@ -561,7 +573,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                   width: double.infinity,
                 )
               : SizedBox(
-                  height: 140,
+                  height: 140 * textGrow(context),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,

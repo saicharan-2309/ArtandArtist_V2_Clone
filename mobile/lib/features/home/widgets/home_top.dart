@@ -1,3 +1,4 @@
+import '../../../core/theme/text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/saved.dart';
@@ -121,7 +122,7 @@ class HomeTiles extends StatelessWidget {
           semanticLabel: label,
           onTap: () => onOpen(key),
           child: Container(
-            height: big ? 82 : 52,
+            height: (big ? 82 : 52) * textGrow(context),
             padding: big
                 ? const EdgeInsets.symmetric(horizontal: 6, vertical: 8)
                 : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

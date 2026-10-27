@@ -482,6 +482,12 @@ bool _canDelete(WidgetRef ref, Post p) =>
     ref.read(membershipsProvider).any((m) => m.orgId == p.authorId);
 
 Future<void> _confirmDelete(BuildContext context, WidgetRef ref, Post p) async {
+  // Everything the delete needs, taken now: the post's card (and its ref)
+  // may be gone by the time the person confirms.
+  final mine = ref.read(userContentProvider.notifier);
+  final world = ref.read(worldProvider.notifier);
+  final sync = ref.read(dbSyncProvider);
+  final messenger = ScaffoldMessenger.of(context);
   final sure = await showAppSheet<bool>(
     context,
     title: 'Delete this post?',
@@ -509,9 +515,16 @@ Future<void> _confirmDelete(BuildContext context, WidgetRef ref, Post p) async {
       ],
     ),
   );
-  if (sure != true || !context.mounted) return;
-  ref.read(userContentProvider.notifier).removePost(p.id);
-  ref.read(worldProvider.notifier).removePost(p.id);
-  ref.read(dbSyncProvider).deletePost(p.id);
-  showToast(context, 'Post deleted');
+  if (sure != true) return;
+  mine.removePost(p.id);
+  world.removePost(p.id);
+  sync.deletePost(p.id);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      const SnackBar(
+        content: Text('Post deleted'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
 }

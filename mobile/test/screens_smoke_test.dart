@@ -12,6 +12,7 @@ import 'package:artonym/core/theme/tokens.dart';
 import 'package:artonym/data/house.dart';
 import 'package:artonym/data/sample_data.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show DiagnosticsDebugCreator;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,11 +112,14 @@ void main() {
     double ratio = 2.75,
     World? world,
     Personal? personal,
+    double textScale = 1,
   }) async {
     Sample.viewerId = viewer;
     addTearDown(() => Sample.viewerId = 'kiran');
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.view.reset);
 
     // Hive updates its in-memory copy at once; the disk write can finish
@@ -147,12 +151,25 @@ void main() {
     final problems = <String>[];
     final previous = FlutterError.onError;
     FlutterError.onError = (d) {
-      final where = d.informationCollector
-          ?.call()
-          .map((e) => e.toString())
-          .firstWhere((l) => l.contains('.dart:'), orElse: () => '');
+      final info = [
+        for (final e in d.informationCollector?.call() ?? const [])
+          e.toString(),
+      ];
+      // A source line if there is one; otherwise the widget that overflowed.
+      final where = info.firstWhere(
+        (l) => l.contains('lib/') && l.contains('.dart:'),
+        orElse: () => info
+            .firstWhere((l) => l.contains('Render'), orElse: () => '')
+            .split('\n')
+            .first,
+      );
       final summary = d.exceptionAsString().split('\n').first;
-      problems.add('$summary $where');
+      // The widget that overflowed, as written in our code.
+      final creator = (d.informationCollector?.call() ?? const [])
+          .whereType<DiagnosticsDebugCreator>()
+          .map((e) => e.value.toString().split('\n').first)
+          .join(' ');
+      problems.add('$summary $where $creator');
     };
     for (final p in [...paths, ...extra]) {
       final before = problems.length;
@@ -299,6 +316,19 @@ void main() {
       appearance: 'Light',
       size: const Size(720, 1280),
       ratio: 2,
+    );
+  });
+
+  // Many phones run larger system text; nothing may overflow or clash.
+  testWidgets('every screen fits a small phone with large system text', (
+    tester,
+  ) async {
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      size: const Size(720, 1280),
+      ratio: 2,
+      textScale: 1.3,
     );
   });
 }

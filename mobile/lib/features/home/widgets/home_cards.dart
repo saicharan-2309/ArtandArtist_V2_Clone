@@ -1,3 +1,4 @@
+import '../../../core/theme/text_fit.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -167,7 +168,7 @@ class OpportunityRow extends StatelessWidget {
     const ellipsis = TextOverflow.ellipsis;
 
     return Container(
-      height: 84,
+      height: 84 * textGrow(context),
       decoration: AppDecor.card(),
       padding: const EdgeInsets.only(right: 4),
       child: Row(
@@ -284,13 +285,20 @@ class CraftCard extends StatelessWidget {
               left: 10,
               right: 10,
               top: 14,
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
+              // One line: long crafts ("Production design") and large system
+              // text shrink to fit rather than breaking a word.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                  ),
                 ),
               ),
             ),
@@ -811,8 +819,10 @@ class PersonCard extends StatelessWidget {
   /// How far the photo ring rises above the card itself.
   static const _rise = 42.0;
 
-  /// Rail height for a card (108) plus its rising photo.
-  static const railHeight = 108 + _rise + 4;
+  /// Rail height for a card (108, more with larger text) plus its rising
+  /// photo.
+  static double railHeight(BuildContext context) =>
+      108 * textGrow(context) + _rise + 4;
 
   final Person person;
   final VoidCallback? onTap;

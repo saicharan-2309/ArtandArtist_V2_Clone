@@ -26,17 +26,22 @@ class ArtonymApp extends ConsumerWidget {
       themeMode: themeModeFor(appearance),
       scaffoldMessengerKey: AppSession.messenger,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => _Brightness(
-        child: Stack(
-          children: [
-            child!,
-            Positioned.fill(
-              child: PolicyUpdateOverlay(
-                onYourData: () =>
-                    ref.read(routerProvider).push(Paths.settings('data')),
+      // Phone text size is respected up to 1.15×, which the layouts are
+      // built for; beyond that, cards and rails would clip.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: _Brightness(
+          child: Stack(
+            children: [
+              child!,
+              Positioned.fill(
+                child: PolicyUpdateOverlay(
+                  onYourData: () =>
+                      ref.read(routerProvider).push(Paths.settings('data')),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

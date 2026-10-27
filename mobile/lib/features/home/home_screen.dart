@@ -1,3 +1,4 @@
+import '../../core/theme/text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -194,7 +195,7 @@ class HomeScreen extends ConsumerWidget {
                   'From your network',
                   Rail(
                     itemWidth: netW,
-                    height: 370,
+                    height: 370 * textGrow(context),
                     children: [
                       for (final card in feed.network)
                         NetworkCardView(
@@ -286,7 +287,7 @@ class HomeScreen extends ConsumerWidget {
                   'People near you',
                   Rail(
                     itemWidth: 160,
-                    height: PersonCard.railHeight,
+                    height: PersonCard.railHeight(context),
                     padding: const EdgeInsets.fromLTRB(
                       AppSpace.gutter,
                       4,

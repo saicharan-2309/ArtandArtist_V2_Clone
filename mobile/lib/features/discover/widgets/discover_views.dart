@@ -1,3 +1,4 @@
+import '../../../core/theme/text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -162,7 +163,7 @@ class AllView extends ConsumerWidget {
           onSeeAll: () => go(DiscoverView.people),
           child: Rail(
             itemWidth: 160,
-            height: PersonCard.railHeight,
+            height: PersonCard.railHeight(context),
             padding: const EdgeInsets.fromLTRB(
               AppSpace.gutter,
               4,
@@ -194,7 +195,7 @@ class AllView extends ConsumerWidget {
           onSeeAll: () => go(DiscoverView.projects),
           child: Rail(
             itemWidth: 128,
-            height: 262,
+            height: 262 * textGrow(context),
             children: [for (final p in projects) RailProject(project: p)],
           ),
         ),

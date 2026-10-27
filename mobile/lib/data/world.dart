@@ -194,7 +194,7 @@ class WorldNotifier extends Notifier<World> {
     String name((WorldKind?, String) k) => '${k.$1?.name}:${k.$2}';
     try {
       final part = await _repo.fetch(state, wanted);
-      state = state.merge(part);
+      state = _merge(part);
       for (final k in keys) {
         final (kind, id) = k;
         final found = kind == null
@@ -215,8 +215,45 @@ class WorldNotifier extends Notifier<World> {
 
   final _paging = <WorldKind>{};
 
+  /// Posts deleted on this phone. A fetch that started before the delete
+  /// reached the server could still bring one back; this keeps it out.
+  final _deleted = <String>{};
+
+  /// Whether this phone deleted post [id].
+  bool wasDeleted(String id) => _deleted.contains(id);
+
+  World _merge(World part) => state.merge(
+    _deleted.isEmpty
+        ? part
+        : World(
+            people: part.people,
+            orgs: part.orgs,
+            projects: part.projects,
+            opportunities: part.opportunities,
+            events: part.events,
+            posts: [
+              for (final p in part.posts)
+                if (!_deleted.contains(p.id)) p,
+            ],
+            reviews: part.reviews,
+            following: part.following,
+            privateRoles: part.privateRoles,
+            closedRoles: part.closedRoles,
+            live: part.live,
+            pages: part.pages,
+            complete: part.complete,
+          ),
+  );
+
   /// A post its author deleted.
-  void removePost(String id) => state = World(
+  void removePost(String id) {
+    _deleted.add(id);
+    // Asked for again (it's open on screen), it's gone, not loading.
+    _missing.add('${WorldKind.posts.name}:$id');
+    state = _withoutPost(id);
+  }
+
+  World _withoutPost(String id) => World(
     people: state.people,
     orgs: state.orgs,
     projects: state.projects,
@@ -241,7 +278,7 @@ class WorldNotifier extends Notifier<World> {
       return;
     }
     try {
-      state = state.merge(await _repo.page(state, kind));
+      state = _merge(await _repo.page(state, kind));
     } catch (e) {
       debugPrint('Loading more failed: $e');
     } finally {
@@ -253,7 +290,7 @@ class WorldNotifier extends Notifier<World> {
   Future<void> search(String q) async {
     if (!state.live || q.trim().length < 2) return;
     try {
-      state = state.merge(await _repo.search(state, q.trim()));
+      state = _merge(await _repo.search(state, q.trim()));
     } catch (e) {
       debugPrint('Search failed: $e');
     }

@@ -1,3 +1,4 @@
+import '../../core/theme/text_fit.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -132,9 +133,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     ),
                   ),
                 ),
-                const SliverPersistentHeader(
+                SliverPersistentHeader(
                   pinned: true,
-                  delegate: DiscoverHeaderDelegate(),
+                  delegate: DiscoverHeaderDelegate(grow: textGrow(context)),
                 ),
                 SliverPadding(
                   padding: EdgeInsets.only(
