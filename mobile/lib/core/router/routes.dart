@@ -14,7 +14,10 @@ abstract final class Paths {
   static String opportunity(String id) => '/opportunity/$id';
   static String event(String id) => '/event/$id';
   static String conversation(String id) => '/conversation/$id';
-  static String post(String id) => '/post/$id';
+
+  /// [by]: opened from someone's profile, so only their posts follow.
+  static String post(String id, {String? by}) =>
+      by == null ? '/post/$id' : '/post/$id?by=$by';
   static String filmReviews(String id) => '/film/$id/reviews';
   static String credits(String id) => '/person/$id/credits';
   static String association(String creditId) => '/association/$creditId';

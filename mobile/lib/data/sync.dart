@@ -574,6 +574,12 @@ class DbSync {
     });
   }
 
+  /// Deletes a post (theirs or their house's); its photos go with the
+  /// nightly cleanup.
+  void deletePost(String id) => _run('delete post', (db, me) async {
+    await db.from('posts').delete().eq('id', await _real(id));
+  });
+
   /// Stars alone ("Rate it") or with a written review.
   void saveReview(
     String projectId,

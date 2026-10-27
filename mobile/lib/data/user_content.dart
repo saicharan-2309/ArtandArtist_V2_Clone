@@ -46,6 +46,13 @@ class UserContentNotifier extends Notifier<UserContent> {
 
   DbSync get _sync => ref.read(dbSyncProvider);
 
+  void removePost(String id) => state = state.copyWith(
+    posts: [
+      for (final p in state.posts)
+        if (p.id != id) p,
+    ],
+  );
+
   void addPost(Post p) {
     state = state.copyWith(posts: [p, ...state.posts]);
     _sync.createPost(p);

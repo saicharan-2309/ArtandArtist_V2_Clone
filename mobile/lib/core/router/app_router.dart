@@ -129,7 +129,14 @@ final routerProvider = Provider<GoRouter>(
         (id) => OpportunityScreen(id),
       ),
       _loaded('/event/:id', WorldKind.events, (id) => EventScreen(id)),
-      _loaded('/post/:id', WorldKind.posts, (id) => PostsScreen(id)),
+      _page(
+        '/post/:id',
+        (s) => NeedsLoading(
+          WorldKind.posts,
+          _id(s),
+          child: PostsScreen(_id(s), authorId: s.uri.queryParameters['by']),
+        ),
+      ),
       _page('/settings', (_) => const SettingsScreen()),
       _page(
         '/settings/:page',

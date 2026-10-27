@@ -215,6 +215,26 @@ class WorldNotifier extends Notifier<World> {
 
   final _paging = <WorldKind>{};
 
+  /// A post its author deleted.
+  void removePost(String id) => state = World(
+    people: state.people,
+    orgs: state.orgs,
+    projects: state.projects,
+    opportunities: state.opportunities,
+    events: state.events,
+    posts: [
+      for (final p in state.posts)
+        if (p.id != id) p,
+    ],
+    reviews: state.reviews,
+    following: state.following,
+    privateRoles: state.privateRoles,
+    closedRoles: state.closedRoles,
+    live: state.live,
+    pages: state.pages,
+    complete: state.complete,
+  );
+
   /// The next page of [kind], for a list scrolled to its end.
   Future<void> more(WorldKind kind) async {
     if (!state.live || state.complete.contains(kind) || !_paging.add(kind)) {
@@ -561,6 +581,22 @@ class WorldRepository {
     Set<String> moreHouses = const {},
     Set<String> moreProjects = const {},
   }) async {
+    // The first load asks for open roles and the viewer's own, which
+    // overlap (likewise events and projects): each row once.
+    List<Map<String, dynamic>> once(List<Map<String, dynamic>> rows) {
+      final seen = <Object?>{};
+      return [
+        for (final r in rows)
+          if (seen.add(r['id'])) r,
+      ];
+    }
+
+    people = once(people);
+    houses = once(houses);
+    projects = once(projects);
+    roles = once(roles);
+    events = once(events);
+    posts = once(posts);
     final haveProjects = {for (final p in have.projects) p.id};
     final haveIds = {
       for (final p in have.people) p.id,

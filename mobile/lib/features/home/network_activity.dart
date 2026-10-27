@@ -1,3 +1,4 @@
+import '../inbox/inbox_data.dart' show blockedProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/router/routes.dart';
@@ -56,7 +57,11 @@ class NetworkActivity {
 
 final networkActivityProvider = Provider<NetworkActivity>((ref) {
   final c = ref.watch(catalogProvider);
-  final following = ref.watch(followingProvider);
+  final blocked = ref.watch(blockedProvider);
+  final following = {
+    for (final id in ref.watch(followingProvider))
+      if (!blocked.contains(id)) id,
+  };
   final hidden = {
     ...ref.watch(closedRolesProvider).keys,
     ...ref.watch(privateRolesProvider),

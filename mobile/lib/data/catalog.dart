@@ -149,10 +149,11 @@ class Catalog {
   ];
   List<Org> get orgs => _orgs.values.toList();
   List<Project> get projects => [
-    for (final p in [...mine.projects, ...world.projects]) _projects[p.id]!,
+    for (final p in _both(mine.projects, world.projects, (p) => p.id))
+      _projects[p.id]!,
   ];
   List<Opportunity> get opportunities => [
-    for (final o in [...mine.opportunities, ...world.opportunities])
+    for (final o in _both(mine.opportunities, world.opportunities, (o) => o.id))
       if (!blocked.contains(o.authorId) || o.orgId != null)
         switch (roleEdits[o.id]) {
           null => o,
@@ -160,11 +161,11 @@ class Catalog {
         }.copyWith(project: _renamed[o.project]),
   ];
   List<AppEvent> get events => [
-    for (final e in [...mine.events, ...world.events])
+    for (final e in _both(mine.events, world.events, (e) => e.id))
       if (!blocked.contains(e.hostId)) eventEdits[e.id] ?? e,
   ];
   List<Post> get posts => [
-    for (final p in [...mine.posts, ...world.posts])
+    for (final p in _both(mine.posts, world.posts, (p) => p.id))
       if (!blocked.contains(p.authorId)) p,
   ];
 
@@ -201,6 +202,17 @@ class Catalog {
         media: const Media(''),
         hasCover: false,
       );
+
+  /// What the viewer made here, then the world's; something made here
+  /// and since loaded from the database appears once.
+  static List<T> _both<T>(List<T> mine, List<T> world, String Function(T) id) {
+    final here = {for (final t in mine) id(t)};
+    return [
+      ...mine,
+      for (final t in world)
+        if (!here.contains(id(t))) t,
+    ];
+  }
 
   /// Whether [id] of [kind] is loaded.
   bool has(WorldKind kind, String id) => switch (kind) {

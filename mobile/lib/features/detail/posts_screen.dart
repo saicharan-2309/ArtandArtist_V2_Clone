@@ -15,7 +15,11 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/save_button.dart';
 import '../../core/widgets/video_screen.dart';
+import '../../core/widgets/app_button.dart';
 import '../../data/catalog.dart';
+import '../../data/house.dart';
+import '../../data/user_content.dart';
+import '../../data/world.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../shared/report_sheet.dart';
@@ -34,11 +38,15 @@ class _Liked extends Notifier<Set<String>> {
 final likedProvider = NotifierProvider<_Liked, Set<String>>(_Liked.new);
 
 /// A vertical feed opened at one post (`posts`). The rest of the feed
-/// follows so people can keep reading.
+/// follows so people can keep reading; opened from a profile, only that
+/// person's (or house's) posts follow, newest first.
 class PostsScreen extends ConsumerStatefulWidget {
-  const PostsScreen(this.id, {super.key});
+  const PostsScreen(this.id, {this.authorId, super.key});
 
   final String id;
+
+  /// Only this author's posts.
+  final String? authorId;
 
   @override
   ConsumerState<PostsScreen> createState() => _PostsScreenState();
@@ -47,34 +55,100 @@ class PostsScreen extends ConsumerStatefulWidget {
 class _PostsScreenState extends ConsumerState<PostsScreen> {
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(catalogProvider).posts;
+    final author = widget.authorId;
+    final all = [
+      for (final p in ref.watch(catalogProvider).posts)
+        if (author == null || p.authorId == author) p,
+    ];
+    // From a profile: their posts in order, scrolled to the one tapped.
+    // From a feed: the tapped one first, then the rest.
     final start = all.indexWhere((p) => p.id == widget.id);
-    final posts = start < 0
+    final posts = author != null || start < 0
         ? all
         : [...all.sublist(start), ...all.sublist(0, start)];
 
+    if (posts.isEmpty) {
+      return const PageScaffold(
+        title: 'Posts',
+        body: Center(child: Text('This post was deleted.')),
+      );
+    }
     return PageScaffold(
       title: 'Posts',
       divider: true,
-      body: ListView.builder(
-        padding: EdgeInsets.only(
-          bottom: 24 + MediaQuery.paddingOf(context).bottom,
-        ),
-        itemCount: posts.length + 1,
-        itemBuilder: (_, i) => i == posts.length
-            ? Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(
-                  child: Text(
-                    "You've seen the latest posts",
-                    style: AppText.meta,
+      body: _ScrollTo(
+        index: author == null ? 0 : start.clamp(0, posts.length - 1),
+        builder: (controller, keyFor) => ListView.builder(
+          controller: controller,
+          padding: EdgeInsets.only(
+            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          itemCount: posts.length + 1,
+          itemBuilder: (_, i) => i == posts.length
+              ? Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(
+                    child: Text(
+                      author == null
+                          ? "You've seen the latest posts"
+                          : "That's all of ${ref.read(catalogProvider).ownerName(author).split(' ').first}'s posts",
+                      style: AppText.meta,
+                    ),
                   ),
-                ),
-              )
-            : PostItem(posts[i]),
+                )
+              : KeyedSubtree(key: keyFor(i), child: PostItem(posts[i])),
+        ),
       ),
     );
   }
+}
+
+/// Opens a list at item [index] once it's laid out.
+class _ScrollTo extends StatefulWidget {
+  const _ScrollTo({required this.index, required this.builder});
+
+  final int index;
+  final Widget Function(ScrollController, GlobalKey Function(int)) builder;
+
+  @override
+  State<_ScrollTo> createState() => _ScrollToState();
+}
+
+class _ScrollToState extends State<_ScrollTo> {
+  final _controller = ScrollController();
+  final _keys = <int, GlobalKey>{};
+  GlobalKey _keyFor(int i) => _keys[i] ??= GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.index > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jump());
+    }
+  }
+
+  /// Items further down aren't built yet: step down until it is.
+  Future<void> _jump() async {
+    for (var tries = 0; tries < 40 && mounted; tries++) {
+      final target = _keys[widget.index]?.currentContext;
+      if (target != null && target.mounted) {
+        await Scrollable.ensureVisible(target);
+        return;
+      }
+      if (!_controller.hasClients) return;
+      _controller.jumpTo(_controller.offset + 600);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_controller, _keyFor);
 }
 
 class PostItem extends ConsumerWidget {
@@ -88,7 +162,9 @@ class PostItem extends ConsumerWidget {
     final author = c.person(p.authorId);
     final liked = ref.watch(likedProvider).contains(p.id);
     final saved = ref.watch(savedProvider).contains(p.id);
-    final likes = p.likes + (liked ? 1 : 0);
+    // The loaded count includes the viewer's like if they had liked it.
+    final counted = ref.watch(personalProvider)?.liked.contains(p.id) ?? false;
+    final likes = p.likes - (counted ? 1 : 0) + (liked ? 1 : 0);
 
     final actions = Row(
       children: [
@@ -168,18 +244,29 @@ class PostItem extends ConsumerWidget {
                     title: '',
                     builder: (sheet) => Group(
                       children: [
-                        GroupRow(
-                          icon: LucideIcons.flag,
-                          label: 'Report post',
-                          onTap: () {
-                            Navigator.pop(sheet);
-                            showReportSheet(
-                              context,
-                              subject: 'this post',
-                              partyId: p.authorId,
-                            );
-                          },
-                        ),
+                        if (_canDelete(ref, p))
+                          GroupRow(
+                            icon: LucideIcons.trash2,
+                            label: 'Delete post',
+                            danger: true,
+                            onTap: () {
+                              Navigator.pop(sheet);
+                              _confirmDelete(context, ref, p);
+                            },
+                          )
+                        else
+                          GroupRow(
+                            icon: LucideIcons.flag,
+                            label: 'Report post',
+                            onTap: () {
+                              Navigator.pop(sheet);
+                              showReportSheet(
+                                context,
+                                subject: 'this post',
+                                partyId: p.authorId,
+                              );
+                            },
+                          ),
                       ],
                     ),
                   ),
@@ -387,4 +474,44 @@ class _Pill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The viewer wrote it, or it's from a house they act for.
+bool _canDelete(WidgetRef ref, Post p) =>
+    p.authorId == ref.read(catalogProvider).viewer.id ||
+    ref.read(membershipsProvider).any((m) => m.orgId == p.authorId);
+
+Future<void> _confirmDelete(BuildContext context, WidgetRef ref, Post p) async {
+  final sure = await showAppSheet<bool>(
+    context,
+    title: 'Delete this post?',
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          "It's removed from your profile and everyone's feeds, with its likes and comments. This can't be undone.",
+          style: AppText.body,
+        ),
+        const SizedBox(height: 18),
+        AppButton(
+          'Delete post',
+          size: ButtonSize.l,
+          variant: ButtonVariant.solidDanger,
+          onTap: () => Navigator.pop(sheet, true),
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          'Cancel',
+          size: ButtonSize.l,
+          variant: ButtonVariant.plain,
+          onTap: () => Navigator.pop(sheet, false),
+        ),
+      ],
+    ),
+  );
+  if (sure != true || !context.mounted) return;
+  ref.read(userContentProvider.notifier).removePost(p.id);
+  ref.read(worldProvider.notifier).removePost(p.id);
+  ref.read(dbSyncProvider).deletePost(p.id);
+  showToast(context, 'Post deleted');
 }

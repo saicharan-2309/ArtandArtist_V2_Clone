@@ -1402,7 +1402,7 @@ class PostGrid extends StatelessWidget {
               Pressable(
                 scale: 0.97,
                 semanticLabel: p.text,
-                onTap: () => context.push(Paths.post(p.id)),
+                onTap: () => context.push(Paths.post(p.id, by: p.authorId)),
                 child: SizedBox(
                   width: w,
                   height: w * 1.25,
