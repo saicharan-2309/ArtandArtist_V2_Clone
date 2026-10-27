@@ -279,6 +279,8 @@ class PostsView extends ConsumerWidget {
                   if (i > 0) const SizedBox(width: 10),
                   Expanded(
                     child: Column(
+                      // Every tile the full width of its column.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final p in col) ...[
                           MasonryTile(post: p),

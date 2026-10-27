@@ -600,46 +600,55 @@ class MasonryTile extends ConsumerWidget {
 
     if (post.isText) {
       final panel = _panels[DiscoverData.textPanels[post.id] ?? 3];
+      // A clean card: as wide as the column and at least square, so a
+      // short post ("Abgg") reads as a tile, not a sliver. Longer text
+      // makes it taller.
       return Pressable(
         onTap: onTap ?? () => context.push(Paths.post(post.id)),
         semanticLabel: label,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 150),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.hairline),
-            gradient: LinearGradient(
-              begin: const Alignment(-0.34, -0.94), // 160deg
-              end: const Alignment(0.34, 0.94),
-              colors: panel,
+        child: LayoutBuilder(
+          builder: (context, box) => Container(
+            width: double.infinity,
+            constraints: BoxConstraints(
+              minHeight: box.maxWidth.isFinite ? box.maxWidth : 150,
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                post.text,
-                maxLines: 7,
-                overflow: TextOverflow.ellipsis,
-                strutStyle: const StrutStyle(
-                  fontFamily: AppText.serif,
-                  fontSize: 21,
-                  height: 1.18,
-                  forceStrutHeight: true,
-                ),
-                style: const TextStyle(
-                  fontFamily: AppText.serif,
-                  fontSize: 21,
-                  height: 1.18,
-                ),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.hairline),
+              gradient: LinearGradient(
+                begin: const Alignment(-0.34, -0.94), // 160deg
+                end: const Alignment(0.34, 0.94),
+                colors: panel,
               ),
-              const SizedBox(height: 12),
-              Text(
-                author.name,
-                style: TextStyle(fontSize: 12, color: AppColors.text2),
-              ),
-            ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  post.text,
+                  maxLines: 7,
+                  overflow: TextOverflow.ellipsis,
+                  strutStyle: const StrutStyle(
+                    fontFamily: AppText.serif,
+                    fontSize: 21,
+                    height: 1.18,
+                    forceStrutHeight: true,
+                  ),
+                  style: const TextStyle(
+                    fontFamily: AppText.serif,
+                    fontSize: 21,
+                    height: 1.18,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  author.name,
+                  style: TextStyle(fontSize: 12, color: AppColors.text2),
+                ),
+              ],
+            ),
           ),
         ),
       );
