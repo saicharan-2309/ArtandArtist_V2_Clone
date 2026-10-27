@@ -622,32 +622,35 @@ class MasonryTile extends ConsumerWidget {
                 colors: panel,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  post.text,
-                  maxLines: 7,
-                  overflow: TextOverflow.ellipsis,
-                  strutStyle: const StrutStyle(
-                    fontFamily: AppText.serif,
-                    fontSize: 21,
-                    height: 1.18,
-                    forceStrutHeight: true,
+            // The card is at least square: the name sits at its foot.
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    post.text,
+                    maxLines: 7,
+                    overflow: TextOverflow.ellipsis,
+                    strutStyle: const StrutStyle(
+                      fontFamily: AppText.serif,
+                      fontSize: 21,
+                      height: 1.18,
+                      forceStrutHeight: true,
+                    ),
+                    style: const TextStyle(
+                      fontFamily: AppText.serif,
+                      fontSize: 21,
+                      height: 1.18,
+                    ),
                   ),
-                  style: const TextStyle(
-                    fontFamily: AppText.serif,
-                    fontSize: 21,
-                    height: 1.18,
+                  const SizedBox(height: 12),
+                  const Spacer(),
+                  Text(
+                    author.name,
+                    style: TextStyle(fontSize: 12, color: AppColors.text2),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  author.name,
-                  style: TextStyle(fontSize: 12, color: AppColors.text2),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
