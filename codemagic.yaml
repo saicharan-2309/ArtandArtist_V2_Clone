@@ -1,0 +1,55 @@
+# Codemagic builds the iPhone app in the cloud (no Mac needed) and sends it
+# to TestFlight. Setup is in docs/TESTING.md.
+#
+# Secrets live in Codemagic, never in this file:
+#   - environment group `art_and_artist`: APP_ENV_JSON (the contents of
+#     mobile/env/dev.json, later prod.json), and optionally
+#     GOOGLE_SERVICE_INFO_PLIST (Firebase's iOS config, for notifications)
+#   - an App Store Connect API key, added under Team integrations, named
+#     `art_and_artist_asc` below.
+
+workflows:
+  ios-testflight:
+    name: iPhone build for TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: art_and_artist_asc
+    environment:
+      groups:
+        - art_and_artist
+      flutter: 3.47.7
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: in.artonym.artonym
+    scripts:
+      - name: App settings
+        script: |
+          echo "$APP_ENV_JSON" > mobile/env/build.json
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
+          fi
+      - name: Packages
+        script: |
+          cd mobile
+          flutter pub get
+          cd ios && pod install
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build
+        script: |
+          cd mobile
+          # Each upload needs a higher build number than the last.
+          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          flutter build ipa --release \
+            --dart-define-from-file=env/build.json \
+            --build-number=$BUILD \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - mobile/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
