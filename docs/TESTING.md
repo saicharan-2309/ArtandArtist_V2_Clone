@@ -62,8 +62,12 @@ steps, in order. Each says what to send the developer, if anything.
    - **Team integrations → Developer Portal → Connect**: the key from
      step 4, named exactly `art_and_artist_asc`.
    - **Code signing identities → iOS certificates → Generate
-     certificate**, type *Apple Distribution*. Codemagic keeps it and
-     fetches the App Store profile itself.
+     certificate**, type *Apple Distribution*. Codemagic keeps it.
+   - **Profile**: developer.apple.com → **Profiles → +** → *App Store
+     Connect* → app ID `in.artonym.artonym` → the certificate Codemagic
+     just made → name *Art and Artist App Store*. Then Codemagic → **Code
+     signing identities → iOS provisioning profiles → Fetch profiles** and
+     add it.
    - **Environment variables**, group `art_and_artist`, each marked
      *Secret*:
      - `APP_ENV_JSON`: the contents of `mobile/env/dev.json`.
