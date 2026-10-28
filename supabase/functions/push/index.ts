@@ -101,6 +101,15 @@ async function send(
             priority: "HIGH",
             notification: { channel_id: "activity", tag: push.data?.id },
           },
+          // iPhone: a sound, and a conversation's alerts grouped together.
+          apns: {
+            payload: {
+              aps: {
+                sound: "default",
+                ...(push.data?.id ? { "thread-id": push.data.id } : {}),
+              },
+            },
+          },
         },
       }),
     },

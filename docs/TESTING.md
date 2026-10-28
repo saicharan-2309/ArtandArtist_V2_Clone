@@ -51,8 +51,29 @@ Firebase App Distribution Admin**.
      - Optional: `GOOGLE_SERVICE_INFO_PLIST`, the contents of Firebase's iOS
        config file (Firebase → add an iOS app `in.artonym.artonym`), for
        notifications.
+   - **Code signing identities → iOS certificates → Generate certificate**
+     (type *Apple Distribution*, using the API key above). Codemagic keeps
+     it and fetches the App Store profile for `in.artonym.artonym` itself.
    - **Start a build** of the *iPhone build for TestFlight* workflow. It
-     takes about 20 minutes and uploads to TestFlight.
+     takes about 20 minutes and uploads to TestFlight. The first time,
+     App Store Connect asks about encryption ("Missing Compliance" on the
+     build): the app's messages use standard end-to-end encryption, so
+     answer that it uses standard encryption algorithms.
+5b. **Notifications on iPhone** (can wait until after the first build):
+   - developer.apple.com → **Keys → +**: tick *Apple Push Notifications
+     service (APNs)*, download the `.p8` once, note the Key ID and your
+     Team ID.
+   - Firebase → project **art-n-artist** → **Project settings → Cloud
+     Messaging → Apple app configuration**: upload that key. Then
+     **Project settings → General → Add app → iOS**, bundle ID
+     `in.artonym.artonym`, download `GoogleService-Info.plist` and paste
+     its contents into Codemagic as `GOOGLE_SERVICE_INFO_PLIST`; build
+     again.
+   - Ask the developer to deploy the `push` function (it now includes the iPhone
+     sound and grouping).
+5c. **Sign in with Apple** shows on the sign-in screen; check it works in
+   Clerk (**Dashboard → Configure → SSO connections → Apple**). If it isn't
+   enabled there, enable it, or friends on iPhone can use email or Google.
 6. **TestFlight** (App Store Connect → your app → TestFlight):
    - *Internal testing*: add up to 100 people who are users on your App
      Store Connect team. No review.

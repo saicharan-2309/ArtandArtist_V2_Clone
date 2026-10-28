@@ -32,17 +32,18 @@ workflows:
             echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
           fi
       - name: Packages
-        script: |
-          cd mobile
-          flutter pub get
-          cd ios && pod install
+        # `flutter build ipa` sets up the iOS libraries (Swift packages and
+        # any CocoaPods) itself.
+        script: cd mobile && flutter pub get
       - name: Signing
         script: xcode-project use-profiles
       - name: Build
         script: |
           cd mobile
           # Each upload needs a higher build number than the last.
-          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          # The first upload has nothing in TestFlight yet: start from 1.
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          BUILD=$(( ${LATEST:-0} + 1 ))
           flutter build ipa --release \
             --dart-define-from-file=env/build.json \
             --build-number=$BUILD \

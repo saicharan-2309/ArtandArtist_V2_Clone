@@ -118,12 +118,26 @@ final pushRegistrationProvider = Provider.autoDispose.family<void, String>((
   }
 
   unawaited(() async {
-    final allowed = await messaging.requestPermission();
-    if (!Push._asked.isCompleted) Push._asked.complete();
-    if (allowed.authorizationStatus == AuthorizationStatus.denied) return;
-    if (await messaging.getToken() case final token?) await save(token);
-    // Opened from a notification while the app was closed.
-    if (await messaging.getInitialMessage() case final m?) open(m);
+    try {
+      final allowed = await messaging.requestPermission();
+      if (!Push._asked.isCompleted) Push._asked.complete();
+      if (allowed.authorizationStatus == AuthorizationStatus.denied) return;
+      // On iPhone, Firebase's address needs Apple's first, which can take
+      // a moment after permission; until it arrives getToken throws.
+      if (Platform.isIOS) {
+        for (var i = 0; i < 10; i++) {
+          if (await messaging.getAPNSToken() != null) break;
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      if (await messaging.getToken() case final token?) await save(token);
+      // Opened from a notification while the app was closed.
+      if (await messaging.getInitialMessage() case final m?) open(m);
+    } catch (e) {
+      // Saved later through onTokenRefresh once the phone has an address.
+      if (!Push._asked.isCompleted) Push._asked.complete();
+      debugPrint('Notifications setup failed: $e');
+    }
   }());
 
   final refreshed = messaging.onTokenRefresh.listen(save);
