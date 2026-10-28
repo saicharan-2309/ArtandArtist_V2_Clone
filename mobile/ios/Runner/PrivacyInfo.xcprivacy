@@ -3,8 +3,8 @@
 <!--
   Apple's privacy manifest for Art and Artist: what the app collects and
   why, and the system APIs it uses. Plugins ship their own manifests for
-  what they use. It must be part of the Runner target (Xcode: File >
-  Add Files to "Runner", tick Runner) so it's copied into the app.
+  what they use. It is in the Runner target's resources, so it is
+  copied into the app.
 -->
 <plist version="1.0">
 <dict>

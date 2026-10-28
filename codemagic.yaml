@@ -3,8 +3,8 @@
 #
 # Secrets live in Codemagic, never in this file:
 #   - environment group `art_and_artist`: APP_ENV_JSON (the contents of
-#     mobile/env/dev.json, later prod.json), and optionally
-#     GOOGLE_SERVICE_INFO_PLIST (Firebase's iOS config, for notifications)
+#     mobile/env/dev.json, later prod.json), GOOGLE_SERVICE_INFO_PLIST
+#     (Firebase's iOS config) and APP_STORE_APPLE_ID
 #   - an App Store Connect API key, added under Team integrations, named
 #     `art_and_artist_asc` below.
 
@@ -27,10 +27,13 @@ workflows:
     scripts:
       - name: App settings
         script: |
-          echo "$APP_ENV_JSON" > mobile/env/build.json
-          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
-            echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
+          if [ -z "$APP_ENV_JSON" ] || [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "Missing APP_ENV_JSON or GOOGLE_SERVICE_INFO_PLIST in the art_and_artist group (docs/TESTING.md)"
+            exit 1
           fi
+          echo "$APP_ENV_JSON" > mobile/env/build.json
+          # The iPhone project packages this file; Firebase reads it at launch.
+          echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
       - name: Packages
         # `flutter build ipa` sets up the iOS libraries (Swift packages and
         # any CocoaPods) itself.
