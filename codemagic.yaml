@@ -10,6 +10,45 @@
 #     `art_and_artist_asc` below.
 
 workflows:
+  # No Apple account needed: proves the iPhone app compiles and makes a
+  # simulator copy to try in the browser (appetize.io). It can't go on a
+  # real iPhone; that needs ios-testflight and the paid Apple membership.
+  ios-check:
+    name: iPhone check build (no Apple account)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - art_and_artist
+      flutter: 3.47.7
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: App settings
+        script: |
+          if [ -z "$APP_ENV_JSON" ] || [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "Missing APP_ENV_JSON or GOOGLE_SERVICE_INFO_PLIST in the art_and_artist group (docs/TESTING.md)"
+            exit 1
+          fi
+          echo "$APP_ENV_JSON" > mobile/env/build.json
+          echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
+      - name: Packages
+        script: cd mobile && flutter pub get
+      - name: iPhone build, unsigned
+        script: |
+          cd mobile
+          flutter build ios --release --no-codesign \
+            --dart-define-from-file=env/build.json
+      - name: Simulator copy
+        script: |
+          cd mobile
+          flutter build ios --simulator --debug \
+            --dart-define-from-file=env/build.json
+          cd build/ios/iphonesimulator
+          zip -qr ArtAndArtist-simulator.zip Runner.app
+    artifacts:
+      - mobile/build/ios/iphonesimulator/ArtAndArtist-simulator.zip
+
   ios-testflight:
     name: iPhone build for TestFlight
     max_build_duration: 60
