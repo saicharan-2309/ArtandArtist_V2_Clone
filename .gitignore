@@ -26,3 +26,7 @@ firebase-service-account*.json
 
 # Memory dumps from builds that ran out of memory.
 *.hprof
+
+# iPhone signing key for Codemagic (paste into Codemagic, never commit)
+*.pem
+*.p8

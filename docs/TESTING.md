@@ -32,57 +32,68 @@ There's no Mac here, so Codemagic builds the iPhone app in the cloud and
 uploads it to TestFlight. The app's side is ready; these are the account
 steps, in order. Each says what to send the developer, if anything.
 
-1. **Apple Developer Program** (developer.apple.com/programs, $99/year).
-   An individual is quickest (a day or two); an organisation needs the
-   D-U-N-S number. Wait for the "Welcome" email before going on.
-2. **Register the app ID**: developer.apple.com → Certificates,
-   Identifiers & Profiles → **Identifiers → +** → App IDs → App. Bundle ID
-   *Explicit* `in.artonym.artonym`; tick **Push Notifications** and
-   **Sign in with Apple**.
-3. **Create the app**: App Store Connect → Apps → **+ → New App**. iOS,
-   name *Art and Artist*, the bundle ID above, SKU `artonym-ios`, full
-   access. Note its **Apple ID** (a number on the App Information page).
-4. **API key for Codemagic**: App Store Connect → Users and Access →
-   **Integrations → App Store Connect API → +**, name *Codemagic*, access
-   *App Manager*. Download the `.p8` (only possible once) and note the
-   Issuer ID and Key ID. Keep these to yourself; they go into Codemagic.
-5. **Firebase for iPhone** (needed before the first build):
-   - console.firebase.google.com → **art-n-artist → Project settings →
-     General → Add app → iOS**, bundle ID `in.artonym.artonym`. Download
-     `GoogleService-Info.plist`; skip the remaining Firebase steps (the app
-     already has them).
-   - Notifications: developer.apple.com → **Keys → +**, tick *Apple Push
-     Notifications service (APNs)*, download the `.p8` and note its Key ID
-     and your Team ID. Firebase → **Project settings → Cloud Messaging →
-     Apple app configuration → APNs authentication key → Upload**.
-6. **GitHub**: create an empty **private** repository and send the developer its
-   address; the developer pushes the project. The keys and passwords stay out of
-   it (they're git-ignored).
-7. **Codemagic** (codemagic.io, sign up with GitHub, add the repository):
-   - **Team integrations → Developer Portal → Connect**: the key from
-     step 4, named exactly `art_and_artist_asc`.
-   - **Code signing identities → iOS certificates → Generate
-     certificate**, type *Apple Distribution*. Codemagic keeps it.
-   - **Profile**: developer.apple.com → **Profiles → +** → *App Store
-     Connect* → app ID `in.artonym.artonym` → the certificate Codemagic
-     just made → name *Art and Artist App Store*. Then Codemagic → **Code
-     signing identities → iOS provisioning profiles → Fetch profiles** and
-     add it.
-   - **Environment variables**, group `art_and_artist`, each marked
-     *Secret*:
+1. **Apple ID**: appleid.apple.com → *Create your Apple ID* (or use the
+   one from an iPhone). Turn on **two-factor authentication**; Apple
+   requires it.
+2. **Apple Developer Program** (about ₹8,700 / $99 a year). Easiest from
+   an iPhone: install Apple's **Apple Developer** app → Account → *Enroll
+   Now*; it checks a government ID and takes card payment. Or
+   developer.apple.com/programs/enroll on a computer.
+   - *Individual*: your own name shows as the seller; approved in a day or
+     two.
+   - *Organisation* (Artonym's name shows): needs the company's D-U-N-S
+     number and a company website/email; a week or more.
+   Wait for the "Welcome to the Apple Developer Program" email.
+3. **Register the app ID**: developer.apple.com/account → Certificates,
+   Identifiers & Profiles → **Identifiers → +** → App IDs → App. Description
+   *Art and Artist*, Bundle ID *Explicit* `in.artonym.artonym`; tick **Push
+   Notifications** and **Sign in with Apple** → Continue → Register.
+4. **Create the app**: appstoreconnect.apple.com → Apps → **+ → New App**.
+   iOS, name *Art and Artist* (if taken, *Art and Artist by Artonym*),
+   language English, the bundle ID above, SKU `artonym-ios`, full access.
+   Then App Information → note the **Apple ID** (a 10-digit number).
+5. **API key for Codemagic**: App Store Connect → Users and Access →
+   **Integrations → App Store Connect API** (request access the first
+   time) → **+**, name *Codemagic*, access *App Manager*. Download the
+   `.p8` (only possible once; keep it in `C:\Users\AKSHAY\dev\keys`) and
+   note the **Issuer ID** and **Key ID**.
+6. **Push notifications key**: developer.apple.com → **Keys → +**, name
+   *Push*, tick *Apple Push Notifications service (APNs)* → Continue →
+   Register → download the `.p8` (also once only; keep it in `dev\keys`).
+   Note its **Key ID** and your **Team ID** (top right of the page).
+7. **Firebase for iPhone**: console.firebase.google.com → **art-n-artist →
+   ⚙ Project settings → General → Add app → iOS**, bundle ID
+   `in.artonym.artonym` → Register → download `GoogleService-Info.plist`;
+   skip the remaining Firebase steps. Then **Project settings → Cloud
+   Messaging → Apple app configuration → APNs authentication key →
+   Upload**: the `.p8` from step 6 with its Key ID and Team ID.
+8. **Codemagic** (codemagic.io → sign up with GitHub; the code is in
+   `github.com/akshay-varma-22/Art-and-Artist-V2`):
+   - **Add application** → GitHub → *Art-and-Artist-V2* → *Flutter App*.
+   - **Integrations** (personal: user settings; team: Team settings) →
+     **Developer Portal → Connect**: name exactly `art_and_artist_asc`,
+     the Issuer ID, Key ID and `.p8` from step 5.
+   - The app's **Environment variables** tab: add each of these with group
+     `art_and_artist`, ticked **Secure**:
      - `APP_ENV_JSON`: the contents of `mobile/env/dev.json`.
-     - `GOOGLE_SERVICE_INFO_PLIST`: the contents of the file from step 5.
-     - `APP_STORE_APPLE_ID`: the number from step 3.
-   - **Start new build** → workflow *iPhone build for TestFlight*. About
-     20 minutes; it uploads to TestFlight. If it fails, send the developer the
-     log (the step that went red).
-8. **Encryption question**: the first build shows "Missing Compliance" in
+     - `GOOGLE_SERVICE_INFO_PLIST`: the contents of the file from step 7
+       (open it in Notepad).
+     - `APP_STORE_APPLE_ID`: the number from step 4.
+     - `CERTIFICATE_PRIVATE_KEY`: the contents of
+       `C:\Users\AKSHAY\dev\keys\ios-signing-key.pem` (Notepad), including
+       the BEGIN/END lines.
+   - The build makes the Apple certificate and App Store profile itself;
+     nothing to create on Apple's site.
+   - **Start new build** → branch `main` → *iPhone build for TestFlight*.
+     About 20 minutes; it uploads to TestFlight. If it fails, send the developer
+     the last lines of the step that went red.
+9. **Encryption question**: the first build shows "Missing Compliance" in
    TestFlight. The app's messages use standard end-to-end encryption, so
    answer that it uses encryption, with standard algorithms. (Apple asks
    for each new build until the answer is saved in the app's settings.)
-9. **Ask the developer to deploy the `push` function**: it now adds the iPhone
+10. **Ask the developer to deploy the `push` function**: it now adds the iPhone
    sound and groups a conversation's notifications.
-10. **TestFlight** (App Store Connect → your app → TestFlight):
+11. **TestFlight** (App Store Connect → your app → TestFlight):
     - *Internal testing*: people on your App Store Connect team (Users and
       Access), up to 100, no review. Good for a first look yourself.
     - *External testing*, for friends: **+** next to External Testing,

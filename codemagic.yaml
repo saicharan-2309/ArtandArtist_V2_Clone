@@ -4,7 +4,8 @@
 # Secrets live in Codemagic, never in this file:
 #   - environment group `art_and_artist`: APP_ENV_JSON (the contents of
 #     mobile/env/dev.json, later prod.json), GOOGLE_SERVICE_INFO_PLIST
-#     (Firebase's iOS config) and APP_STORE_APPLE_ID
+#     (Firebase's iOS config), APP_STORE_APPLE_ID and CERTIFICATE_PRIVATE_KEY
+#     (the signing key, kept outside the project in dev/keys)
 #   - an App Store Connect API key, added under Team integrations, named
 #     `art_and_artist_asc` below.
 
@@ -21,9 +22,6 @@ workflows:
       flutter: 3.47.7
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: in.artonym.artonym
     scripts:
       - name: App settings
         script: |
@@ -39,7 +37,19 @@ workflows:
         # any CocoaPods) itself.
         script: cd mobile && flutter pub get
       - name: Signing
-        script: xcode-project use-profiles
+        # Makes (first time) or reuses the Apple Distribution certificate and
+        # App Store profile through the API key; nothing to set up by hand.
+        # CERTIFICATE_PRIVATE_KEY is the certificate's key, kept in the group.
+        script: |
+          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
+            echo "Missing CERTIFICATE_PRIVATE_KEY in the art_and_artist group (docs/TESTING.md)"
+            exit 1
+          fi
+          keychain initialize
+          app-store-connect fetch-signing-files in.artonym.artonym \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Build
         script: |
           cd mobile
