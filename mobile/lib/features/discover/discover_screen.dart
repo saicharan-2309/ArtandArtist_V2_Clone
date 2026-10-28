@@ -135,7 +135,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
                 SliverPersistentHeader(
                   pinned: true,
-                  delegate: DiscoverHeaderDelegate(grow: textGrow(context)),
+                  delegate: DiscoverHeaderDelegate(
+                    grow: textGrow(context),
+                    dark: Theme.of(context).brightness == Brightness.dark,
+                  ),
                 ),
                 SliverPadding(
                   padding: EdgeInsets.only(

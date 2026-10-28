@@ -63,15 +63,21 @@ class ComposeFrame extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: canPublish ? AppColors.action : const Color(0xFFA3A4A8),
+                color: canPublish
+                    ? AppColors.action
+                    : AppColors.dark
+                    ? AppColors.fillStrong
+                    : const Color(0xFFA3A4A8),
                 borderRadius: BorderRadius.circular(AppRadii.pill),
               ),
-              child: const Text(
+              child: Text(
                 'Post',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: !canPublish && AppColors.dark
+                      ? AppColors.text3
+                      : Colors.white,
                 ),
               ),
             ),

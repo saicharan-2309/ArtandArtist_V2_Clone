@@ -187,7 +187,9 @@ class GlassTabBar extends StatelessWidget {
                                   color: AppColors.accent,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: AppColors.dark
+                                        ? AppColors.fillStrong
+                                        : Colors.white,
                                     width: 2,
                                   ),
                                 ),

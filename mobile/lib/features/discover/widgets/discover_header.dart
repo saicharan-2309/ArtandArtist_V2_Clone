@@ -15,9 +15,12 @@ import '../discover_data.dart';
 /// under the large "Discover" title as the page scrolls.
 class DiscoverHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// [grow]: the phone's text size (see textGrow); the chips grow with it.
-  const DiscoverHeaderDelegate({this.grow = 1});
+  /// [dark]: the theme it was built for. A pinned header is only rebuilt
+  /// when its delegate changes, so switching theme must change it.
+  const DiscoverHeaderDelegate({this.grow = 1, this.dark = false});
 
   final double grow;
+  final bool dark;
 
   double get _height => 4.0 + 58 + 107 * grow;
 
@@ -29,7 +32,7 @@ class DiscoverHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant DiscoverHeaderDelegate oldDelegate) =>
-      oldDelegate.grow != grow;
+      oldDelegate.grow != grow || oldDelegate.dark != dark;
 
   @override
   Widget build(
