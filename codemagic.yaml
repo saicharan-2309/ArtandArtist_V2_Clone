@@ -100,9 +100,10 @@ workflows:
             --dart-define-from-file=env/build.json \
             --build-number=$BUILD \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: Upload to TestFlight
+        # Uploads only; adding testers and Beta App Review are done in App
+        # Store Connect. A script step shows Apple's own error if it fails.
+        script: |
+          app-store-connect publish --path mobile/build/ios/ipa/*.ipa
     artifacts:
       - mobile/build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
