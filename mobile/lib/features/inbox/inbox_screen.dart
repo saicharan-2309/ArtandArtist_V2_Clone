@@ -279,20 +279,12 @@ class _ThreadRow extends ConsumerWidget {
     final showAction =
         action != null && !ref.watch(quickRepliedProvider).contains(c.id);
 
-    final Widget badge;
-    if (isOrg) {
-      badge = OrgMark(catalog.org(c.withId).initials);
-    } else {
-      final p = catalog.person(c.withId);
-      badge = Avatar(p.photo, size: 28, initials: p.initials);
-    }
-
     return Pressable(
       scale: 0.99,
       semanticLabel: unread ? '$name, unread' : name,
       onTap: () => context.push(Paths.conversation(c.id)),
       child: _RowLayout(
-        thumb: _Thumb(media: c.media, badge: badge),
+        thumb: _ProfileSquare(c.withId),
         children: [
           Row(
             children: [
@@ -458,6 +450,46 @@ class _Thumb extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Who the chat is with, as a rounded square: their profile photo, or
+/// their initials when they have none (a production's mark).
+class _ProfileSquare extends ConsumerWidget {
+  const _ProfileSquare(this.id);
+
+  final String id;
+
+  static const _size = 56.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(catalogProvider);
+    if (catalog.isOrg(id)) {
+      return OrgMark(catalog.org(id).initials, size: _size);
+    }
+    final p = catalog.person(id);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.m),
+      child: SizedBox.square(
+        dimension: _size,
+        child: p.photo != null
+            ? AppPhoto(p.photo)
+            : ColoredBox(
+                color: AppColors.fillStrong,
+                child: Center(
+                  child: Text(
+                    p.initials,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }

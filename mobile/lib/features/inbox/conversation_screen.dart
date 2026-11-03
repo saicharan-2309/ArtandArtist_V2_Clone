@@ -34,6 +34,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final _field = TextEditingController();
   final _scroll = ScrollController();
 
+  /// Messages on screen at the last build; -1 before the first.
+  int _shown = -1;
+
   @override
   void initState() {
     super.initState();
@@ -56,15 +59,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (text.isEmpty) return;
     ref.read(conversationsProvider.notifier).send(widget.id, text);
     _field.clear();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+  }
+
+  /// To the newest message: at once on opening, smoothly after that.
+  void _toLatest({required bool animate}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final end = _scroll.position.maxScrollExtent;
+    if (animate) {
+      _scroll.animateTo(
+        end,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    } else {
+      _scroll.jumpTo(end);
+      // Cards and photos can settle a frame later.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
+    }
   }
 
   @override
@@ -85,6 +100,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           child: Text('Conversation unavailable', style: AppText.sectionTitle),
         ),
       );
+    }
+    // Opens on the newest message, and follows new ones while the person
+    // is at the bottom (or just sent one); scrolled up, it stays put.
+    if (c.messages.length != _shown) {
+      final opening = _shown < 0;
+      final atEnd = !_scroll.hasClients || _scroll.position.extentAfter < 200;
+      final mine = c.messages.lastOrNull?.fromMe ?? false;
+      _shown = c.messages.length;
+      if (opening || atEnd || mine) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _toLatest(animate: !opening),
+        );
+      }
     }
     final catalog = ref.watch(catalogProvider);
     final isOrg = catalog.isOrg(c.withId);
