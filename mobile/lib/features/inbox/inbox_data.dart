@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import '../../core/router/routes.dart';
 import '../../data/sync.dart';
 import '../../data/personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,29 +60,62 @@ class Conversations extends Notifier<List<Conversation>> {
     ref.read(dbSyncProvider).clearConversation(id, c.asId);
   }
 
-  void send(String id, String text) {
-    ref.read(dbSyncProvider).sendMessage(id, byId(id)?.asId, text);
-    _send(id, text);
+  void send(String id, String text, {String? replyTo}) {
+    final messageId = newMessageId();
+    ref
+        .read(dbSyncProvider)
+        .sendMessage(id, byId(id)?.asId, text, id: messageId, replyTo: replyTo);
+    _update(
+      id,
+      (c) => c.copyWith(
+        unread: 0,
+        updated: 'now',
+        messages: [
+          ...c.messages,
+          Message(
+            id: messageId,
+            fromMe: true,
+            text: text,
+            time: 'now',
+            replyTo: replyTo,
+          ),
+        ],
+      ),
+    );
   }
 
-  void _send(String id, String text) => _update(
-    id,
-    (c) => c.copyWith(
-      unread: 0,
-      updated: 'now',
-      messages: [
-        ...c.messages,
-        Message(
-          id: 'm${c.messages.length + 1}',
-          fromMe: true,
-          text: text,
-          time: 'now',
-          // Signed in, everything sent is encrypted.
-          encrypted: ref.read(personalProvider) != null,
-        ),
-      ],
-    ),
-  );
+  /// Takes back [messageId], which the viewer sent, for everyone.
+  void unsend(String messageId) {
+    unsent(messageId);
+    ref.read(dbSyncProvider).unsendMessage(messageId);
+  }
+
+  /// [messageId] was unsent (here or by the other side).
+  void unsent(String messageId) => state = [
+    for (final c in state)
+      c.messages.any((m) => m.id == messageId)
+          ? c.copyWith(
+              messages: [
+                for (final m in c.messages)
+                  m.id == messageId ? m.asUnsent() : m,
+              ],
+            )
+          : c,
+  ];
+
+  /// Deletes [messageId] from the viewer's side only.
+  void hide(String id, String messageId) {
+    _update(
+      id,
+      (c) => c.copyWith(
+        messages: [
+          for (final m in c.messages)
+            if (m.id != messageId) m,
+        ],
+      ),
+    );
+    ref.read(dbSyncProvider).hideMessage(messageId);
+  }
 
   /// Returns the existing thread with [withId] about the same thing, or
   /// starts a new one at the top of the inbox.
@@ -142,7 +178,7 @@ class Conversations extends Notifier<List<Conversation>> {
           fromMe: fromMe,
           text: text,
           time: at == null ? 'now' : PersonalRepository.clock(at),
-          encrypted: m['encrypted'] == true,
+          replyTo: m['reply_to'] as String?,
         ),
       ],
     );
@@ -166,6 +202,28 @@ class InboxWho extends Notifier<String> {
   @override
   String build() => ref.watch(actingProvider);
   void set(String v) => state = v;
+}
+
+/// A message as one line: something shared reads as what it is.
+String previewOf(String text) {
+  final shared = Paths.shared(text);
+  if (shared == null) return text;
+  return switch (shared.path.split('/')[1]) {
+    'post' => 'Shared a post',
+    'person' || 'org' => 'Shared a profile',
+    'project' => 'Shared a project',
+    'opportunity' => 'Shared a role',
+    _ => 'Shared an event',
+  };
+}
+
+/// A message id made on the phone, like the database's own.
+String newMessageId() {
+  final r = Random.secure();
+  return [
+    for (var i = 0; i < 16; i++)
+      r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 }
 
 final inboxWhoProvider = NotifierProvider<InboxWho, String>(InboxWho.new);

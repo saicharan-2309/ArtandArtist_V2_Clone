@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -7,6 +8,8 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
@@ -35,6 +38,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   /// Messages on screen at the last build; -1 before the first.
   int _shown = -1;
 
+  /// The message being replied to.
+  Message? _replying;
+
+  /// Each message's place, to jump to the one a reply quotes.
+  final _keys = <String, GlobalKey>{};
+  GlobalKey _keyFor(String id) => _keys[id] ??= GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +58,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void dispose() {
     _field.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -55,8 +66,112 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void _send() {
     final text = _field.text.trim();
     if (text.isEmpty) return;
-    ref.read(conversationsProvider.notifier).send(widget.id, text);
+    ref
+        .read(conversationsProvider.notifier)
+        .send(widget.id, text, replyTo: _replying?.id);
     _field.clear();
+    if (_replying != null) setState(() => _replying = null);
+  }
+
+  final _focus = FocusNode();
+
+  void _replyTo(Message m) {
+    setState(() => _replying = m);
+    _focus.requestFocus();
+  }
+
+  /// Scrolls to [id] (what a reply quotes), if it's still in the chat.
+  void _show(String id) {
+    final at = _keys[id]?.currentContext;
+    if (at == null) return;
+    Scrollable.ensureVisible(
+      at,
+      alignment: 0.3,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Reply, copy, unsend (their own) or delete for themselves.
+  void _messageOptions(Message m, String name) {
+    final convos = ref.read(conversationsProvider.notifier);
+    showAppSheet<void>(
+      context,
+      title: '',
+      builder: (sheet) => Group(
+        children: [
+          if (!m.unsent) ...[
+            GroupRow(
+              icon: LucideIcons.reply,
+              label: 'Reply',
+              onTap: () {
+                Navigator.pop(sheet);
+                _replyTo(m);
+              },
+            ),
+            GroupRow(
+              icon: LucideIcons.copy,
+              label: 'Copy',
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: m.text));
+                Navigator.pop(sheet);
+                showToast(context, 'Copied');
+              },
+            ),
+          ],
+          if (m.fromMe && !m.unsent)
+            GroupRow(
+              icon: LucideIcons.undo2,
+              label: 'Unsend',
+              danger: true,
+              onTap: () async {
+                Navigator.pop(sheet);
+                final sure = await showAppSheet<bool>(
+                  context,
+                  title: 'Unsend this message?',
+                  builder: (s) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        "It's removed for everyone in this chat. ${name.split(' ').first} sees that a message was unsent.",
+                        style: AppText.body,
+                      ),
+                      const SizedBox(height: 18),
+                      AppButton(
+                        'Unsend',
+                        size: ButtonSize.l,
+                        variant: ButtonVariant.solidDanger,
+                        onTap: () => Navigator.pop(s, true),
+                      ),
+                      const SizedBox(height: 8),
+                      AppButton(
+                        'Cancel',
+                        size: ButtonSize.l,
+                        variant: ButtonVariant.plain,
+                        onTap: () => Navigator.pop(s, false),
+                      ),
+                    ],
+                  ),
+                );
+                if (sure != true) return;
+                convos.unsend(m.id);
+                if (_replying?.id == m.id) setState(() => _replying = null);
+              },
+            ),
+          GroupRow(
+            icon: LucideIcons.trash2,
+            label: 'Delete for me',
+            danger: true,
+            onTap: () {
+              Navigator.pop(sheet);
+              convos.hide(widget.id, m.id);
+              if (_replying?.id == m.id) setState(() => _replying = null);
+              showToast(context, 'Deleted for you');
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   /// To the newest message: at once on opening, smoothly after that.
@@ -203,10 +318,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     _Bubble(
                       m,
                       c.withId,
+                      key: _keyFor(m.id),
                       // Their photo once, by the last of a run of theirs.
                       last:
                           i == c.messages.length - 1 ||
                           c.messages[i + 1].fromMe != m.fromMe,
+                      quote: m.replyTo == null
+                          ? null
+                          : _Quoted.of(
+                              c.messages
+                                  .where((x) => x.id == m.replyTo)
+                                  .firstOrNull,
+                              name,
+                            ),
+                      onQuoteTap: m.replyTo == null
+                          ? null
+                          : () => _show(m.replyTo!),
+                      onReply: m.unsent ? null : () => _replyTo(m),
+                      onLongPress: () => _messageOptions(m, name),
                     ),
                   ],
                   if (c.messages.isEmpty && c.context.refId == 'direct')
@@ -261,8 +390,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     style: AppText.small,
                   ),
                 ),
+              if (_replying case final r?)
+                _ReplyBar(
+                  quoted: _Quoted.of(r, name),
+                  onClose: () => setState(() => _replying = null),
+                ),
               _Composer(
                 field: _field,
+                focus: _focus,
                 name: name,
                 onSend: _field.text.trim().isEmpty ? null : _send,
               ),
@@ -355,8 +490,90 @@ class _ContextCard extends ConsumerWidget {
   }
 }
 
+/// Who and what a reply quotes; [text] stands in when it's gone.
+class _Quoted {
+  const _Quoted(this.who, this.text, {this.gone = false});
+
+  final String who;
+  final String text;
+  final bool gone;
+
+  static _Quoted of(Message? m, String name) => m == null
+      ? const _Quoted('', 'Original message deleted', gone: true)
+      : _Quoted(
+          m.fromMe ? 'You' : name.split(' ').first,
+          previewOf(m.text),
+          gone: m.unsent,
+        );
+}
+
+/// The quoted message, inside a reply's bubble or above the composer.
+class _QuoteBlock extends StatelessWidget {
+  const _QuoteBlock(this.q, {required this.onMine});
+
+  final _Quoted q;
+
+  /// On the viewer's own (filled) bubble.
+  final bool onMine;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = onMine ? Colors.white : AppColors.text;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        color: onMine
+            ? Colors.white.withValues(alpha: 0.16)
+            : AppColors.bg.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(AppRadii.s),
+        border: Border(
+          left: BorderSide(
+            color: onMine ? Colors.white : AppColors.accent,
+            width: 3,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (q.who.isNotEmpty)
+            Text(
+              q.who,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          Text(
+            q.text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.3,
+              fontStyle: q.gone ? FontStyle.italic : null,
+              color: fg.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m, this.withId, {required this.last});
+  const _Bubble(
+    this.m,
+    this.withId, {
+    required this.last,
+    this.quote,
+    this.onQuoteTap,
+    this.onReply,
+    this.onLongPress,
+    super.key,
+  });
 
   final Message m;
   final String withId;
@@ -364,58 +581,201 @@ class _Bubble extends StatelessWidget {
   /// The last of a run from the same side: their photo goes beside it.
   final bool last;
 
+  /// What this message replies to.
+  final _Quoted? quote;
+  final VoidCallback? onQuoteTap;
+
+  /// Swiped right: reply to it. Null for an unsent message.
+  final VoidCallback? onReply;
+  final VoidCallback? onLongPress;
+
   static const _avatar = 28.0;
 
   @override
   Widget build(BuildContext context) {
-    final shared = Paths.shared(m.text);
-    final bubble = ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: (MediaQuery.sizeOf(context).width - 40) * 0.8,
-      ),
-      child: shared != null
-          ? SharedCard(path: shared.path, label: shared.label)
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: m.fromMe ? AppColors.action : AppColors.fill,
-                borderRadius: BorderRadius.circular(AppRadii.l),
-              ),
+    final shared = m.unsent ? null : Paths.shared(m.text);
+    final quoted = quote == null
+        ? null
+        : GestureDetector(
+            onTap: onQuoteTap,
+            child: _QuoteBlock(quote!, onMine: m.fromMe && shared == null),
+          );
+    final Widget content;
+    if (m.unsent) {
+      content = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.l),
+          border: Border.all(color: AppColors.fillStrong),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.ban, size: 15, color: AppColors.text2),
+            const SizedBox(width: 6),
+            Flexible(
               child: Text(
-                m.text,
+                m.fromMe ? 'You unsent a message' : Message.unsentText,
                 style: TextStyle(
-                  fontSize: 17,
-                  height: 1.38,
-                  color: m.fromMe ? Colors.white : AppColors.text,
+                  fontSize: 15,
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.text2,
                 ),
               ),
             ),
+          ],
+        ),
+      );
+    } else if (shared != null) {
+      content = Column(
+        crossAxisAlignment: m.fromMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (quoted != null) ...[
+            SizedBox(width: 240, child: quoted),
+            const SizedBox(height: 4),
+          ],
+          SharedCard(path: shared.path, label: shared.label),
+        ],
+      );
+    } else {
+      content = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: m.fromMe ? AppColors.action : AppColors.fill,
+          borderRadius: BorderRadius.circular(AppRadii.l),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (quoted != null) ...[quoted, const SizedBox(height: 6)],
+            Text(
+              m.text,
+              style: TextStyle(
+                fontSize: 17,
+                height: 1.38,
+                color: m.fromMe ? Colors.white : AppColors.text,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final bubble = GestureDetector(
+      onLongPress: onLongPress,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width - 40) * 0.8,
+        ),
+        child: content,
+      ),
     );
 
-    if (m.fromMe) {
-      return Align(alignment: Alignment.centerRight, child: bubble);
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        last
-            ? ExcludeSemantics(child: PartyAvatar(withId, size: _avatar))
-            : const SizedBox(width: _avatar),
-        const SizedBox(width: 8),
-        Flexible(child: bubble),
-      ],
-    );
+    final Widget row = m.fromMe
+        ? Align(alignment: Alignment.centerRight, child: bubble)
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              last
+                  ? ExcludeSemantics(child: PartyAvatar(withId, size: _avatar))
+                  : const SizedBox(width: _avatar),
+              const SizedBox(width: 8),
+              Flexible(child: bubble),
+            ],
+          );
+    return onReply == null ? row : _SwipeToReply(onReply: onReply!, child: row);
   }
+}
+
+/// Drag a message right to reply to it, as in WhatsApp.
+class _SwipeToReply extends StatefulWidget {
+  const _SwipeToReply({required this.onReply, required this.child});
+
+  final VoidCallback onReply;
+  final Widget child;
+
+  @override
+  State<_SwipeToReply> createState() => _SwipeToReplyState();
+}
+
+class _SwipeToReplyState extends State<_SwipeToReply> {
+  double _dx = 0;
+  static const _trigger = 56.0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onHorizontalDragUpdate: (d) =>
+        setState(() => _dx = (_dx + d.delta.dx).clamp(0, _trigger * 1.3)),
+    onHorizontalDragEnd: (_) {
+      if (_dx >= _trigger) {
+        HapticFeedback.selectionClick();
+        widget.onReply();
+      }
+      setState(() => _dx = 0);
+    },
+    onHorizontalDragCancel: () => setState(() => _dx = 0),
+    child: Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        Opacity(
+          opacity: (_dx / _trigger).clamp(0, 1),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Icon(LucideIcons.reply, size: 20, color: AppColors.text2),
+          ),
+        ),
+        AnimatedContainer(
+          duration: Duration(milliseconds: _dx == 0 ? 180 : 0),
+          transform: Matrix4.translationValues(_dx, 0, 0),
+          child: widget.child,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Above the composer while replying: what's being answered, and ✕.
+class _ReplyBar extends StatelessWidget {
+  const _ReplyBar({required this.quoted, required this.onClose});
+
+  final _Quoted quoted;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+    child: Row(
+      children: [
+        Expanded(
+          child: _QuoteBlock(
+            _Quoted(
+              'Replying to ${quoted.who}',
+              quoted.text,
+              gone: quoted.gone,
+            ),
+            onMine: false,
+          ),
+        ),
+        IconBtn(LucideIcons.x, label: 'Cancel reply', onTap: onClose),
+      ],
+    ),
+  );
 }
 
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.field,
+    required this.focus,
     required this.name,
     required this.onSend,
   });
 
   final TextEditingController field;
+  final FocusNode focus;
   final String name;
   final VoidCallback? onSend;
 
@@ -430,6 +790,7 @@ class _Composer extends StatelessWidget {
               height: 44,
               child: TextField(
                 controller: field,
+                focusNode: focus,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => onSend?.call(),
                 style: const TextStyle(fontSize: 17),

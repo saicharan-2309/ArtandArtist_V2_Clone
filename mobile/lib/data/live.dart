@@ -54,6 +54,12 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
           if (!received) refresh();
         },
       )
+      .onBroadcast(
+        event: 'message_unsent',
+        callback: (m) => ref
+            .read(conversationsProvider.notifier)
+            .unsent(body(m)['id'] as String),
+      )
       .onBroadcast(event: 'notification', callback: (_) => refresh())
       .onBroadcast(event: 'changed', callback: (_) => refresh())
       .subscribe((status, error) {

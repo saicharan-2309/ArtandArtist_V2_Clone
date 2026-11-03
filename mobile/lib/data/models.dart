@@ -517,12 +517,32 @@ class Message {
     required this.time,
     this.senderName,
     this.encrypted = false,
+    this.replyTo,
+    this.unsent = false,
   });
 
   final String id;
   final bool fromMe;
   final String text;
   final String time;
+
+  /// The message this one replies to.
+  final String? replyTo;
+
+  /// Taken back by the sender: nothing left to show but that it was.
+  final bool unsent;
+
+  Message asUnsent() => Message(
+    id: id,
+    fromMe: fromMe,
+    text: unsentText,
+    time: time,
+    senderName: senderName,
+    replyTo: replyTo,
+    unsent: true,
+  );
+
+  static const unsentText = 'This message was unsent';
 
   /// Sent encrypted. Older messages weren't.
   final bool encrypted;

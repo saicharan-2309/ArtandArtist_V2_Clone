@@ -126,7 +126,7 @@ class PersonalRepository {
           .from('messages')
           .select(
             'id, conversation_id, sender_id, as_house_id, body, envelope, '
-            'quick_reply, created_at',
+            'quick_reply, reply_to, unsent_at, created_at',
           )
           .order('created_at', ascending: true),
       _db
@@ -147,6 +147,7 @@ class PersonalRepository {
       _db
           .rpc<List<dynamic>>('my_profile_details')
           .then((r) => [for (final x in r) (x as Map).cast<String, dynamic>()]),
+      _db.from('message_hides').select('message_id'),
     ]);
     final [
       parties,
@@ -157,7 +158,9 @@ class PersonalRepository {
       blocks,
       ownRow,
       ownDetails,
+      hides,
     ] = results;
+    final hidden = {for (final h in hides) h['message_id'] as String};
     // Messages sent before they were stored readable were locked on the
     // phone: open those here.
     await MessageKeys.prepare(me);
@@ -169,7 +172,9 @@ class PersonalRepository {
     ]);
     final texts = {
       for (final (i, m) in messages.indexed)
-        m['id'] as String: opened[i] ?? cantOpen,
+        m['id'] as String: m['unsent_at'] != null
+            ? Message.unsentText
+            : opened[i] ?? cantOpen,
     };
     // The ones they sent become readable on every phone (theirs and the
     // other side's). Only the sender can do this.
@@ -249,6 +254,8 @@ class PersonalRepository {
     }
     final msgs = <String, List<Map<String, dynamic>>>{};
     for (final m in messages) {
+      // Deleted for themselves.
+      if (hidden.contains(m['id'])) continue;
       (msgs[m['conversation_id'] as String] ??= []).add(m);
     }
     bool mine(Map<String, dynamic> p) =>
@@ -317,6 +324,8 @@ class PersonalRepository {
                 text: texts[m['id']]!,
                 time: clock(DateTime.parse(m['created_at'] as String)),
                 encrypted: m['envelope'] != null,
+                replyTo: m['reply_to'] as String?,
+                unsent: m['unsent_at'] != null,
               ),
           ],
         ),

@@ -211,16 +211,34 @@ class DbSync {
           ..ignore();
   }
 
-  void sendMessage(String conversationId, String? asHouse, String text) =>
-      _run('message', (db, me) async {
-        final conversation = await _real(conversationId);
-        await db.from('messages').insert({
-          'conversation_id': conversation,
-          'sender_id': me,
-          'as_house_id': await _realOrNull(asHouse),
-          'body': text,
-        });
-      });
+  /// [id] is made on the phone, so a reply to it can be sent at once.
+  void sendMessage(
+    String conversationId,
+    String? asHouse,
+    String text, {
+    required String id,
+    String? replyTo,
+  }) => _run('message', (db, me) async {
+    final conversation = await _real(conversationId);
+    await db.from('messages').insert({
+      'id': id,
+      'conversation_id': conversation,
+      'sender_id': me,
+      'as_house_id': await _realOrNull(asHouse),
+      'body': text,
+      'reply_to': ?replyTo,
+    });
+  });
+
+  /// Takes back a message the viewer sent, for everyone.
+  void unsendMessage(String id) => _run('unsend', (db, me) async {
+    await db.rpc<void>('unsend_message', params: {'message_id': id});
+  });
+
+  /// Deletes a message for the viewer only.
+  void hideMessage(String id) => _run('hide', (db, me) async {
+    await db.from('message_hides').upsert({'person_id': me, 'message_id': id});
+  });
 
   Future<void> _mySide(
     String conversationId,
