@@ -16,17 +16,50 @@ const _docs = <LegalDoc, _Doc>{
       'We never sell your personal data and there is no advertising or tracking.',
     ],
     [
-      ('Who we are', 'Art and Artist is run by [Company legal name], [Registered office address] ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. Questions about this policy: [Contact email, e.g. privacy@artonym.in].'),
-      ('What we collect', 'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.'),
-      ('Why we use it', 'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\nTo keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\nTo fix problems: crash reports help us find and fix bugs.\n\nTo tell you about Art and Artist, only if you agreed to product emails at sign-up. You can change this in Settings.'),
-      ('Who can see what', 'Only people signed in to Art and Artist can see profiles, work, roles and projects. Your public profile is visible to members unless you make it private. Professional details marked "Productions" are visible only to people acting for verified production houses, and those marked "Only you" to no one else.\n\nYour phone number and email are never shown on your profile. Private project information stays with the production and the people it involves until the production shares it. Messages are visible only to the people in the chat. A credit becomes public only after you accept it.'),
-      ('Phone numbers and invitations', 'A production can add you to a project by your mobile number before you join. When you verify that number, you see the invitation and choose "Yes, it\'s me" or "Not me". Once you claim it, the number is removed from the production\'s record.'),
-      ('Who we share it with', 'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.'),
-      ('How long we keep it', 'We keep your data while you have an account. If you delete your account, it is deactivated straight away (no one else can see it) and deleted for good after 30 days, unless you sign in again before then to restore it.\n\nWhen an account is deleted, its profile, posts, photos, settings, sign-in and the rest of its data are erased. Some records stay without your name: messages you sent remain in the other person\'s chat history (still encrypted), and accepted credits stay on the film they belong to without a link to you. Backups are overwritten within 30 days.'),
-      ('Security', 'Data is encrypted when it travels and when it is stored, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.'),
-      ('Your rights', 'You can see and correct most of your data in the app. You can ask for a copy of your data (Settings, Account, Download your data) and delete your account (Settings, Account, Delete account). You can withdraw consent to product emails in Settings. Under India\'s Digital Personal Data Protection Act, 2023, you can also ask us about how your data is used, ask for corrections and erasure, nominate someone to act for you, and raise a grievance.\n\nGrievance Officer: [Grievance Officer name], [Grievance Officer email]. We respond within the time the law sets. If you aren\'t satisfied, you can complain to the Data Protection Board of India.'),
-      ('Age', 'Art and Artist is for people aged 18 and over. We don\'t knowingly collect data from anyone younger; if we learn we have, we delete it.'),
-      ('Changes to this policy', 'If we change this policy in a way that matters, we tell you in the app and ask you to agree again before you continue. The version and date are at the top.'),
+      (
+        'Who we are',
+        'Art and Artist is run by [Company legal name], [Registered office address] ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. Questions about this policy: [Contact email, e.g. privacy@artonym.in].',
+      ),
+      (
+        'What we collect',
+        'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.',
+      ),
+      (
+        'Why we use it',
+        'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\nTo keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\nTo fix problems: crash reports help us find and fix bugs.\n\nTo tell you about Art and Artist, only if you agreed to product emails at sign-up. You can change this in Settings.',
+      ),
+      (
+        'Who can see what',
+        'Only people signed in to Art and Artist can see profiles, work, roles and projects. Your public profile is visible to members unless you make it private. Professional details marked "Productions" are visible only to people acting for verified production houses, and those marked "Only you" to no one else.\n\nYour phone number and email are never shown on your profile. Private project information stays with the production and the people it involves until the production shares it. Messages are visible only to the people in the chat. A credit becomes public only after you accept it.',
+      ),
+      (
+        'Phone numbers and invitations',
+        'A production can add you to a project by your mobile number before you join. When you verify that number, you see the invitation and choose "Yes, it\'s me" or "Not me". Once you claim it, the number is removed from the production\'s record.',
+      ),
+      (
+        'Who we share it with',
+        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
+      ),
+      (
+        'How long we keep it',
+        'We keep your data while you have an account. If you delete your account, it is deactivated straight away (no one else can see it) and deleted for good after 30 days, unless you sign in again before then to restore it.\n\nWhen an account is deleted, its profile, posts, photos, settings, sign-in and the rest of its data are erased. Some records stay without your name: messages you sent remain in the other person\'s chat history (still encrypted), and accepted credits stay on the film they belong to without a link to you. Backups are overwritten within 30 days.',
+      ),
+      (
+        'Security',
+        'Data is encrypted when it travels and when it is stored, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.',
+      ),
+      (
+        'Your rights',
+        'You can see and correct most of your data in the app. You can ask for a copy of your data (Settings, Account, Download your data) and delete your account (Settings, Account, Delete account). You can withdraw consent to product emails in Settings. Under India\'s Digital Personal Data Protection Act, 2023, you can also ask us about how your data is used, ask for corrections and erasure, nominate someone to act for you, and raise a grievance.\n\nGrievance Officer: [Grievance Officer name], [Grievance Officer email]. We respond within the time the law sets. If you aren\'t satisfied, you can complain to the Data Protection Board of India.',
+      ),
+      (
+        'Age',
+        'Art and Artist is for people aged 18 and over. We don\'t knowingly collect data from anyone younger; if we learn we have, we delete it.',
+      ),
+      (
+        'Changes to this policy',
+        'If we change this policy in a way that matters, we tell you in the app and ask you to agree again before you continue. The version and date are at the top.',
+      ),
     ],
   ),
   LegalDoc.terms: _Doc(
@@ -39,16 +72,46 @@ const _docs = <LegalDoc, _Doc>{
       'Nobody may charge people to apply for a role or audition.',
     ],
     [
-      ('1. Who can use Art and Artist', 'You must be at least 18, give accurate information about who you are, and have only one personal account. You can\'t use Art and Artist if we have removed you before, or if the law doesn\'t allow you to.'),
-      ('2. Your account and identities', 'You are responsible for your account and what happens on it. Keep your sign-in, and your message backup password, safe; we can\'t recover a forgotten backup password. You may act for a production house only if it has authorised you (see "Acting for an organisation").'),
-      ('3. Credits and project records', 'Productions issue credits for the work done on their projects. You can accept a credit, ask for a correction, or say it isn\'t you. An accepted credit is part of that film\'s record: it stays on the project even if you later delete your account, without a link to you.'),
-      ('4. Roles, interest and messages', 'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. If you report a chat, you may choose to share recent messages with us so we can review it.'),
-      ('5. Content you share', 'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.'),
-      ('6. Safety, reporting and enforcement', 'Follow our Community and professional conduct guidelines. You can report people, productions, projects, roles, posts, reviews and chats, and block anyone. We review reports, most within 24 hours, and may warn, remove content, restrict features, or suspend or remove accounts. If you think we got it wrong, write to [Contact email, e.g. privacy@artonym.in] to ask for a review.'),
-      ('7. Ending your account', 'You can delete your account at any time in Settings. It is deactivated straight away and deleted after 30 days unless you sign in again. We may suspend or end accounts that break these terms, putting safety first.'),
-      ('8. Our service', 'We work to keep Art and Artist available and accurate, but we provide it "as is". We aren\'t a party to agreements between members, and we don\'t guarantee work, payment or the conduct of others. To the extent the law allows, we aren\'t liable for indirect losses. Nothing in these terms limits rights you have under consumer law.'),
-      ('9. Law and disputes', 'These terms are governed by the laws of India. Courts at [city of the registered office] have jurisdiction, subject to any rights you have to bring a claim where you live.'),
-      ('10. Changes to these terms', 'If we change these terms in a way that matters, we tell you in the app and ask you to agree again before you continue. Contact: [Company legal name], [Registered office address], [Contact email, e.g. privacy@artonym.in].'),
+      (
+        '1. Who can use Art and Artist',
+        'You must be at least 18, give accurate information about who you are, and have only one personal account. You can\'t use Art and Artist if we have removed you before, or if the law doesn\'t allow you to.',
+      ),
+      (
+        '2. Your account and identities',
+        'You are responsible for your account and what happens on it. Keep your sign-in, and your message backup password, safe; we can\'t recover a forgotten backup password. You may act for a production house only if it has authorised you (see "Acting for an organisation").',
+      ),
+      (
+        '3. Credits and project records',
+        'Productions issue credits for the work done on their projects. You can accept a credit, ask for a correction, or say it isn\'t you. An accepted credit is part of that film\'s record: it stays on the project even if you later delete your account, without a link to you.',
+      ),
+      (
+        '4. Roles, interest and messages',
+        'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. If you report a chat, you may choose to share recent messages with us so we can review it.',
+      ),
+      (
+        '5. Content you share',
+        'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.',
+      ),
+      (
+        '6. Safety, reporting and enforcement',
+        'Follow our Community and professional conduct guidelines. You can report people, productions, projects, roles, posts, reviews and chats, and block anyone. We review reports, most within 24 hours, and may warn, remove content, restrict features, or suspend or remove accounts. If you think we got it wrong, write to [Contact email, e.g. privacy@artonym.in] to ask for a review.',
+      ),
+      (
+        '7. Ending your account',
+        'You can delete your account at any time in Settings. It is deactivated straight away and deleted after 30 days unless you sign in again. We may suspend or end accounts that break these terms, putting safety first.',
+      ),
+      (
+        '8. Our service',
+        'We work to keep Art and Artist available and accurate, but we provide it "as is". We aren\'t a party to agreements between members, and we don\'t guarantee work, payment or the conduct of others. To the extent the law allows, we aren\'t liable for indirect losses. Nothing in these terms limits rights you have under consumer law.',
+      ),
+      (
+        '9. Law and disputes',
+        'These terms are governed by the laws of India. Courts at [city of the registered office] have jurisdiction, subject to any rights you have to bring a claim where you live.',
+      ),
+      (
+        '10. Changes to these terms',
+        'If we change these terms in a way that matters, we tell you in the app and ask you to agree again before you continue. Contact: [Company legal name], [Registered office address], [Contact email, e.g. privacy@artonym.in].',
+      ),
     ],
   ),
   LegalDoc.guidelines: _Doc(
@@ -61,33 +124,32 @@ const _docs = <LegalDoc, _Doc>{
       'Share only work you made or have the right to share.',
     ],
     [
-      ('Why these rules exist', 'Art and Artist works only if people can trust who they\'re dealing with. These rules protect people looking for work, the productions hiring them, and the record of who made what.'),
-      ('Not allowed', 'Impersonating anyone; fake or duplicate accounts; fake roles or productions; charging or asking for fees to apply, audition or be considered; harassment, hate, threats, sexual content or unwanted advances; sharing someone\'s private information; spam; content you don\'t have the rights to; anything illegal.'),
-      ('What happens if rules are broken', 'Depending on how serious it is: a warning, removal of the content, limits on features, suspension, or removal of the account. Serious safety risks are acted on straight away and may be reported to the authorities. To ask for a review of a decision, write to [Contact email, e.g. privacy@artonym.in].'),
+      (
+        'Why these rules exist',
+        'Art and Artist works only if people can trust who they\'re dealing with. These rules protect people looking for work, the productions hiring them, and the record of who made what.',
+      ),
+      (
+        'Not allowed',
+        'Impersonating anyone; fake or duplicate accounts; fake roles or productions; charging or asking for fees to apply, audition or be considered; harassment, hate, threats, sexual content or unwanted advances; sharing someone\'s private information; spam; content you don\'t have the rights to; anything illegal.',
+      ),
+      (
+        'What happens if rules are broken',
+        'Depending on how serious it is: a warning, removal of the content, limits on features, suspension, or removal of the account. Serious safety risks are acted on straight away and may be reported to the authorities. To ask for a review of a decision, write to [Contact email, e.g. privacy@artonym.in].',
+      ),
     ],
   ),
-  LegalDoc.blocking: _Doc(
-    legalVersion,
-    [
-      'Blocking hides you from each other: profiles, work, roles, search, interest and messages.',
-      'They aren’t told.',
-      'Shared credits stay on both profiles. Credits are a record, not a connection.',
-      'Unblock any time from their page or Settings.',
-    ],
-    [
-    ],
-  ),
-  LegalDoc.reporting: _Doc(
-    legalVersion,
-    [
-      'You can report a person, a production, a project, a role, a post, a review or a chat from its menu.',
-      'Art and Artist’s team reviews reports, most within 24 hours, and urgent safety reports first.',
-      'We don’t read chats, so we see only the messages you choose to include in a report.',
-      'The person you report is never told who reported them.',
-    ],
-    [
-    ],
-  ),
+  LegalDoc.blocking: _Doc(legalVersion, [
+    'Blocking hides you from each other: profiles, work, roles, search, interest and messages.',
+    'They aren’t told.',
+    'Shared credits stay on both profiles. Credits are a record, not a connection.',
+    'Unblock any time from their page or Settings.',
+  ], []),
+  LegalDoc.reporting: _Doc(legalVersion, [
+    'You can report a person, a production, a project, a role, a post, a review or a chat from its menu.',
+    'Art and Artist’s team reviews reports, most within 24 hours, and urgent safety reports first.',
+    'We don’t read chats, so we see only the messages you choose to include in a report.',
+    'The person you report is never told who reported them.',
+  ], []),
   LegalDoc.authority: _Doc(
     legalVersion,
     [
@@ -96,7 +158,10 @@ const _docs = <LegalDoc, _Doc>{
       'The organisation can remove your access at any time. Your own profile and credits stay yours.',
     ],
     [
-      ('Responsibility', 'By acting for an organisation you confirm you have its authority. The organisation is responsible for what is published on its behalf, and you are responsible for acting within the authority it gave you. If you lose that authority, stop acting for it; any member can be removed by the organisation.'),
+      (
+        'Responsibility',
+        'By acting for an organisation you confirm you have its authority. The organisation is responsible for what is published on its behalf, and you are responsible for acting within the authority it gave you. If you lose that authority, stop acting for it; any member can be removed by the organisation.',
+      ),
     ],
   ),
 };

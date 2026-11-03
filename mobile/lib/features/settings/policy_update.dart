@@ -62,7 +62,7 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
       rootNavigatorKey.currentContext ?? context,
       title: '',
       tall: true,
-      builder: (_) => const LegalDocBody(LegalDoc.terms),
+      builder: (_) => const LegalDocBody(LegalDoc.privacy),
     );
     if (mounted) setState(() => _reading = false);
   }
@@ -87,7 +87,7 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  "We've updated our Terms",
+                  "We've updated our Privacy Policy",
                   style: TextStyle(
                     fontSize: 28,
                     height: 1.1,
@@ -98,8 +98,8 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                 Text('What changed, in short:', style: AppText.meta),
                 const SizedBox(height: 10),
                 for (final (i, line) in const [
-                  "How credits stay on a film's record when an account is deleted",
-                  'What acting for an organisation makes you responsible for',
+                  'Messages now open on every phone you sign in to, with nothing to approve',
+                  'Messages are encrypted when they travel and when they are stored, and only the people in a chat can read it in the app',
                 ].indexed)
                   Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 0 : 8, left: 4),
@@ -134,7 +134,7 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                     child: const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Text(
-                        'Read the updated Terms',
+                        'Read the Privacy Policy',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,

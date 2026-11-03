@@ -434,7 +434,8 @@ class PersonalRepository {
 
   /// Shown for a message this phone can't open: sent to a key it no
   /// longer has.
-  static const cantOpen = "This message can't be shown on this phone.";
+  static const cantOpen =
+      'Older message. It appears once the sender opens the latest Art and Artist.';
 
   /// "18:40" today, "Yesterday 18:40", otherwise "3d".
   static String clock(DateTime t) {
