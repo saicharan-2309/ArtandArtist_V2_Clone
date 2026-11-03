@@ -319,7 +319,7 @@ class _ThreadRow extends ConsumerWidget {
             ],
           ),
           Text(
-            '${last?.fromMe ?? false ? 'You: ' : ''}${last?.text ?? 'New conversation'}',
+            '${last?.fromMe ?? false ? 'You: ' : ''}${_preview(last?.text)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -375,6 +375,20 @@ class _ThreadRow extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// The last message as one line; something shared reads as what it is.
+  static String _preview(String? text) {
+    if (text == null) return 'New conversation';
+    final shared = Paths.shared(text);
+    if (shared == null) return text;
+    return switch (shared.path.split('/')[1]) {
+      'post' => 'Shared a post',
+      'person' || 'org' => 'Shared a profile',
+      'project' => 'Shared a project',
+      'opportunity' => 'Shared a role',
+      _ => 'Shared an event',
+    };
   }
 }
 

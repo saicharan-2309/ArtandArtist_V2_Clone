@@ -35,6 +35,24 @@ abstract final class Paths {
   ).toString();
   static const newProject = '/compose/project';
   static String composeCollab(String intent) => '/compose/collab/$intent';
+
+  /// The public link for [path], for sharing outside the app.
+  static String web(String path) => 'https://$webHost$path';
+  static const webHost = 'artandartist.co.in';
+
+  /// What a shared link in a message points to: a post, profile, house,
+  /// project, role or event in the app, or null for any other text. Links
+  /// sent before the move to [webHost] count too.
+  static ({String path, String? label})? shared(String text) {
+    final m = _sharedLink.firstMatch(text.trim());
+    if (m == null) return null;
+    return (path: '/${m[2]}/${m[3]}', label: m[1]);
+  }
+
+  static final _sharedLink = RegExp(
+    r'^(?:([\s\S]+?) · )?https://artandartist\.(?:co\.)?in/'
+    r'(post|person|org|project|opportunity|event)/([A-Za-z0-9_-]+)/?$',
+  );
 }
 
 extension AppNav on BuildContext {

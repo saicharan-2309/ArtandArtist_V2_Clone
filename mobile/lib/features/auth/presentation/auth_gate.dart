@@ -1,5 +1,6 @@
 import '../../../data/e2e/keys.dart';
 import '../../e2e/message_backup.dart';
+import '../../e2e/open_messages.dart';
 import '../../../data/push.dart';
 import '../../../data/live.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
@@ -96,8 +97,8 @@ class _SignedIn extends ConsumerWidget {
           );
           return const _Waiting();
         }
-        // Their message key first: a new phone with a backup asks for the
-        // password before anything is read.
+        // Their message key first: a phone without it gets it from their
+        // other phone or the backup before anything is read.
         final keys = ref.watch(messageKeysProvider(a.personId));
         if (keys.hasError) {
           return _Failed(
@@ -108,8 +109,8 @@ class _SignedIn extends ConsumerWidget {
         switch (keys.value) {
           case null:
             return const _Waiting();
-          case KeyState.restore:
-            return RestoreMessagesScreen(
+          case KeyState.link:
+            return OpenMessagesScreen(
               personId: a.personId,
               onDone: () => ref.invalidate(messageKeysProvider(a.personId)),
             );
@@ -155,6 +156,15 @@ class _SignedIn extends ConsumerWidget {
               if (!already) return const _Waiting();
             }
             ref.watch(liveUpdatesProvider(a.personId));
+            // Another of their phones asking for the message key.
+            ref.listen(keyLinksProvider(a.personId), (_, next) {
+              for (final link in next.value ?? const <KeyLink>[]) {
+                if (_askedAbout.add(link.id)) {
+                  showLinkApprovalSheet(context, link);
+                  break;
+                }
+              }
+            });
             // A key made on this phone: offer to back it up, once.
             if (MessageKeys.offerBackup) {
               MessageKeys.offerBackup = false;
@@ -181,6 +191,9 @@ class _SignedIn extends ConsumerWidget {
       },
     );
   }
+
+  /// Requests from other phones already put to the person.
+  static final _askedAbout = <String>{};
 
   static String _firstName(String personId) =>
       Sample.people.firstWhere((p) => p.id == personId).name.split(' ').first;
@@ -252,6 +265,17 @@ class _Failed extends StatelessWidget {
 final messageKeysProvider = FutureProvider.family<KeyState, String>(
   (ref, personId) => MessageKeys.prepare(personId),
 );
+
+/// [personId]'s other phones waiting for this one to let them read. Live
+/// updates and coming back to the app ask again.
+final keyLinksProvider = FutureProvider.autoDispose
+    .family<List<KeyLink>, String>((ref, personId) async {
+      try {
+        return await MessageKeys.pendingLinks();
+      } catch (_) {
+        return const [];
+      }
+    });
 
 /// What the person's own data points to (saved items, roles they showed
 /// interest in, events they asked to attend, projects they're on), so

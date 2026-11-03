@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
@@ -348,7 +349,7 @@ Future<void> showShareSheet(
           catalog.people.any((p) => p.id == id))
         catalog.person(id),
   ].take(8).toList();
-  final url = 'https://artandartist.in$path';
+  final url = Paths.web(path);
   return showAppSheet<void>(
     context,
     title: 'Share',

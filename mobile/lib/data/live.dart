@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/auth/presentation/auth_gate.dart';
 import '../features/inbox/inbox_data.dart';
 import 'personal.dart';
 
@@ -57,6 +58,11 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
       )
       .onBroadcast(event: 'notification', callback: (_) => refresh())
       .onBroadcast(event: 'changed', callback: (_) => refresh())
+      // Another of their phones asks for the message key, or was answered.
+      .onBroadcast(
+        event: 'key_link',
+        callback: (_) => ref.invalidate(keyLinksProvider(personId)),
+      )
       .subscribe((status, error) {
         if (error != null || status != RealtimeSubscribeStatus.subscribed) {
           debugPrint('Live updates: $status ${error ?? ''}');
@@ -71,7 +77,12 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
   );
 
   // Away from the app the channel pauses; catch up on coming back.
-  final lifecycle = AppLifecycleListener(onResume: refresh);
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      refresh();
+      ref.invalidate(keyLinksProvider(personId));
+    },
+  );
 
   ref.onDispose(() {
     reload?.cancel();

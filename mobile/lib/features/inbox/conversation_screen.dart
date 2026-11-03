@@ -22,6 +22,7 @@ import '../shared/report_sheet.dart';
 import '../../data/house.dart';
 import '../house/identity_sheet.dart';
 import 'inbox_data.dart';
+import 'shared_card.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen(this.id, {super.key});
@@ -179,8 +180,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         'Messages from here on are end-to-end encrypted.',
                       )
                     else if (i > 0)
-                      const SizedBox(height: 10),
-                    _Bubble(m, c.withId),
+                      // Closer together within one person's run.
+                      SizedBox(
+                        height: c.messages[i - 1].fromMe == m.fromMe ? 4 : 12,
+                      ),
+                    _Bubble(
+                      m,
+                      c.withId,
+                      // Their photo once, by the last of a run of theirs.
+                      last:
+                          i == c.messages.length - 1 ||
+                          c.messages[i + 1].fromMe != m.fromMe,
+                    ),
                   ],
                   // Their key changed since this phone first saw it.
                   if (signedIn && !isOrg && ContactKeys.changed(c.withId))
@@ -405,41 +416,51 @@ class _ContextCard extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m, this.withId);
+  const _Bubble(this.m, this.withId, {required this.last});
 
   final Message m;
   final String withId;
 
+  /// The last of a run from the same side: their photo goes beside it.
+  final bool last;
+
+  static const _avatar = 28.0;
+
   @override
   Widget build(BuildContext context) {
+    final shared = Paths.shared(m.text);
     final bubble = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: (MediaQuery.sizeOf(context).width - 40) * 0.8,
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: m.fromMe ? AppColors.action : AppColors.fill,
-          borderRadius: BorderRadius.circular(AppRadii.l),
-        ),
-        child: Text(
-          m.text,
-          style: TextStyle(
-            fontSize: 17,
-            height: 1.38,
-            color: m.fromMe ? Colors.white : AppColors.text,
-          ),
-        ),
-      ),
+      child: shared != null
+          ? SharedCard(path: shared.path, label: shared.label)
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: m.fromMe ? AppColors.action : AppColors.fill,
+                borderRadius: BorderRadius.circular(AppRadii.l),
+              ),
+              child: Text(
+                m.text,
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.38,
+                  color: m.fromMe ? Colors.white : AppColors.text,
+                ),
+              ),
+            ),
     );
 
     if (m.fromMe) {
       return Align(alignment: Alignment.centerRight, child: bubble);
     }
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        ExcludeSemantics(child: PartyAvatar(withId, size: 28)),
+        last
+            ? ExcludeSemantics(child: PartyAvatar(withId, size: _avatar))
+            : const SizedBox(width: _avatar),
         const SizedBox(width: 8),
         Flexible(child: bubble),
       ],
