@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Locks and unlocks end-to-end encrypted messages.
+/// Locks and unlocks encrypted messages.
 ///
 /// A message is locked once with a fresh key (AES-256-GCM). That key is
 /// then locked for each reader with a key only the sender and that reader

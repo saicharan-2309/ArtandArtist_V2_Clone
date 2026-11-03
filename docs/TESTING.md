@@ -88,7 +88,7 @@ steps, in order. Each says what to send the developer, if anything.
      About 20 minutes; it uploads to TestFlight. If it fails, send the developer
      the last lines of the step that went red.
 9. **Encryption question**: the first build shows "Missing Compliance" in
-   TestFlight. The app's messages use standard end-to-end encryption, so
+   TestFlight. The app's messages use standard encryption, so
    answer that it uses encryption, with standard algorithms. (Apple asks
    for each new build until the answer is saved in the app's settings.)
 10. **Ask the developer to deploy the `push` function**: it now adds the iPhone

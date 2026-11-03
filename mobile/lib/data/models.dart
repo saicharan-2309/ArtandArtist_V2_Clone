@@ -524,7 +524,7 @@ class Message {
   final String text;
   final String time;
 
-  /// Sent end-to-end encrypted. Older messages weren't.
+  /// Sent encrypted. Older messages weren't.
   final bool encrypted;
 
   /// Who at a house sent it ("Aditi Ghosh · Konark Pictures").

@@ -1,5 +1,3 @@
-import '../../data/e2e/contacts.dart';
-import '../e2e/security_code.dart';
 import '../../data/personal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -168,8 +166,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   if (signedIn)
                     _EncryptionNote(
                       c.messages.isEmpty || c.messages.first.encrypted
-                          ? 'Messages are end-to-end encrypted. No one outside this chat, not even Art and Artist, can read them.'
-                          : 'Earlier messages in this chat aren’t end-to-end encrypted.',
+                          ? 'Messages in this chat are encrypted.'
+                          : 'Earlier messages in this chat weren’t encrypted.',
                     ),
                   for (final (i, m) in c.messages.indexed) ...[
                     if (signedIn &&
@@ -177,7 +175,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         m.encrypted &&
                         !c.messages[i - 1].encrypted)
                       const _EncryptionNote(
-                        'Messages from here on are end-to-end encrypted.',
+                        'Messages from here on are encrypted.',
                       )
                     else if (i > 0)
                       // Closer together within one person's run.
@@ -193,21 +191,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           c.messages[i + 1].fromMe != m.fromMe,
                     ),
                   ],
-                  // Their key changed since this phone first saw it.
-                  if (signedIn && !isOrg && ContactKeys.changed(c.withId))
-                    Pressable(
-                      onTap: () async {
-                        await showSecurityCodeSheet(
-                          context,
-                          personId: c.withId,
-                          name: name,
-                        );
-                        if (mounted) setState(() {});
-                      },
-                      child: _EncryptionNote(
-                        '${name.split(' ').first}\u2019s security code changed. This happens when they get a new phone without restoring a backup. Tap to compare codes.',
-                      ),
-                    ),
                   if (c.messages.isEmpty && c.context.refId == 'direct')
                     Text(
                       'Messages go straight to ${isOrg ? name : name.split(' ').first}. About a role or collaboration? Show interest on it instead, and the person who posted it will decide whether to message you.',
@@ -288,16 +271,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               showToast(context, muted ? 'Unmuted' : 'Muted');
             },
           ),
-          if (ref.read(personalProvider) != null &&
-              !ref.read(catalogProvider).isOrg(c.withId))
-            GroupRow(
-              icon: LucideIcons.lock,
-              label: 'Encryption',
-              onTap: () {
-                Navigator.pop(sheet);
-                showSecurityCodeSheet(context, personId: c.withId, name: name);
-              },
-            ),
           GroupRow(
             icon: LucideIcons.user,
             label: 'View profile',

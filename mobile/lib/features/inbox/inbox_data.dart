@@ -65,7 +65,7 @@ class Conversations extends Notifier<List<Conversation>> {
           fromMe: true,
           text: text,
           time: 'now',
-          // Signed in, everything sent is end-to-end encrypted.
+          // Signed in, everything sent is encrypted.
           encrypted: ref.read(personalProvider) != null,
         ),
       ],

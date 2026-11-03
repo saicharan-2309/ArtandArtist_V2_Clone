@@ -10,8 +10,8 @@ lawyer (Indian data protection law, the DPDP Act 2023, applies) before
 launch.
 """
 
-VERSION = '1.0'
-UPDATED = '24 October 2026'
+VERSION = '1.1'
+UPDATED = '3 November 2026'
 
 COMPANY = {
     'name': '[Company legal name]',
@@ -27,7 +27,7 @@ DOCS = {
         'title': 'Privacy Policy',
         'summary': [
             'We collect what you give us (your profile, work, messages and activity) and a little technical data, to run Art and Artist.',
-            'Messages are end-to-end encrypted: only the people in a chat can read them, not even Art and Artist.',
+            'Messages are encrypted and open on every phone you sign in to. We don’t read your chats; we see a message only if you include it in a report.',
             'Your phone number is used to verify you and link invitations from productions. It is never shown on your profile.',
             'You choose who sees each professional detail, and you can download your data or delete your account at any time.',
             'We never sell your personal data and there is no advertising or tracking.',
@@ -40,7 +40,7 @@ DOCS = {
              'Profile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\n'
              'Professional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\n'
              'Activity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\n'
-             'Messages: the content of messages is end-to-end encrypted on your phone; we store it only in a form we cannot read. We do store who is in a chat and when messages are sent, so we can deliver them.\n\n'
+             'Messages: messages are encrypted on your phone before they are sent and are stored encrypted. So that they open on every phone you sign in to, we keep the key that opens your messages with your account, where only you can fetch it while signed in. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\n'
              'Productions: for a production house, its details and the document or listing it sends for verification.\n\n'
              'Technical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.'),
             ('Why we use it',
@@ -64,7 +64,7 @@ DOCS = {
              'We keep your data while you have an account. If you delete your account, it is deactivated straight away (no one else can see it) and deleted for good after 30 days, unless you sign in again before then to restore it.\n\n'
              'When an account is deleted, its profile, posts, photos, settings, sign-in and the rest of its data are erased. Some records stay without your name: messages you sent remain in the other person\'s chat history (still encrypted), and accepted credits stay on the film they belong to without a link to you. Backups are overwritten within 30 days.'),
             ('Security',
-             'Data is encrypted when it travels and when it is stored, messages are end-to-end encrypted, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.'),
+             'Data is encrypted when it travels and when it is stored, messages are encrypted on your phone before they are sent, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.'),
             ('Your rights',
              'You can see and correct most of your data in the app. You can ask for a copy of your data (Settings, Account, Download your data) and delete your account (Settings, Account, Delete account). You can withdraw consent to product emails in Settings. Under India\'s Digital Personal Data Protection Act, 2023, you can also ask us about how your data is used, ask for corrections and erasure, nominate someone to act for you, and raise a grievance.\n\n'
              'Grievance Officer: {grievance_officer}, {grievance_email}. We respond within the time the law sets. If you aren\'t satisfied, you can complain to the Data Protection Board of India.'),
@@ -91,7 +91,7 @@ DOCS = {
             ('3. Credits and project records',
              'Productions issue credits for the work done on their projects. You can accept a credit, ask for a correction, or say it isn\'t you. An accepted credit is part of that film\'s record: it stays on the project even if you later delete your account, without a link to you.'),
             ('4. Roles, interest and messages',
-             'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. Messages are end-to-end encrypted; if you report a chat, you may choose to share recent messages with us so we can review it.'),
+             'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. If you report a chat, you may choose to share recent messages with us so we can review it.'),
             ('5. Content you share',
              'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.'),
             ('6. Safety, reporting and enforcement',
@@ -137,7 +137,7 @@ IN_APP_ONLY = {
     'reporting': ('How reporting works', [
         'You can report a person, a production, a project, a role, a post, a review or a chat from its menu.',
         'Art and Artist’s team reviews reports, most within 24 hours, and urgent safety reports first.',
-        'Chats are end-to-end encrypted, so we see only the messages you choose to include in a report.',
+        'We don’t read chats, so we see only the messages you choose to include in a report.',
         'The person you report is never told who reported them.',
     ]),
     'authority': ('Acting for an organisation', [

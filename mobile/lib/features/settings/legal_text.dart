@@ -3,14 +3,14 @@
 
 part of 'legal.dart';
 
-const legalVersion = '1.0';
+const legalVersion = '1.1';
 
 const _docs = <LegalDoc, _Doc>{
   LegalDoc.privacy: _Doc(
     legalVersion,
     [
       'We collect what you give us (your profile, work, messages and activity) and a little technical data, to run Art and Artist.',
-      'Messages are end-to-end encrypted: only the people in a chat can read them, not even Art and Artist.',
+      'Messages are encrypted and open on every phone you sign in to. We don’t read your chats; we see a message only if you include it in a report.',
       'Your phone number is used to verify you and link invitations from productions. It is never shown on your profile.',
       'You choose who sees each professional detail, and you can download your data or delete your account at any time.',
       'We never sell your personal data and there is no advertising or tracking.',
@@ -22,7 +22,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'What we collect',
-        'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: the content of messages is end-to-end encrypted on your phone; we store it only in a form we cannot read. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.',
+        'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: messages are encrypted on your phone before they are sent and are stored encrypted. So that they open on every phone you sign in to, we keep the key that opens your messages with your account, where only you can fetch it while signed in. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.',
       ),
       (
         'Why we use it',
@@ -46,7 +46,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Security',
-        'Data is encrypted when it travels and when it is stored, messages are end-to-end encrypted, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.',
+        'Data is encrypted when it travels and when it is stored, messages are encrypted on your phone before they are sent, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.',
       ),
       (
         'Your rights',
@@ -86,7 +86,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         '4. Roles, interest and messages',
-        'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. Messages are end-to-end encrypted; if you report a chat, you may choose to share recent messages with us so we can review it.',
+        'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. If you report a chat, you may choose to share recent messages with us so we can review it.',
       ),
       (
         '5. Content you share',
@@ -147,7 +147,7 @@ const _docs = <LegalDoc, _Doc>{
   LegalDoc.reporting: _Doc(legalVersion, [
     'You can report a person, a production, a project, a role, a post, a review or a chat from its menu.',
     'Art and Artist’s team reviews reports, most within 24 hours, and urgent safety reports first.',
-    'Chats are end-to-end encrypted, so we see only the messages you choose to include in a report.',
+    'We don’t read chats, so we see only the messages you choose to include in a report.',
     'The person you report is never told who reported them.',
   ], []),
   LegalDoc.authority: _Doc(

@@ -235,7 +235,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               controlAffinity: ListTileControlAffinity.leading,
               title: const Text('Include the last 20 messages'),
               subtitle: Text(
-                'Messages are end-to-end encrypted, so we can only see what you share.',
+                'We don’t read chats, so we see only what you share here.',
                 style: AppText.meta,
               ),
             ),

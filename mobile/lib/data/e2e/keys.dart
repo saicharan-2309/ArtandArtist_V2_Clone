@@ -11,14 +11,16 @@ import 'contacts.dart';
 import 'envelope.dart';
 
 /// The signed-in person's message key. The private half lives in the
-/// phone's secure storage (Android Keystore) and never goes to the server
-/// unlocked; the public half is published in `person_keys` so others can
-/// lock messages to them.
+/// phone's secure storage (Android Keystore) and in their account
+/// (`key_vault`, readable only by them signed in); the public half is
+/// published in `person_keys` so others can lock messages to them.
 ///
-/// A person has one key on all their phones. A new phone gets it from one
-/// that has it ([requestLink], approved with [approveLink]) or from the
-/// backup, so every phone reads every message. Keys that were replaced are
-/// kept ([_old]) so older messages still open.
+/// A person has one key on all their phones: a new phone fetches it from
+/// their account after sign-in, so every phone reads every message, old
+/// and new, with nothing to approve. A phone whose account has no copy yet
+/// (their other phone runs an older version) asks that phone instead
+/// ([requestLink], approved with [approveLink]) or uses the backup. Keys
+/// that were replaced are kept ([_old]) so older messages still open.
 abstract final class MessageKeys {
   static const _storage = FlutterSecureStorage();
 
@@ -31,10 +33,6 @@ abstract final class MessageKeys {
 
   /// Replaced keys kept on a phone, at most.
   static const _keepOld = 20;
-
-  /// A key was made on this phone this session and has no backup yet:
-  /// the app offers to back it up.
-  static bool offerBackup = false;
 
   static String _slot(String personId) => 'e2e_private_$personId';
   static String _oldSlot(String personId) => 'e2e_old_$personId';
@@ -50,12 +48,27 @@ abstract final class MessageKeys {
     final stored = await _storage.read(key: _slot(personId));
     final old = await _readOld(personId);
     final published = await publicKeyFor(personId);
+    final vault = await _fromVault(personId);
+    final vaultKey = vault == null
+        ? null
+        : await Envelope.publicKeyOf(vault[0]);
     if (stored != null) {
       final pair = await Envelope.keyPairFrom(base64Decode(stored));
       final mine = await Envelope.publicKeyOf(pair);
       if (published == null || published == mine) {
-        await _use(personId, pair, old);
+        if (vaultKey == mine && await _covers(old, vault!.skip(1))) {
+          await _use(personId, pair, old);
+        } else {
+          // The account has no copy yet, an older one, or keys another
+          // phone brought: both end up with all of them.
+          await _save(personId, pair, [...old, ...?vault]);
+        }
         if (published == null) await _publish(personId, pair);
+        return KeyState.ready;
+      }
+      // Replaced on another phone, which left the new key in the account.
+      if (vault != null && vaultKey == published) {
+        await _save(personId, vault[0], [...vault.skip(1), pair, ...old]);
         return KeyState.ready;
       }
       // Replaced on another phone. Still read what this key can open.
@@ -68,10 +81,48 @@ abstract final class MessageKeys {
       await _use(personId, pair, old, current: false);
       return KeyState.link;
     }
+    // A phone new to them: their keys come from their account.
+    if (vault != null && (published == null || vaultKey == published)) {
+      await _save(personId, vault[0], vault.skip(1).toList());
+      if (published == null) await _publish(personId, vault[0]);
+      return KeyState.ready;
+    }
     if (published != null || await hasBackup(personId)) return KeyState.link;
     await _startWith(personId, await Envelope.newKeyPair());
-    offerBackup = true;
     return KeyState.ready;
+  }
+
+  /// Whether [have] already holds every key in [wanted].
+  static Future<bool> _covers(
+    Iterable<SimpleKeyPair> have,
+    Iterable<SimpleKeyPair> wanted,
+  ) async {
+    final held = {for (final k in have) await Envelope.publicKeyOf(k)};
+    for (final k in wanted) {
+      if (!held.contains(await Envelope.publicKeyOf(k))) return false;
+    }
+    return true;
+  }
+
+  /// The keys kept with their account, current first; null when none.
+  static Future<List<SimpleKeyPair>?> _fromVault(String personId) async {
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await _db
+          .from('key_vault')
+          .select('keys')
+          .eq('person_id', personId);
+    } on PostgrestException catch (e) {
+      // Not there to ask: carry on as if it were empty.
+      debugPrint('Message keys in the account unavailable: ${e.message}');
+      return null;
+    }
+    final keys = rows.firstOrNull?['keys'];
+    if (keys is! List || keys.isEmpty) return null;
+    return [
+      for (final k in keys.cast<String>())
+        await Envelope.keyPairFrom(base64Decode(k)),
+    ];
   }
 
   static Future<List<SimpleKeyPair>> _readOld(String personId) async {
@@ -121,6 +172,20 @@ abstract final class MessageKeys {
       ]),
     );
     await _use(personId, pair, keep);
+    // With their account too, so their other phones open messages.
+    try {
+      await _db.from('key_vault').upsert({
+        'person_id': personId,
+        'keys': [
+          for (final k in [pair, ...keep])
+            base64Encode(await Envelope.privateKeyOf(k)),
+        ],
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      // The next start tries again.
+      debugPrint('Keeping message keys with the account failed: $e');
+    }
   }
 
   /// A key of this phone's own, published over any other: the person's
@@ -176,7 +241,6 @@ abstract final class MessageKeys {
   static Future<void> startFresh(String personId) async {
     await _db.from('key_backups').delete().eq('person_id', personId);
     await _startWith(personId, await Envelope.newKeyPair());
-    offerBackup = true;
   }
 
   /// Backs up this phone's keys, locked with [password] (replacing any
@@ -196,7 +260,6 @@ abstract final class MessageKeys {
       ),
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
-    offerBackup = false;
   }
 
   /// Turns the backup off: a new phone won't get earlier messages.
@@ -421,7 +484,6 @@ abstract final class MessageKeys {
     _old = const [];
     _current = false;
     _linking.clear();
-    offerBackup = false;
   }
 
   @visibleForTesting

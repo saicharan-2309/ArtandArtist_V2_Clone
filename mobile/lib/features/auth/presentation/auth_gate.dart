@@ -1,5 +1,4 @@
 import '../../../data/e2e/keys.dart';
-import '../../e2e/message_backup.dart';
 import '../../e2e/open_messages.dart';
 import '../../../data/push.dart';
 import '../../../data/live.dart';
@@ -165,14 +164,6 @@ class _SignedIn extends ConsumerWidget {
                 }
               }
             });
-            // A key made on this phone: offer to back it up, once.
-            if (MessageKeys.offerBackup) {
-              MessageKeys.offerBackup = false;
-              // After Android's notification question, not on top of it.
-              Push.asked.then((_) {
-                if (context.mounted) showBackupSheet(context, first: true);
-              });
-            }
             ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
               return EntryFlow(

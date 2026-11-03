@@ -177,7 +177,7 @@ class _OpenMessagesScreenState extends State<OpenMessagesScreen> {
     Text(
       _declined
           ? 'Your other phone said no, so this phone can’t read your messages yet.'
-          : 'Your messages are end-to-end encrypted. Open Art and Artist on a phone where you’re already signed in, and allow this one.',
+          : 'Open Art and Artist on a phone where you’re already signed in, and allow this one. Updating the app there lets your messages open everywhere by themselves.',
       style: AppText.body,
     ),
     const SizedBox(height: 24),

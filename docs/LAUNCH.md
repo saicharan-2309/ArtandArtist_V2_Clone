@@ -138,9 +138,8 @@ their work.
 • Productions post roles; show interest in one tap, with a note.
 • Credits are issued by the production and accepted by you, so your
   profile shows work that's been confirmed.
-• Message people and production houses. Messages are end-to-end
-  encrypted: no one outside the chat, not even Art and Artist, can read
-  them.
+• Message people and production houses. Messages are encrypted and
+  open on every phone you sign in to.
 • Share your work, showreel and availability; see what people you follow
   are working on.
 • Events, screenings and workshops near you.
@@ -153,7 +152,7 @@ their work.
 | Phone number | Yes | No | Verifying, matching credits | Yes |
 | Photos | Yes | No | Profile, posts | Yes |
 | City, craft, work history | Yes | No | App functionality | No |
-| Messages | Yes, end-to-end encrypted | No | Messaging | — |
+| Messages | Yes, encrypted in transit and at rest | No | Messaging | — |
 | Crash logs | Yes (Sentry) | No | Fixing crashes | No |
 | Device ID for notifications | Yes | No | Notifications | Yes |
 
@@ -176,7 +175,7 @@ library explanations, and a privacy manifest. On the Mac:
    `GoogleService-Info.plist` in `ios/Runner`, and upload an APNs key
    (Apple Developer, Keys).
 4. App Store Connect, export compliance: the app uses encryption (HTTPS,
-   and end-to-end encrypted messages with standard algorithms: X25519,
+   and encrypted messages with standard algorithms: X25519,
    AES-256-GCM, HKDF, Argon2id). Answer *yes, it uses encryption*; it
    qualifies for the mass-market exemption, which may require an annual
    self-classification report to the US BIS. Confirm with your adviser.
