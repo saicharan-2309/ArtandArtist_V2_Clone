@@ -323,6 +323,18 @@ abstract final class MessageKeys {
   static Future<LinkAnswer> checkLink(String personId, KeyLink link) async {
     final pair = _linking[link.id];
     if (pair == null) return LinkAnswer.declined;
+    // Their other phone updated and left the key in their account.
+    final vault = await _fromVault(personId);
+    if (vault != null &&
+        await Envelope.publicKeyOf(vault[0]) == await publicKeyFor(personId)) {
+      final here = _personId == personId
+          ? [?_pair, ..._old]
+          : const <SimpleKeyPair>[];
+      await _save(personId, vault[0], [...vault.skip(1), ...here]);
+      _linking.remove(link.id);
+      await _db.from('key_links').delete().eq('id', link.id);
+      return LinkAnswer.approved;
+    }
     final row = await _db
         .from('key_links')
         .select('sealed, declined')
