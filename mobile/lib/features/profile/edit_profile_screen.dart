@@ -15,7 +15,7 @@ import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
-import '../../core/widgets/media_pick.dart';
+import '../../core/widgets/photo_crop.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
@@ -536,7 +536,7 @@ class _NamePageState extends ConsumerState<_NamePage> {
                 icon: LucideIcons.camera,
                 variant: ButtonVariant.plain,
                 onTap: () async {
-                  final m = await pickPhoto(context, title: 'Profile photo');
+                  final m = await pickProfilePhoto(context);
                   if (m != null) {
                     setState(() {
                       _photo = m;
@@ -549,13 +549,6 @@ class _NamePageState extends ConsumerState<_NamePage> {
           ),
         ),
         const SizedBox(height: 12),
-        if (_photo != null)
-          Reposition(
-            media: _photo,
-            value: _align,
-            round: true,
-            onChanged: (a) => setState(() => _align = a),
-          ),
         EditField(
           label: 'Name as credited',
           child: AppField(

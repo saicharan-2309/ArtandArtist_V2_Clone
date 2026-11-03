@@ -20,6 +20,7 @@ import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/media_pick.dart';
+import '../../core/widgets/photo_crop.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/catalog.dart';
@@ -2109,7 +2110,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () async {
-                final m = await pickPhoto(context, title: 'Profile photo');
+                final m = await pickProfilePhoto(context);
                 if (m != null) setState(() => _photo = m);
               },
               child: Padding(
