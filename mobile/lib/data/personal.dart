@@ -119,7 +119,7 @@ class PersonalRepository {
       _db
           .from('conversation_parties')
           .select(
-            'conversation_id, person_id, house_id, last_read_at, muted, '
+            'conversation_id, person_id, house_id, last_read_at, muted, cleared_at, '
             'conversations(kind, label, detail, ref_id, media_path, updated_at)',
           ),
       _db
@@ -265,7 +265,16 @@ class PersonalRepository {
       bool fromMe(Map<String, dynamic> m) => asHouse == null
           ? m['sender_id'] == me && m['as_house_id'] == null
           : m['as_house_id'] == asHouse;
-      final list = msgs[id] ?? const [];
+      // Deleted on their side: only what came after.
+      final cleared = my['cleared_at'] == null
+          ? null
+          : DateTime.parse(my['cleared_at'] as String);
+      final list = [
+        for (final m in msgs[id] ?? const <Map<String, dynamic>>[])
+          if (cleared == null ||
+              DateTime.parse(m['created_at'] as String).isAfter(cleared))
+            m,
+      ];
       final readAt = my['last_read_at'] == null
           ? null
           : DateTime.parse(my['last_read_at'] as String);
@@ -296,6 +305,7 @@ class PersonalRepository {
             refId: c['ref_id'] as String?,
           ),
           unread: unread,
+          deleted: cleared != null && list.isEmpty,
           action: reply is Map
               ? QuickReply(reply['label'] as String, reply['reply'] as String)
               : null,

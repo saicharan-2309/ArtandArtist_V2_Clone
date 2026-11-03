@@ -6,6 +6,7 @@ class Pressable extends StatefulWidget {
   const Pressable({
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.scale = 0.97,
     this.semanticLabel,
     super.key,
@@ -13,6 +14,7 @@ class Pressable extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double scale;
   final String? semanticLabel;
 
@@ -35,6 +37,7 @@ class _PressableState extends State<Pressable> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
         onTapDown: (_) => _set(true),
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),

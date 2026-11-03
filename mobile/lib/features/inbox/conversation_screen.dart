@@ -7,17 +7,15 @@ import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
-import '../../core/widgets/app_sheet.dart';
-import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
-import '../shared/report_sheet.dart';
 import '../../data/house.dart';
 import '../house/identity_sheet.dart';
+import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'shared_card.dart';
 
@@ -172,7 +170,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   IconBtn(
                     LucideIcons.ellipsis,
                     label: 'Conversation options',
-                    onTap: () => _options(context, c, name),
+                    onTap: () => showConversationOptions(
+                      context,
+                      ref,
+                      c,
+                      onDeleted: () {
+                        if (mounted) Navigator.of(this.context).maybePop();
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -264,57 +269,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  void _options(BuildContext context, Conversation c, String name) {
-    final muted = ref.read(mutedProvider).contains(c.id);
-    showAppSheet<void>(
-      context,
-      title: '',
-      builder: (sheet) => Group(
-        children: [
-          GroupRow(
-            icon: muted ? LucideIcons.bell : LucideIcons.bellOff,
-            label: muted ? 'Unmute conversation' : 'Mute conversation',
-            onTap: () {
-              ref.read(mutedProvider.notifier).toggle(c.id);
-              Navigator.pop(sheet);
-              showToast(context, muted ? 'Unmuted' : 'Muted');
-            },
-          ),
-          GroupRow(
-            icon: LucideIcons.user,
-            label: 'View profile',
-            onTap: () {
-              Navigator.pop(sheet);
-              context.openParty(ref, c.withId);
-            },
-          ),
-          GroupRow(
-            icon: LucideIcons.flag,
-            label: 'Report $name',
-            onTap: () {
-              Navigator.pop(sheet);
-              showReportSheet(
-                context,
-                subject: name,
-                partyId: c.withId,
-                conversationId: c.id,
-              );
-            },
-          ),
-          GroupRow(
-            icon: LucideIcons.ban,
-            label: 'Block $name',
-            danger: true,
-            onTap: () {
-              Navigator.pop(sheet);
-              showBlockSheet(context, ref, id: c.withId);
-            },
-          ),
-        ],
       ),
     );
   }

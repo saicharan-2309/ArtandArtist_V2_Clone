@@ -551,9 +551,13 @@ class Conversation {
     this.unread = 0,
     this.action,
     this.asId,
+    this.deleted = false,
   });
 
   final String id;
+
+  /// Deleted by the viewer: out of the inbox until a new message comes.
+  final bool deleted;
 
   /// A person or org id.
   final String withId;
@@ -576,6 +580,7 @@ class Conversation {
     int? unread,
     List<Message>? messages,
     String? updated,
+    bool? deleted,
   }) => Conversation(
     id: id,
     withId: withId,
@@ -587,6 +592,7 @@ class Conversation {
     unread: unread ?? this.unread,
     action: action,
     asId: asId,
+    deleted: deleted ?? this.deleted,
   );
 }
 

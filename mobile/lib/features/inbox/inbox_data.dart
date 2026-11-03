@@ -48,6 +48,15 @@ class Conversations extends Notifier<List<Conversation>> {
     ref.read(dbSyncProvider).markConversationRead(id, c.asId);
   }
 
+  /// Deleted on the viewer's side, on all their phones. The thread is
+  /// kept (empty) so a new message, or messaging them again, reopens it.
+  void delete(String id) {
+    final c = byId(id);
+    if (c == null) return;
+    _update(id, (c) => c.copyWith(messages: [], unread: 0, deleted: true));
+    ref.read(dbSyncProvider).clearConversation(id, c.asId);
+  }
+
   void send(String id, String text) {
     ref.read(dbSyncProvider).sendMessage(id, byId(id)?.asId, text);
     _send(id, text);

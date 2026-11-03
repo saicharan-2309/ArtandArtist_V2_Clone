@@ -15,6 +15,7 @@ import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../../data/house.dart';
+import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'inbox_sheets.dart';
 
@@ -29,7 +30,12 @@ class InboxScreen extends ConsumerWidget {
     bool mine(Conversation c) => who == 'all' || (c.asId ?? 'self') == who;
     final threads = ref
         .watch(conversationsProvider)
-        .where((c) => filter.includes(c) && mine(c))
+        .where(
+          (c) =>
+              (!c.deleted || c.messages.isNotEmpty) &&
+              filter.includes(c) &&
+              mine(c),
+        )
         .toList();
     final c = ref.watch(catalogProvider);
     // One interest row per identity, so Review opens the right list.
@@ -283,6 +289,7 @@ class _ThreadRow extends ConsumerWidget {
       scale: 0.99,
       semanticLabel: unread ? '$name, unread' : name,
       onTap: () => context.push(Paths.conversation(c.id)),
+      onLongPress: () => showConversationOptions(context, ref, c),
       child: _RowLayout(
         thumb: _ProfileSquare(c.withId),
         children: [

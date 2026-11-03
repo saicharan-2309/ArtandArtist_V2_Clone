@@ -244,6 +244,14 @@ class DbSync {
         });
       });
 
+  /// Deletes the chat on the viewer's side ("delete for me").
+  void clearConversation(String conversationId, String? asHouse) =>
+      _run('delete', (db, me) async {
+        await _mySide(conversationId, asHouse, {
+          'cleared_at': DateTime.now().toUtc().toIso8601String(),
+        });
+      });
+
   void muteConversation(String conversationId, String? asHouse, bool on) =>
       _run('mute', (db, me) async {
         await _mySide(conversationId, asHouse, {'muted': on});
