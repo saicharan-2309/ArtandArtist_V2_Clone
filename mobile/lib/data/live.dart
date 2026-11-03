@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../features/auth/presentation/auth_gate.dart';
 import '../features/inbox/inbox_data.dart';
 import 'personal.dart';
 
@@ -43,14 +42,13 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
         event: 'message',
         callback: (m) async {
           final message = body(m);
-          final text = await MessageKeys.open(
-            message['envelope'],
-            from: message['sender_id'] as String?,
-          );
+          // Sent from an older version: locked on the phone.
+          final text =
+              message['body'] as String? ??
+              await MessageKeys.open(message['envelope']);
           final received = ref.read(conversationsProvider.notifier).receive({
             ...message,
             'body': text ?? PersonalRepository.cantOpen,
-            'encrypted': true,
           });
           // A chat this phone doesn't have yet: reload to get it.
           if (!received) refresh();
@@ -58,11 +56,6 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
       )
       .onBroadcast(event: 'notification', callback: (_) => refresh())
       .onBroadcast(event: 'changed', callback: (_) => refresh())
-      // Another of their phones asks for the message key, or was answered.
-      .onBroadcast(
-        event: 'key_link',
-        callback: (_) => ref.invalidate(keyLinksProvider(personId)),
-      )
       .subscribe((status, error) {
         if (error != null || status != RealtimeSubscribeStatus.subscribed) {
           debugPrint('Live updates: $status ${error ?? ''}');
@@ -77,12 +70,7 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
   );
 
   // Away from the app the channel pauses; catch up on coming back.
-  final lifecycle = AppLifecycleListener(
-    onResume: () {
-      refresh();
-      ref.invalidate(keyLinksProvider(personId));
-    },
-  );
+  final lifecycle = AppLifecycleListener(onResume: refresh);
 
   ref.onDispose(() {
     reload?.cancel();

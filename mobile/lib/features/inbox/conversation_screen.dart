@@ -1,4 +1,3 @@
-import '../../data/personal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -88,7 +87,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       );
     }
     final catalog = ref.watch(catalogProvider);
-    final signedIn = ref.watch(personalProvider) != null;
     final isOrg = catalog.isOrg(c.withId);
     final name = catalog.ownerName(c.withId);
     final subtitle = isOrg ? 'Production team' : catalog.person(c.withId).role;
@@ -163,21 +161,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 children: [
                   _ContextCard(c, name),
                   const SizedBox(height: 24),
-                  if (signedIn)
-                    _EncryptionNote(
-                      c.messages.isEmpty || c.messages.first.encrypted
-                          ? 'Messages in this chat are encrypted.'
-                          : 'Earlier messages in this chat weren’t encrypted.',
-                    ),
                   for (final (i, m) in c.messages.indexed) ...[
-                    if (signedIn &&
-                        i > 0 &&
-                        m.encrypted &&
-                        !c.messages[i - 1].encrypted)
-                      const _EncryptionNote(
-                        'Messages from here on are encrypted.',
-                      )
-                    else if (i > 0)
+                    if (i > 0)
                       // Closer together within one person's run.
                       SizedBox(
                         height: c.messages[i - 1].fromMe == m.fromMe ? 4 : 12,
@@ -548,38 +533,4 @@ class _BlockedNote extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// A centred line about encryption, with a lock.
-class _EncryptionNote extends StatelessWidget {
-  const _EncryptionNote(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(LucideIcons.lock, size: 13, color: AppColors.text2),
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.35,
-              color: AppColors.text2,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -1,4 +1,5 @@
 import 'e2e/keys.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -157,19 +158,32 @@ class PersonalRepository {
       ownRow,
       ownDetails,
     ] = results;
-    // Messages are opened here, on the phone: the server only has them
-    // locked.
+    // Messages sent before they were stored readable were locked on the
+    // phone: open those here.
     await MessageKeys.prepare(me);
     final opened = await Future.wait([
       for (final m in messages)
         m['body'] != null
             ? Future.value(m['body'] as String)
-            : MessageKeys.open(m['envelope'], from: m['sender_id'] as String?),
+            : MessageKeys.open(m['envelope']),
     ]);
     final texts = {
       for (final (i, m) in messages.indexed)
         m['id'] as String: opened[i] ?? cantOpen,
     };
+    // The ones they sent become readable on every phone (theirs and the
+    // other side's). Only the sender can do this.
+    for (final (i, m) in messages.indexed) {
+      if (m['body'] == null && m['sender_id'] == me && opened[i] != null) {
+        _db
+            .rpc<void>(
+              'reveal_message',
+              params: {'message_id': m['id'], 'plain': opened[i]},
+            )
+            .catchError((Object e) => debugPrint('Reveal failed: $e'))
+            .ignore();
+      }
+    }
     final own = [
       if (ownRow.firstOrNull case final row?)
         {...row, ...?ownDetails.firstOrNull},

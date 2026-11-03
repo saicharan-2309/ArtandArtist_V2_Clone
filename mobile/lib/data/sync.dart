@@ -1,4 +1,3 @@
-import 'e2e/keys.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Alignment;
@@ -219,7 +218,7 @@ class DbSync {
           'conversation_id': conversation,
           'sender_id': me,
           'as_house_id': await _realOrNull(asHouse),
-          'envelope': await MessageKeys.lockFor(conversation, text),
+          'body': text,
         });
       });
 
