@@ -169,6 +169,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
     if (_about.text.trim().isEmpty) {
       e['summary'] = 'Say in a sentence or two what happens.';
     }
+    if (_cover == null) e['cover'] = 'Add a cover image for your event.';
     if (!_online && _city.text.trim().isEmpty) e['city'] = 'Add the city.';
     if (!_online && _venue.text.trim().isEmpty) e['venue'] = 'Add the venue.';
     final start = _startAt;
@@ -217,6 +218,12 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
     if (!_dirty || await confirmDiscard(context)) {
       if (mounted) context.pop();
     }
+  }
+
+  /// Every event has a cover: it's the banner on its page and cards.
+  Future<void> _pickCover() async {
+    final m = await pickSampleStill(context);
+    if (m != null && mounted) setState(() => _cover = m);
   }
 
   void _publish() {
@@ -533,12 +540,9 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
               errorText: _err('summary'),
             ),
             const SizedBox(height: 20),
-            const FieldLabel('Cover', optional: true),
+            const FieldLabel('Cover'),
             Pressable(
-              onTap: () async {
-                final m = await pickSampleStill(context);
-                if (m != null) setState(() => _cover = m);
-              },
+              onTap: _pickCover,
               child: Container(
                 height: _cover == null ? 64 : 180,
                 decoration: BoxDecoration(
@@ -569,11 +573,13 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: AppButton(
-                  'Remove image',
+                  'Change image',
                   variant: ButtonVariant.plain,
-                  onTap: () => setState(() => _cover = null),
+                  onTap: _pickCover,
                 ),
-              ),
+              )
+            else
+              FieldError(_err('cover')),
             const SizedBox(height: 16),
             _Disclosure(
               label:
