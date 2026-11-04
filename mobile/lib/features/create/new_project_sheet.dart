@@ -95,7 +95,9 @@ class _BodyState extends ConsumerState<_Body> {
             '$format · ${[for (final l in _languages)
               if (_langs.contains(l)) l].join(', ')}',
         stage: 'Development',
-        media: const Media('covers/salt-water'),
+        // No artwork until they add it in Details.
+        media: const Media(''),
+        poster: false,
         ownerId: acting == 'self' ? ref.read(catalogProvider).viewer.id : null,
         orgIds: acting == 'self' ? const [] : [acting],
         shared: false,
@@ -103,12 +105,12 @@ class _BodyState extends ConsumerState<_Body> {
     );
     Navigator.pop(context);
     widget.outer.push(
-      acting == 'self' ? Paths.project(id) : HousePaths.project(id),
+      acting == 'self' ? Paths.myProject(id) : HousePaths.project(id),
     );
     showToast(
       widget.outer,
       acting == 'self'
-          ? 'Project created. Only you can see it for now.'
+          ? 'Project created. Only ${ref.read(catalogProvider).viewer.name} can see it.'
           : 'Project created. Add roles and people to it here.',
     );
   }

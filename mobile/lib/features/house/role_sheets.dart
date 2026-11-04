@@ -17,7 +17,7 @@ import '../../data/models.dart';
 import '../../data/user_content.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
-import 'project_sheets.dart' show untitledFor;
+import 'project_sheets.dart' show formatName, untitledFor;
 
 /// View, review interest, edit, change visibility or close a house role.
 Future<void> showRoleMenu(
@@ -28,7 +28,7 @@ Future<void> showRoleMenu(
 }) {
   final private = ref.read(privateRolesProvider).contains(role.id);
   final closed = ref.read(closedRolesProvider).containsKey(role.id);
-  final house = ref.read(catalogProvider).org(orgId).name;
+  final house = ref.read(catalogProvider).ownerName(orgId);
   final interested = ref
       .read(houseInterestsProvider)
       .where((i) => i.opportunityId == role.id)
@@ -168,12 +168,52 @@ class _RolePrivacyNoteState extends ConsumerState<RolePrivacyNote> {
         ],
       ),
     );
+    final box = BoxDecoration(
+      color: AppColors.fill,
+      borderRadius: BorderRadius.circular(AppRadii.m),
+    );
+    // An independent project spells out what shows and what doesn't.
+    if (p.orgIds.isEmpty) {
+      final parts = p.format.split(' · ');
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: box,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            line(
+              LucideIcons.globe,
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'People on Art and Artist will see: '),
+                  TextSpan(
+                    text: p.shared ? p.title : untitledFor(p),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  TextSpan(
+                    text:
+                        " by ${c.projectOwnerName(p)}, ${[formatName(parts.first).toLowerCase(), ...parts.skip(1)].join(', ')}, ${p.stage.toLowerCase()}, and this role's details.",
+                  ),
+                ],
+              ),
+            ),
+            line(
+              LucideIcons.lock,
+              const TextSpan(
+                text:
+                    "They won't see: the working title, artwork, people on the project, other roles or any credits. Keep the title out of the description.",
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.fill,
-        borderRadius: BorderRadius.circular(AppRadii.m),
-      ),
+      decoration: box,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,7 +466,8 @@ Future<void> showEditRoleSheet(
   );
 }
 
-/// A new role on a house project (`Add role`).
+/// A new role on a project (`Add role`). [orgId] is the house, or for an
+/// independent project the person who started it.
 Future<void> showAddRoleSheet(
   BuildContext context, {
   required Project project,
@@ -466,8 +507,11 @@ class _AddRoleState extends ConsumerState<_AddRole> {
 
   final _role = TextEditingController();
   final _about = TextEditingController();
+
+  /// An independent project: run by a person, not a house.
+  late final bool _own = !ref.read(catalogProvider).isOrg(widget.orgId);
   late final _city = TextEditingController(
-    text: ref.read(catalogProvider).org(widget.orgId).city,
+    text: _own ? '' : ref.read(catalogProvider).org(widget.orgId).city,
   );
   final _from = TextEditingController();
   final _upTo = TextEditingController();
@@ -476,7 +520,11 @@ class _AddRoleState extends ConsumerState<_AddRole> {
   DateTime? _end;
   bool _paid = true;
   String _unit = '/ day';
-  late bool _open = !ref.read(pendingHousesProvider).contains(widget.orgId);
+  late bool _open = !_pending;
+
+  /// A house waiting for verification keeps its roles to itself.
+  bool get _pending =>
+      !_own && ref.read(pendingHousesProvider).contains(widget.orgId);
 
   /// Pay units (`Tx`).
   static const _units = ['/ day', 'flat', '/ week', '/ month'];
@@ -536,8 +584,10 @@ class _AddRoleState extends ConsumerState<_AddRole> {
   }
 
   void _add() {
-    final house = ref.read(catalogProvider).org(widget.orgId);
-    final pendingHouse = ref.read(pendingHousesProvider).contains(widget.orgId);
+    final c = ref.read(catalogProvider);
+    final house = c.org(widget.orgId);
+    final pendingHouse = _pending;
+    final home = _own ? c.person(widget.orgId).city : house.city;
     final user = ref.read(userContentProvider.notifier);
     final id = user.nextId('role');
     user.addOpportunity(
@@ -551,8 +601,9 @@ class _AddRoleState extends ConsumerState<_AddRole> {
         role: _role.text.trim(),
         project: widget.project.title,
         projectType: widget.project.format,
-        orgId: house.id,
-        city: _city.text.trim().isEmpty ? house.city : _city.text.trim(),
+        orgId: _own ? null : house.id,
+        authorId: _own ? widget.orgId : null,
+        city: _city.text.trim().isEmpty ? home : _city.text.trim(),
         dates: _start == null
             ? 'Dates to be confirmed'
             : _end == null
@@ -585,13 +636,15 @@ class _AddRoleState extends ConsumerState<_AddRole> {
           ? 'Role added. It opens once ${house.name} is verified.'
           : _open
           ? '${_role.text.trim()} is open on Art and Artist'
-          : '${_role.text.trim()} added. Only your house can see it.',
+          : '${_role.text.trim()} added. Only ${_own ? 'you' : 'your house'} can see it.',
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final house = ref.watch(catalogProvider).org(widget.orgId).name;
+    final house = _own
+        ? 'you'
+        : ref.watch(catalogProvider).org(widget.orgId).name;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -650,7 +703,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
         ),
         const SizedBox(height: 20),
         const FieldLabel('Where'),
-        AppField(controller: _city),
+        AppField(controller: _city, hint: 'City'),
         const SizedBox(height: 20),
         const FieldLabel('Pay'),
         Row(
@@ -727,7 +780,9 @@ class _AddRoleState extends ConsumerState<_AddRole> {
           ),
         const SizedBox(height: 6),
         Text(
-          'Answers are optional. Ask for a link to see their work.',
+          _own
+              ? 'Answers are optional for people showing interest. To see work, ask for a link (for example "A link to a scene you lit"): nothing can be uploaded when showing interest.'
+              : 'Answers are optional. Ask for a link to see their work.',
           style: AppText.small,
         ),
         const SizedBox(height: 20),
@@ -746,9 +801,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
               label: 'Open on Art and Artist',
               bold: true,
               on: _open,
-              onTap: ref.watch(pendingHousesProvider).contains(widget.orgId)
-                  ? () {}
-                  : () => setState(() => _open = true),
+              onTap: _pending ? () {} : () => setState(() => _open = true),
             ),
           ],
         ),
@@ -756,7 +809,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
           const SizedBox(height: 12),
           RolePrivacyNote(widget.project),
         ],
-        if (ref.watch(pendingHousesProvider).contains(widget.orgId)) ...[
+        if (_pending) ...[
           const SizedBox(height: 8),
           Text(
             'Public roles unlock once Art and Artist verifies $house.',

@@ -144,10 +144,17 @@ class Project {
     this.shared = true,
     this.stills = const [],
     this.poster = true,
+    this.working,
   });
 
   final String id;
   final String title;
+
+  /// The private working title, when a public title has replaced it.
+  final String? working;
+
+  /// What the owner calls it: the title they started it with.
+  String get workingTitle => working ?? title;
   final String year;
   final String format;
   final String stage;
@@ -197,6 +204,7 @@ class Project {
     shared: shared ?? this.shared,
     stills: stills,
     poster: media != null || poster,
+    working: workingTitle,
   );
 }
 

@@ -19,6 +19,9 @@ abstract final class Paths {
   static String post(String id, {String? by}) =>
       by == null ? '/post/$id' : '/post/$id?by=$by';
   static String filmReviews(String id) => '/film/$id/reviews';
+
+  /// An independent project as its owner runs it: roles, people, sharing.
+  static String myProject(String id) => '/my-project/$id';
   static String credits(String id) => '/person/$id/credits';
   static String association(String creditId) => '/association/$creditId';
   static String settings([String? page]) =>

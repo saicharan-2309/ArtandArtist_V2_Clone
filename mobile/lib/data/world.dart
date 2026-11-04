@@ -430,11 +430,12 @@ class WorldRepository {
                 .eq('city', city)
                 // Not themselves or people they follow: "People near you"
                 // is for finding new people, so those don't use up the page.
-                .not('id', 'in', '(${[
-                  personId,
-                  for (final f in follows)
-                    if (f['person_id'] case final String id) id,
-                ].join(',')})')
+                .not(
+                  'id',
+                  'in',
+                  '(${[personId, for (final f in follows)
+                    if (f['person_id'] case final String id) id].join(',')})',
+                )
                 .limit(pageSize),
     ]);
     final houseProjects = await _byIds('projects', _projectColumns, {
@@ -824,6 +825,7 @@ class WorldRepository {
     return Project(
       id: id,
       title: (p['public_title'] ?? p['title']) as String,
+      working: p['title'] as String?,
       year: p['year'] as String? ?? '',
       format: p['format'] as String? ?? '',
       stage: p['stage'] as String? ?? 'Development',

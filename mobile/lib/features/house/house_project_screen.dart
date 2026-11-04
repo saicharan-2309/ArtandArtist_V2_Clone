@@ -266,7 +266,7 @@ class HouseProjectScreen extends ConsumerWidget {
                   section('Roles'),
                   divided([
                     for (final o in roles)
-                      _RoleRow(
+                      ProjectRoleRow(
                         role: o,
                         house: house.name,
                         private: private.contains(o.id),
@@ -483,8 +483,9 @@ class HouseProjectScreen extends ConsumerWidget {
   }
 }
 
-class _RoleRow extends StatelessWidget {
-  const _RoleRow({
+/// A role on a project's workspace: who sees it, and open or view.
+class ProjectRoleRow extends StatelessWidget {
+  const ProjectRoleRow({
     required this.role,
     required this.house,
     required this.private,
@@ -492,6 +493,7 @@ class _RoleRow extends StatelessWidget {
     required this.interested,
     required this.onTap,
     required this.onAction,
+    super.key,
   });
 
   final Opportunity role;

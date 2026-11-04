@@ -38,6 +38,8 @@ String creditLabel(CreditState s) => switch (s) {
 };
 
 /// Pick someone on Art and Artist, or add them privately (`Add person`).
+/// [orgId] is the house, or for an independent project its owner: people
+/// never issue credits, so an independent project only adds people.
 Future<void> showAddPersonSheet(
   BuildContext context, {
   required String projectId,
@@ -103,9 +105,12 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
     };
     final bottom = MediaQuery.paddingOf(context).bottom;
 
+    final own = !c.isOrg(widget.orgId);
+
     // Step 2: role details for the chosen person.
     if (_personId != null || _private) {
       final verified =
+          !own &&
           c.org(widget.orgId).verified &&
           !ref.watch(pendingHousesProvider).contains(widget.orgId);
       final who = _personId == null
@@ -147,7 +152,9 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
             )
           else ...[
             Text(
-              'Private record. No public profile or credit until they join.',
+              own
+                  ? "This stays inside your project. It doesn't create an Art and Artist profile, can't be found in search and can't be credited until they join."
+                  : 'Private record. No public profile or credit until they join.',
               style: AppText.meta.copyWith(fontSize: 14),
             ),
             const SizedBox(height: 14),
@@ -185,8 +192,13 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
             ],
           ),
           const SizedBox(height: 6),
-          Text('Only your house sees this.', style: AppText.small),
-          if (_personId != null) ...[
+          Text(
+            _personId == null
+                ? 'Only your ${own ? 'project' : 'house'} sees this.'
+                : '${who.split(' ').first} is told privately that ${own ? 'you' : c.org(widget.orgId).name} added them. Nothing becomes public.',
+            style: AppText.small,
+          ),
+          if (_personId != null && !own) ...[
             const SizedBox(height: 18),
             SwitchRow(
               label: 'Issue a credit now',
@@ -240,6 +252,10 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
                       widget.outer,
                       _issue && verified
                           ? 'Added. $who has a credit to accept.'
+                          : own
+                          ? _personId == null
+                                ? '$who added privately'
+                                : "$who added. They've been told privately."
                           : '$who added to the project',
                     );
                   },
@@ -283,7 +299,7 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
             children: [
               Group(
                 children: [
-                  for (final p in people.take(30))
+                  for (final p in people.take(6))
                     GroupRow(
                       leading: Avatar(p.photo, size: 36, initials: p.initials),
                       label: p.name,
@@ -318,6 +334,7 @@ Future<void> showAssociationSheet(
 }) {
   final c = ref.read(catalogProvider);
   final who = a.personId == null ? a.name! : c.person(a.personId!).name;
+  final own = !c.isOrg(orgId);
   final house = c.org(orgId);
   final verified =
       house.verified && !ref.read(pendingHousesProvider).contains(orgId);
@@ -343,7 +360,14 @@ Future<void> showAssociationSheet(
           ),
         ],
         const SizedBox(height: 18),
-        if (!a.onApp)
+        if (own)
+          Text(
+            a.onApp
+                ? "Credits for independent projects aren't available yet"
+                : 'Can be credited once they join Art and Artist',
+            style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
+          )
+        else if (!a.onApp)
           Text(
             'Can be credited once they join Art and Artist',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),

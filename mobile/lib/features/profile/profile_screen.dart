@@ -650,7 +650,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 for (final x in unshared)
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => context.push(Paths.project(x.id)),
+                    onTap: () => context.push(Paths.myProject(x.id)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Row(

@@ -23,11 +23,20 @@ const projectStages = [
   'Released',
 ];
 
-/// "Untitled Telugu feature film" for projects announced without a title.
+/// The format as it was chosen ("Feature", not "Feature film").
+String formatName(String f) => switch (f) {
+  'Feature film' => 'Feature',
+  'Web series' => 'Series',
+  'Short film' => 'Short',
+  'Docuseries' => 'Documentary',
+  _ => f,
+};
+
+/// "Untitled Telugu feature" for projects announced without a title.
 String untitledFor(Project p) {
   final parts = p.format.split(' · ');
   final lang = parts.length > 1 ? parts[1].split(', ').first : '';
-  return 'Untitled ${[if (lang.isNotEmpty) lang, parts.first.toLowerCase()].join(' ')}';
+  return 'Untitled ${[if (lang.isNotEmpty) lang, formatName(parts.first).toLowerCase()].join(' ')}';
 }
 
 /// Public title, logline, stage, image and release date (`oO`).
@@ -51,10 +60,16 @@ class _Details extends ConsumerStatefulWidget {
 
 class _DetailsState extends ConsumerState<_Details> {
   late final _p = ref.read(catalogProvider).project(widget.projectId);
-  late final _title = TextEditingController(text: _p.shared ? _p.title : '');
+  late final _title = TextEditingController(
+    text: _p.shared || _p.title != _p.workingTitle ? _p.title : '',
+  );
   late final _logline = TextEditingController(text: _p.logline);
   late String _stage = _p.stage;
   late Media _image = _p.media;
+
+  /// Artwork added: the project had some, or one was picked here.
+  late bool _hasImage = _p.poster;
+  bool _picked = false;
   late DateTime? _release = _p.releaseDate;
 
   @override
@@ -62,6 +77,16 @@ class _DetailsState extends ConsumerState<_Details> {
     _title.dispose();
     _logline.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final m = await pickPhoto(context, title: 'Add a project image');
+    if (m != null && mounted) {
+      setState(() {
+        _image = m;
+        _hasImage = _picked = true;
+      });
+    }
   }
 
   @override
@@ -97,16 +122,24 @@ class _DetailsState extends ConsumerState<_Details> {
         ),
         const SizedBox(height: 16),
         const FieldLabel('Project image'),
-        Pressable(
-          onTap: () async {
-            final m = await pickPhoto(context, title: 'Add a project image');
-            if (m != null) setState(() => _image = m);
-          },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.m),
-            child: SizedBox(height: 160, child: AppPhoto(_image)),
+        if (_hasImage)
+          Pressable(
+            onTap: _pickImage,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.m),
+              child: SizedBox(height: 160, child: AppPhoto(_image)),
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              'Add a project image',
+              icon: LucideIcons.imagePlus,
+              variant: ButtonVariant.outline,
+              onTap: _pickImage,
+            ),
           ),
-        ),
         if (house) ...[
           const SizedBox(height: 16),
           const FieldLabel('Release date'),
@@ -141,7 +174,7 @@ class _DetailsState extends ConsumerState<_Details> {
                         : _title.text.trim(),
                     logline: _logline.text.trim(),
                     stage: _stage,
-                    media: _image,
+                    media: _picked ? _image : null,
                     releaseDate: _release,
                   ),
                 );
@@ -175,7 +208,10 @@ class _Share extends ConsumerStatefulWidget {
 
 class _ShareState extends ConsumerState<_Share> {
   late final _p = ref.read(catalogProvider).project(widget.projectId);
-  final _title = TextEditingController();
+  // A public title set in Details is the one to share with.
+  late final _title = TextEditingController(
+    text: _p.title == _p.workingTitle ? '' : _p.title,
+  );
 
   @override
   void initState() {
@@ -251,10 +287,10 @@ class _ShareState extends ConsumerState<_Share> {
         const SizedBox(height: 18),
         list(LucideIcons.globe, 'Becomes public', [
           'Title: $title',
-          '${p.format}, ${p.stage.toLowerCase()}',
+          '${[formatName(p.format.split(' · ').first), ...p.format.split(' · ').skip(1)].join(', ')}, ${p.stage.toLowerCase()}',
           '$owner as the production',
           if (p.logline.isNotEmpty) 'Logline',
-          'Artwork',
+          if (p.poster) 'Artwork',
           open > 0
               ? '$open open ${open == 1 ? 'role' : 'roles'}'
               : 'No open roles',
@@ -263,7 +299,8 @@ class _ShareState extends ConsumerState<_Share> {
               : 'No credits yet',
         ]),
         list(LucideIcons.lock, 'Stays private', [
-          if (_title.text.trim() != p.title) 'Working title "${p.title}"',
+          if (_title.text.trim() != p.workingTitle)
+            'Working title "${p.workingTitle}"',
           people.isNotEmpty
               ? '${people.length} ${people.length == 1 ? 'person' : 'people'} added to the project'
               : 'People you add later',

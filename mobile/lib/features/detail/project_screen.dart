@@ -20,12 +20,12 @@ import '../../core/widgets/stars.dart';
 import '../../data/activity.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
-import '../house/project_sheets.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../../data/sample_data.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../shared/report_sheet.dart';
+import '../create/independent_project_screen.dart';
 
 const _amber = Color(0xFFA8620A);
 
@@ -79,6 +79,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final p = c.project(widget.id);
     // Not shared yet: only its owner and the house's members see it.
     final houses = {for (final m in ref.watch(membershipsProvider)) m.orgId};
+    // Your own project, not shared yet: it has no public page to show, so
+    // its workspace opens instead.
+    if (!p.shared && p.ownerId == c.viewer.id && p.orgIds.isEmpty) {
+      return IndependentProjectScreen(p.id);
+    }
     if (!p.shared &&
         p.ownerId != c.viewer.id &&
         !p.orgIds.any(houses.contains)) {
@@ -359,7 +364,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                   ),
                           ),
                           if (p.ownerId == Sample.viewerId && p.orgIds.isEmpty)
-                            _OwnerPanel(p, roles: roles.length),
+                            _OwnerPanel(p),
                           if (p.logline.isNotEmpty) ...[
                             const SizedBox(height: 16),
                             Text(
@@ -1043,82 +1048,22 @@ class _RateBodyState extends ConsumerState<_RateBody> {
   }
 }
 
-/// Tools for a project the viewer started: stage, roles, sharing.
-class _OwnerPanel extends ConsumerWidget {
-  const _OwnerPanel(this.p, {required this.roles});
+/// Your own shared project: its roles, people and details are run from
+/// its workspace.
+class _OwnerPanel extends StatelessWidget {
+  const _OwnerPanel(this.p);
 
   final Project p;
-  final int roles;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final shared = p.shared;
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.fill,
-        borderRadius: BorderRadius.circular(AppRadii.l),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Your project',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            shared
-                ? 'Shared on your profile as an independent project.'
-                : "Not announced. Add details and roles privately. Share when you're ready, and you'll see exactly what becomes public.",
-            style: AppText.meta,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              AppButton(
-                roles == 0 ? 'Add a role' : 'Add another role',
-                icon: LucideIcons.plus,
-                size: ButtonSize.s,
-                onTap: () => context.push(
-                  Uri(
-                    path: Paths.composeCollab('looking'),
-                    queryParameters: {'project': p.title},
-                  ).toString(),
-                ),
-              ),
-              AppButton(
-                'Details',
-                icon: LucideIcons.pencil,
-                size: ButtonSize.s,
-                variant: ButtonVariant.outline,
-                onTap: () => showProjectDetailsSheet(context, p.id),
-              ),
-              if (shared)
-                AppButton(
-                  'Share',
-                  icon: LucideIcons.share,
-                  size: ButtonSize.s,
-                  variant: ButtonVariant.outline,
-                  onTap: () => showShareSheet(
-                    context,
-                    ref,
-                    label: p.title,
-                    path: Paths.project(p.id),
-                  ),
-                )
-              else
-                AppButton(
-                  'Share on Art and Artist',
-                  size: ButtonSize.s,
-                  onTap: () => showShareProjectSheet(context, p.id),
-                ),
-            ],
-          ),
-        ],
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: AppButton(
+        'Open in your workspace',
+        variant: ButtonVariant.secondary,
+        expand: true,
+        onTap: () => context.push(Paths.myProject(p.id)),
       ),
     );
   }

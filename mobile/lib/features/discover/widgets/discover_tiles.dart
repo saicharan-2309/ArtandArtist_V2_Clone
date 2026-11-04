@@ -161,18 +161,19 @@ class OpportunityListRow extends ConsumerWidget {
           ].join(' · ')
         : '${o.city} · ${o.compensation}';
 
-    final byline = isCollab
+    // Collaborations and roles on independent projects come from a person.
+    final byline = isCollab || o.orgId == null
         ? Row(
             children: [
               Avatar(
-                c.person(o.authorId!).photo,
+                c.person(o.authorId ?? '').photo,
                 size: 20,
-                initials: c.person(o.authorId!).initials,
+                initials: c.person(o.authorId ?? '').initials,
               ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  c.person(o.authorId!).name,
+                  c.person(o.authorId ?? '').name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _meta.copyWith(color: AppColors.text),
