@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/auth/account.dart';
 import '../../core/auth/clerk_session.dart';
+import '../../core/config/env.dart';
 import '../../core/format.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/tokens.dart';
@@ -21,7 +22,7 @@ import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../create/compose_frame.dart' show confirmDiscard;
-import '../settings/account_live.dart' show syncContact;
+import '../settings/account_live.dart' show phoneTexts, syncContact;
 import 'edit_work_page.dart';
 import 'profile_data.dart';
 import 'profile_fields.dart';
@@ -1362,7 +1363,13 @@ class _ContactPage extends ConsumerWidget {
             style: TextStyle(fontSize: 14, color: AppColors.text2),
           ),
           const SizedBox(height: 8),
-          const PhoneVerify(),
+          if (phoneTexts || !Env.clerkConfigured)
+            const PhoneVerify()
+          else
+            Text(
+              "Adding a phone number isn't available yet. You'll be able to add one here soon.",
+              style: AppText.body,
+            ),
           if (e.phone != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -1696,11 +1703,16 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
         const SizedBox(height: 12),
         const FieldLabel('Mobile number'),
         Row(
+          // Level with the field, not the field and its error together.
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!_number.text.trim().startsWith('+')) ...[
-              Text(
-                '+91',
-                style: TextStyle(fontSize: 17, color: AppColors.text2),
+              Padding(
+                padding: const EdgeInsets.only(top: 17),
+                child: Text(
+                  '+91',
+                  style: TextStyle(fontSize: 17, color: AppColors.text2),
+                ),
               ),
               const SizedBox(width: 10),
             ],

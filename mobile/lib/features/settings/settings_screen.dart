@@ -686,7 +686,9 @@ class SettingsScreen extends ConsumerWidget {
           ),
           _row(
             'Phone',
-            value: phone == null ? 'Add' : prettyPhone(phone),
+            value: phone != null
+                ? prettyPhone(phone)
+                : (phoneTexts ? 'Add' : 'Not available yet'),
             onTap: () => showPhoneSheet(context, ref, clerk),
           ),
           _row(

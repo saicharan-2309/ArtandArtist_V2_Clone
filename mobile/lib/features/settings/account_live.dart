@@ -158,10 +158,16 @@ String prettyPhone(String n) {
   return n;
 }
 
+/// Texts with codes go out. Off: Clerk won't text Indian numbers until its
+/// support switches it on for the account.
+const phoneTexts = false;
+
 /// Phone: Clerk sends the text and checks the code ([PhoneVerify]).
 void showPhoneSheet(BuildContext context, WidgetRef ref, ClerkAuthState clerk) {
   final enabled =
-      clerk.env.user.attributes[UserAttribute.phoneNumber]?.isEnabled ?? false;
+      phoneTexts &&
+      (clerk.env.user.attributes[UserAttribute.phoneNumber]?.isEnabled ??
+          false);
   showAppSheet<void>(
     context,
     title: 'Phone number',
@@ -284,7 +290,11 @@ class _ChangeEmailState extends ConsumerState<_ChangeEmail> {
       await _clerk.updateUser(primaryEmailAddressId: now!.id);
       // One email on the account: the old one stops signing in.
       for (final e in old) {
-        await _clerk.deleteIdentifyingData(e);
+        try {
+          await _clerk.deleteIdentifyingData(e);
+        } catch (_) {
+          // Kept when Clerk won't let it go (it's also a Google sign-in).
+        }
       }
       await syncContact(ref);
       if (!mounted) return;
