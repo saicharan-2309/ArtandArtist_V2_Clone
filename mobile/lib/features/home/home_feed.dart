@@ -509,21 +509,17 @@ HomeFeed _liveFeed(Ref ref) {
     ],
     events: laterEvents.take(4).toList(),
     films: films.take(2).toList(),
+    // People in their city they don't follow yet, open to work first.
     peopleNear: [
-      for (final p in c.people)
-        if (p.id != me.id &&
-            !p.isPrivate &&
-            me.city.isNotEmpty &&
-            p.city == me.city &&
-            p.openToWork)
-          p,
-      for (final p in c.people)
-        if (p.id != me.id &&
-            !p.isPrivate &&
-            me.city.isNotEmpty &&
-            p.city == me.city &&
-            !p.openToWork)
-          p,
+      for (final open in [true, false])
+        for (final p in c.people)
+          if (p.id != me.id &&
+              !following.contains(p.id) &&
+              !p.isPrivate &&
+              me.city.isNotEmpty &&
+              p.city == me.city &&
+              p.openToWork == open)
+            p,
     ].take(8).toList(),
   );
 }
