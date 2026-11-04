@@ -26,6 +26,7 @@ import '../shared/report_sheet.dart';
 import '../../data/house.dart';
 import '../house/identity_sheet.dart';
 import 'edit_profile_screen.dart' show openEditSection;
+import 'connections_screen.dart';
 import 'edit_work_page.dart';
 import 'profile_fields.dart';
 import 'org_screen.dart';
@@ -329,12 +330,19 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           ? null
           : AvailablePill(availText),
       actions: _self
-          ? SizedBox(
-              width: 220,
-              child: HeroButton(
-                'Edit profile',
-                onTap: () => context.push(Paths.editProfile),
-              ),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 220,
+                  child: HeroButton(
+                    'Edit profile',
+                    onTap: () => context.push(Paths.editProfile),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const NetworkCounts(),
+              ],
             )
           : Row(
               children: [

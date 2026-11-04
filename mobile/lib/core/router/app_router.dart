@@ -22,6 +22,7 @@ import '../../features/house/house_setup_screen.dart';
 import '../../features/inbox/conversation_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/me/network_screen.dart';
+import '../../features/profile/connections_screen.dart';
 import '../../features/me/saved_screen.dart';
 import '../../features/profile/credits_screen.dart';
 import '../../features/profile/association_screen.dart';
@@ -145,6 +146,15 @@ final routerProvider = Provider<GoRouter>(
       _page('/edit-profile', (_) => const EditProfileScreen()),
       _page('/saved', (_) => const SavedScreen()),
       _page('/network', (_) => const NetworkScreen()),
+      _page(
+        '/connections/:tab',
+        (s) => ConnectionsScreen(
+          tab: NetworkTab.values.firstWhere(
+            (t) => t.name == s.pathParameters['tab'],
+            orElse: () => NetworkTab.followers,
+          ),
+        ),
+      ),
       _compose('/compose/post', (_) => const ComposePostScreen()),
       _compose(
         '/compose/collab/:intent',

@@ -25,6 +25,9 @@ abstract final class Paths {
       page == null ? '/settings' : '/settings/$page';
   static const saved = '/saved';
   static const network = '/network';
+
+  /// The viewer's followers, following or connections (`tab`).
+  static String connections(String tab) => '/connections/$tab';
   static const editProfile = '/edit-profile';
   static const composePost = '/compose/post';
 
