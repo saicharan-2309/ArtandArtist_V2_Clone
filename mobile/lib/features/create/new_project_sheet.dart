@@ -85,7 +85,12 @@ class _BodyState extends ConsumerState<_Body> {
     super.dispose();
   }
 
-  bool get _ready => _format != null && _langs.isNotEmpty;
+  Future<void> _pickBanner() async {
+    final m = await pickPhoto(context, title: 'Add a banner');
+    if (m != null && mounted) setState(() => _banner = m);
+  }
+
+  bool get _ready => _format != null && _langs.isNotEmpty && _banner != null;
 
   void _create() {
     final user = ref.read(userContentProvider.notifier);
@@ -101,9 +106,9 @@ class _BodyState extends ConsumerState<_Body> {
             '$format · ${[for (final l in _languages)
               if (_langs.contains(l)) l].join(', ')}',
         stage: 'Development',
-        // Without a banner it has no artwork until one is added in Details.
-        media: _banner ?? const Media(''),
-        poster: _banner != null,
+        // Every project starts with its banner as its artwork.
+        media: _banner!,
+        poster: true,
         ownerId: acting == 'self' ? ref.read(catalogProvider).viewer.id : null,
         orgIds: acting == 'self' ? const [] : [acting],
         shared: false,
@@ -162,12 +167,9 @@ class _BodyState extends ConsumerState<_Body> {
           ],
         ),
         const SizedBox(height: 22),
-        const FieldLabel('Banner', optional: true),
+        const FieldLabel('Banner'),
         Pressable(
-          onTap: () async {
-            final m = await pickPhoto(context, title: 'Add a banner');
-            if (m != null && mounted) setState(() => _banner = m);
-          },
+          onTap: _pickBanner,
           child: Container(
             height: _banner == null ? 64 : 180,
             decoration: BoxDecoration(
@@ -198,9 +200,9 @@ class _BodyState extends ConsumerState<_Body> {
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton(
-              'Remove banner',
+              'Change banner',
               variant: ButtonVariant.plain,
-              onTap: () => setState(() => _banner = null),
+              onTap: _pickBanner,
             ),
           ),
         const SizedBox(height: 28),
@@ -210,6 +212,16 @@ class _BodyState extends ConsumerState<_Body> {
           expand: true,
           onTap: _ready ? _create : null,
         ),
+        if (_banner == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(
+              child: Text(
+                'To create the project, add a banner.',
+                style: AppText.meta,
+              ),
+            ),
+          ),
       ],
     );
   }
