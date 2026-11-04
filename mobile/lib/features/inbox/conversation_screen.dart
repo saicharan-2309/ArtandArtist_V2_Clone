@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,6 +59,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   void dispose() {
+    _flashOff?.cancel();
     _field.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -80,13 +83,41 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _focus.requestFocus();
   }
 
-  /// Scrolls to [id] (what a reply quotes), if it's still in the chat.
-  void _show(String id) {
+  /// The message a quote was tapped for, lit up for a moment.
+  String? _flash;
+  Timer? _flashOff;
+
+  /// Scrolls to [id] (what a reply quotes) and lights it up, if it's still
+  /// in the chat.
+  Future<void> _show(String id) async {
+    final messages =
+        ref.read(conversationsProvider.notifier).byId(widget.id)?.messages ??
+        const <Message>[];
+    if (!messages.any((m) => m.id == id) || !_scroll.hasClients) return;
+    // Only messages near the screen are built; step up (quotes are of older
+    // messages) until it is, then bring it into view.
+    for (var i = 0; i < 60 && _keys[id]?.currentContext == null; i++) {
+      final p = _scroll.position;
+      if (p.pixels <= p.minScrollExtent) break;
+      _scroll.jumpTo(
+        (p.pixels - p.viewportDimension).clamp(
+          p.minScrollExtent,
+          p.maxScrollExtent,
+        ),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
     final at = _keys[id]?.currentContext;
-    if (at == null) return;
-    Scrollable.ensureVisible(
+    if (at == null || !at.mounted) return;
+    setState(() => _flash = id);
+    _flashOff?.cancel();
+    _flashOff = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _flash = null);
+    });
+    await Scrollable.ensureVisible(
       at,
-      alignment: 0.3,
+      alignment: 0.4,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
@@ -319,6 +350,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       m,
                       c.withId,
                       key: _keyFor(m.id),
+                      highlighted: _flash == m.id,
                       // Their photo once, by the last of a run of theirs.
                       last:
                           i == c.messages.length - 1 ||
@@ -568,6 +600,7 @@ class _Bubble extends StatelessWidget {
     this.m,
     this.withId, {
     required this.last,
+    this.highlighted = false,
     this.quote,
     this.onQuoteTap,
     this.onReply,
@@ -580,6 +613,9 @@ class _Bubble extends StatelessWidget {
 
   /// The last of a run from the same side: their photo goes beside it.
   final bool last;
+
+  /// Just jumped to from a reply's quote.
+  final bool highlighted;
 
   /// What this message replies to.
   final _Quoted? quote;
@@ -686,7 +722,19 @@ class _Bubble extends StatelessWidget {
               Flexible(child: bubble),
             ],
           );
-    return onReply == null ? row : _SwipeToReply(onReply: onReply!, child: row);
+    // Lit up across the row, then fades, as in WhatsApp.
+    final lit = AnimatedContainer(
+      duration: Duration(milliseconds: highlighted ? 150 : 600),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        color: highlighted
+            ? AppColors.text.withValues(alpha: 0.12)
+            : AppColors.text.withValues(alpha: 0),
+        borderRadius: BorderRadius.circular(AppRadii.l),
+      ),
+      child: row,
+    );
+    return onReply == null ? lit : _SwipeToReply(onReply: onReply!, child: lit);
   }
 }
 
