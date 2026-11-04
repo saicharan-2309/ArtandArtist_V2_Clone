@@ -211,8 +211,13 @@ Deno.serve(async (req) => {
             .map((s) => ({
               id: s.id,
               last_active_at: new Date(s.last_active_at).toISOString(),
+              // The app's own requests show as the "Dart" browser: no name
+              // to give, so the app says "Art and Artist app".
               device: s.latest_activity?.device_type ||
-                s.latest_activity?.browser_name || null,
+                (s.latest_activity?.browser_name === "Dart"
+                  ? null
+                  : s.latest_activity?.browser_name) ||
+                null,
               mobile: s.latest_activity?.is_mobile ?? null,
               city: s.latest_activity?.city || null,
               country: s.latest_activity?.country || null,

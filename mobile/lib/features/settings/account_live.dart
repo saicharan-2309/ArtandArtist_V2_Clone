@@ -87,7 +87,7 @@ class Device {
   final String? city;
   final String? country;
 
-  String get label => device ?? (mobile == false ? 'Computer' : 'Phone');
+  String get label => device ?? 'Art and Artist app';
 
   String get place => [?city, ?country].join(', ');
 }
@@ -108,7 +108,7 @@ final agreementsProvider =
           .from('consents')
           .select('document, version, accepted_at')
           .eq('person_id', me)
-          .order('accepted_at');
+          .order('accepted_at', ascending: true);
       // The latest agreement to each document.
       return {
         for (final r in rows)

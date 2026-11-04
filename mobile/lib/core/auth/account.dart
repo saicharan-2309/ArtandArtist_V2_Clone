@@ -81,17 +81,18 @@ class AccountRepository {
     final r = rows.first as Map<String, dynamic>;
     final personId = r['person_id'] as String;
     await syncPhone();
+    // All three documents at the current version, or they're asked again.
     final agreed = await _db
         .from('consents')
-        .select('version')
+        .select('document')
         .eq('person_id', personId)
-        .eq('document', 'terms')
+        .inFilter('document', const ['terms', 'privacy', 'guidelines'])
         .eq('version', currentTermsVersion);
     return AccountInfo(
       personId: personId,
       onboarded: r['onboarded'] as bool,
       linked: r['linked'] as bool,
-      termsCurrent: agreed.isNotEmpty,
+      termsCurrent: agreed.length == 3,
     );
   }
 
@@ -105,12 +106,12 @@ class AccountRepository {
     }
   }
 
-  /// "Agree and continue" on the updated Terms.
-  Future<void> agreeToTerms(String personId) => _db.from('consents').upsert({
-    'person_id': personId,
-    'document': 'terms',
-    'version': currentTermsVersion,
-  }, ignoreDuplicates: true);
+  /// "Agree and continue" on the updated Terms: the documents are updated
+  /// together, so it's agreement to all three.
+  Future<void> agreeToTerms(String personId) => _db.from('consents').upsert([
+    for (final doc in const ['terms', 'privacy', 'guidelines'])
+      {'person_id': personId, 'document': doc, 'version': currentTermsVersion},
+  ], ignoreDuplicates: true);
 
   /// "Deactivate and delete": hidden now, deleted after 30 days.
   Future<void> requestDeletion() => _db.rpc<void>('request_account_deletion');
