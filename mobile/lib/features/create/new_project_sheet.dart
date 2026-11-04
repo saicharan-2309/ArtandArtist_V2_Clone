@@ -8,6 +8,9 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/form_bits.dart';
+import '../../core/widgets/media_pick.dart';
+import '../../core/widgets/pressable.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
@@ -59,6 +62,9 @@ class _BodyState extends ConsumerState<_Body> {
 
   final _title = TextEditingController();
   String? _format = 'Feature';
+
+  /// The project's banner: its artwork on the workspace and public page.
+  Media? _banner;
   final Set<String> _langs = {'Telugu'};
 
   /// "Untitled Telugu feature", used when no working title is typed.
@@ -95,9 +101,9 @@ class _BodyState extends ConsumerState<_Body> {
             '$format · ${[for (final l in _languages)
               if (_langs.contains(l)) l].join(', ')}',
         stage: 'Development',
-        // No artwork until they add it in Details.
-        media: const Media(''),
-        poster: false,
+        // Without a banner it has no artwork until one is added in Details.
+        media: _banner ?? const Media(''),
+        poster: _banner != null,
         ownerId: acting == 'self' ? ref.read(catalogProvider).viewer.id : null,
         orgIds: acting == 'self' ? const [] : [acting],
         shared: false,
@@ -155,6 +161,48 @@ class _BodyState extends ConsumerState<_Body> {
               ),
           ],
         ),
+        const SizedBox(height: 22),
+        const FieldLabel('Banner', optional: true),
+        Pressable(
+          onTap: () async {
+            final m = await pickPhoto(context, title: 'Add a banner');
+            if (m != null && mounted) setState(() => _banner = m);
+          },
+          child: Container(
+            height: _banner == null ? 64 : 180,
+            decoration: BoxDecoration(
+              color: AppColors.fill,
+              borderRadius: BorderRadius.circular(AppRadii.m),
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: _banner == null
+                ? const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.imagePlus, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'Add a banner',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  )
+                : SizedBox.expand(child: AppPhoto(_banner)),
+          ),
+        ),
+        if (_banner != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              'Remove banner',
+              variant: ButtonVariant.plain,
+              onTap: () => setState(() => _banner = null),
+            ),
+          ),
         const SizedBox(height: 28),
         AppButton(
           'Create project',
