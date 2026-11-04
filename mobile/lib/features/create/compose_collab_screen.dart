@@ -192,7 +192,11 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
                 if (acting == 'self')
                   Avatar(me.photo, size: 28, initials: me.initials)
                 else
-                  OrgMark(c.org(acting).initials, size: 28),
+                  OrgMark(
+                    c.org(acting).initials,
+                    logo: c.org(acting).logo,
+                    size: 28,
+                  ),
                 const SizedBox(width: 8),
                 Text(
                   acting == 'self' ? me.name : c.org(acting).name,

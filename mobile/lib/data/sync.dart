@@ -572,6 +572,34 @@ class DbSync {
         });
       });
 
+  /// Stops acting for a house (an owner can't leave their own house).
+  void leaveHouse(String house) => _run('house', (db, me) async {
+    await db
+        .from('house_members')
+        .delete()
+        .eq('house_id', await _real(house))
+        .eq('person_id', me);
+  });
+
+  /// A house's page: only what changed is sent; a new logo is uploaded.
+  void updateHouse(
+    String id, {
+    String? city,
+    String? about,
+    String? website,
+    Media? logo,
+  }) => _run('house', (db, me) async {
+    await db
+        .from('houses')
+        .update({
+          'city': ?city,
+          'about': ?about,
+          if (website != null) 'website': website.isEmpty ? null : website,
+          if (logo != null) 'logo_path': await _path(logo),
+        })
+        .eq('id', await _real(id));
+  });
+
   void setHouseAbout(String id, String about) => _run('house', (db, me) async {
     await db.from('houses').update({'about': about}).eq('id', await _real(id));
   });

@@ -161,7 +161,7 @@ class AssociationScreen extends ConsumerWidget {
               decoration: AppDecor.card(),
               child: Row(
                 children: [
-                  OrgMark(house.initials, size: 40),
+                  OrgMark(house.initials, logo: house.logo, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -237,7 +237,7 @@ class HouseHome extends ConsumerWidget {
                         onTap: () => showIdentitySheet(context),
                         child: Row(
                           children: [
-                            OrgMark(house.initials, size: 36),
+                            OrgMark(house.initials, logo: house.logo, size: 36),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Column(

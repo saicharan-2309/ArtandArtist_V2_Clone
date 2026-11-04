@@ -147,6 +147,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     houseInitials: acting == 'self'
                         ? null
                         : ref.watch(catalogProvider).org(acting).initials,
+                    houseLogo: acting == 'self'
+                        ? null
+                        : ref.watch(catalogProvider).org(acting).logo,
                   ),
                 ),
               ),

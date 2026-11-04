@@ -1048,7 +1048,7 @@ class _HostRow extends ConsumerWidget {
         child: Row(
           children: [
             if (isOrg)
-              OrgMark(c.org(id).initials, size: 44)
+              OrgMark(c.org(id).initials, logo: c.org(id).logo, size: 44)
             else
               PartyAvatar(id, size: 44),
             const SizedBox(width: 12),

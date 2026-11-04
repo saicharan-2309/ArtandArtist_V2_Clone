@@ -36,6 +36,7 @@ class Catalog {
     Map<String, ProjectEdit> projectEdits = const {},
     this.onMiss,
     this.blocked = const {},
+    Map<String, Org> orgEdits = const {},
   ]) : world = world ?? World.sample(),
        _projectEdits = projectEdits,
        _people = {
@@ -44,7 +45,7 @@ class Catalog {
        },
        _orgs = {
          for (final o in [...(world ?? World.sample()).orgs, ...mine.orgs])
-           o.id: o,
+           o.id: orgEdits[o.id] ?? o,
        },
        _projects = {
          for (final p in [
@@ -281,5 +282,6 @@ final catalogProvider = Provider<Catalog>(
     ref.watch(projectEditsProvider),
     ref.read(worldProvider.notifier).want,
     ref.watch(blockedProvider),
+    ref.watch(houseEditsProvider),
   ),
 );

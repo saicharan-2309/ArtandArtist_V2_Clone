@@ -23,6 +23,7 @@ import '../../features/inbox/conversation_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/me/network_screen.dart';
 import '../../features/profile/connections_screen.dart';
+import '../../features/house/house_team_screen.dart';
 import '../../features/create/independent_project_screen.dart';
 import '../../features/me/saved_screen.dart';
 import '../../features/profile/credits_screen.dart';

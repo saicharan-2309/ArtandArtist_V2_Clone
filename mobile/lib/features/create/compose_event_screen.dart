@@ -625,7 +625,6 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
                   label: 'Attendance',
                   value: 'Request to attend · Free',
                   trailingIcon: LucideIcons.dot,
-                  onTap: () {},
                 ),
                 CardInput(
                   label: 'Maximum attendees (optional)',

@@ -231,7 +231,11 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
             Row(
               children: [
                 house
-                    ? OrgMark(c.org(acting).initials, size: 40)
+                    ? OrgMark(
+                        c.org(acting).initials,
+                        logo: c.org(acting).logo,
+                        size: 40,
+                      )
                     : Avatar(me.photo, size: 40, initials: me.initials),
                 const SizedBox(width: 12),
                 Column(

@@ -352,23 +352,21 @@ class SettingsScreen extends ConsumerWidget {
         .where((m) => m.orgId == orgId)
         .firstOrNull;
     final viewer = c.viewer;
-    // Who acts for each house (`Z7`); the viewer's own row follows their
-    // membership.
-    final staff = switch (orgId) {
-      'konark' => [('Rajeev Menon', 'Owner', true)],
-      'tidewater' => [('Susan Mathew', 'Owner', true)],
-      _ => const <(String, String, bool)>[],
-    };
+    // Who acts for the house (`Z7`), owner first.
+    final team = ref.watch(houseTeamProvider(orgId)).value ?? const [];
     final people = [
-      ...staff,
-      if (me != null)
+      for (final t in team)
         (
-          '${viewer.name} (you)',
-          staff.isEmpty ? me.role : 'Member',
-          me.canIssueCredits,
+          t.personId == viewer.id
+              ? '${c.person(t.personId).name} (you)'
+              : c.person(t.personId).name,
+          t.owner ? 'Owner' : (t.title.isEmpty ? 'Member' : t.title),
+          t.canIssueCredits,
         ),
     ];
-    final owner = staff.firstOrNull?.$1;
+    final ownerRow = team.where((t) => t.owner).firstOrNull;
+    final owner = ownerRow == null ? null : c.person(ownerRow.personId).name;
+    final iOwn = me?.owner == true || ownerRow?.personId == viewer.id;
     final p = ref.watch(prefsProvider);
     Widget sw(String k, String label, String? detail) => SwitchRow(
       grouped: true,
@@ -388,7 +386,7 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           GroupRow(
             inset: 0,
-            leading: OrgMark(house.initials, size: 32),
+            leading: OrgMark(house.initials, logo: house.logo, size: 32),
             label: house.name,
             value: 'View',
             onTap: () => context.push(Paths.org(orgId)),
@@ -508,48 +506,58 @@ class SettingsScreen extends ConsumerWidget {
         flat: true,
         outlined: true,
         children: [
-          GroupRow(
-            inset: 0,
-            label: 'Stop acting for ${house.name}',
-            chevron: false,
-            danger: true,
-            onTap: () => showAppSheet<void>(
-              context,
-              title: 'Stop acting for ${house.name}?',
-              builder: (sheet) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    "You'll no longer be able to open roles, review interest, message or issue credits as ${house.name}. Everything you did for the house stays with the house. Your own profile and credits don't change.",
-                    style: AppText.meta,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'To act for it again, the owner has to add you.',
-                    style: AppText.meta,
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    'Stop acting for ${house.name}',
-                    size: ButtonSize.l,
-                    variant: ButtonVariant.danger,
-                    onTap: () {
-                      ref.read(actingProvider.notifier).set('self');
-                      ref.read(membershipsProvider.notifier).leave(orgId);
-                      Navigator.pop(sheet);
-                      context.pop();
-                      showToast(context, 'You no longer act for ${house.name}');
-                    },
-                  ),
-                  AppButton(
-                    'Cancel',
-                    variant: ButtonVariant.plain,
-                    onTap: () => Navigator.pop(sheet),
-                  ),
-                ],
+          if (iOwn)
+            GroupRow(
+              inset: 0,
+              label: "You own ${house.name}, so you can't stop acting for it",
+              chevron: false,
+            )
+          else
+            GroupRow(
+              inset: 0,
+              label: 'Stop acting for ${house.name}',
+              chevron: false,
+              danger: true,
+              onTap: () => showAppSheet<void>(
+                context,
+                title: 'Stop acting for ${house.name}?',
+                builder: (sheet) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      "You'll no longer be able to open roles, review interest, message or issue credits as ${house.name}. Everything you did for the house stays with the house. Your own profile and credits don't change.",
+                      style: AppText.meta,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'To act for it again, the owner has to add you.',
+                      style: AppText.meta,
+                    ),
+                    const SizedBox(height: 16),
+                    AppButton(
+                      'Stop acting for ${house.name}',
+                      size: ButtonSize.l,
+                      variant: ButtonVariant.danger,
+                      onTap: () {
+                        ref.read(actingProvider.notifier).set('self');
+                        ref.read(membershipsProvider.notifier).leave(orgId);
+                        Navigator.pop(sheet);
+                        context.pop();
+                        showToast(
+                          context,
+                          'You no longer act for ${house.name}',
+                        );
+                      },
+                    ),
+                    AppButton(
+                      'Cancel',
+                      variant: ButtonVariant.plain,
+                      onTap: () => Navigator.pop(sheet),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     ];
@@ -565,7 +573,11 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           for (final m in ref.watch(membershipsProvider))
             GroupRow(
-              leading: OrgMark(c.org(m.orgId).initials, size: 32),
+              leading: OrgMark(
+                c.org(m.orgId).initials,
+                logo: c.org(m.orgId).logo,
+                size: 32,
+              ),
               label: c.org(m.orgId).name,
               value: pending.contains(m.orgId)
                   ? 'Verification pending'

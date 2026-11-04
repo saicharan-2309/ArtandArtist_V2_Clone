@@ -1,5 +1,6 @@
 import 'personal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/session.dart';
 import '../core/storage/local_cache.dart';
@@ -22,9 +23,17 @@ final actingProvider = NotifierProvider<Acting, String>(Acting.new);
 
 /// The viewer's place in a house.
 class Membership {
-  const Membership(this.orgId, this.role, {this.canIssueCredits = true});
+  const Membership(
+    this.orgId,
+    this.role, {
+    this.canIssueCredits = true,
+    this.owner = false,
+  });
 
   final String orgId;
+
+  /// Set the house up: runs its team and can't leave it.
+  final bool owner;
 
   /// Their job at the house ("Producer").
   final String role;
@@ -48,10 +57,13 @@ class Memberships extends Notifier<List<Membership>> {
 
   void add(Membership m) => state = [...state, m];
 
-  void leave(String orgId) => state = [
-    for (final m in state)
-      if (m.orgId != orgId) m,
-  ];
+  void leave(String orgId) {
+    state = [
+      for (final m in state)
+        if (m.orgId != orgId) m,
+    ];
+    ref.read(dbSyncProvider).leaveHouse(orgId);
+  }
 }
 
 final membershipsProvider = NotifierProvider<Memberships, List<Membership>>(
@@ -71,6 +83,88 @@ final pendingHousesProvider = NotifierProvider<_Pending, Set<String>>(
 
 /// Other people at each house (the viewer is listed from [Membership]).
 const houseTeams = <String, List<(String, String)>>{};
+
+/// Someone on a house's team.
+class TeamMember {
+  const TeamMember(
+    this.personId, {
+    required this.title,
+    this.owner = false,
+    this.canIssueCredits = false,
+  });
+
+  final String personId;
+  final String title;
+  final bool owner;
+  final bool canIssueCredits;
+}
+
+/// A house's team, owner first. From the database once signed in (members
+/// only see it); in the sample world, the viewer's own membership.
+final houseTeamProvider = FutureProvider.family<List<TeamMember>, String>((
+  ref,
+  orgId,
+) async {
+  if (ref.watch(personalProvider) != null) {
+    final rows = await Supabase.instance.client.rpc<List<dynamic>>(
+      'house_team',
+      params: {'house': orgId},
+    );
+    return [
+      for (final r in rows)
+        TeamMember(
+          r['person_id'] as String,
+          title: r['title'] as String? ?? '',
+          owner: r['role'] == 'owner',
+          canIssueCredits: r['can_issue_credits'] as bool? ?? false,
+        ),
+    ];
+  }
+  final me = ref
+      .watch(membershipsProvider)
+      .where((m) => m.orgId == orgId)
+      .firstOrNull;
+  return [
+    if (me != null)
+      TeamMember(
+        Sample.viewerId,
+        title: me.role,
+        owner: me.owner,
+        canIssueCredits: me.canIssueCredits,
+      ),
+  ];
+});
+
+/// Adds someone to a house's team, or takes them off it (owner only).
+Future<void> changeTeam(
+  WidgetRef ref,
+  String orgId,
+  String personId, {
+  required bool add,
+  String title = '',
+  bool canIssue = false,
+}) async {
+  if (ref.read(personalProvider) != null) {
+    final db = Supabase.instance.client;
+    if (add) {
+      await db.rpc<void>(
+        'add_house_member',
+        params: {
+          'house': orgId,
+          'person': personId,
+          'member_title': title,
+          'can_issue': canIssue,
+        },
+      );
+    } else {
+      await db.rpc<void>(
+        'remove_house_member',
+        params: {'house': orgId, 'person': personId},
+      );
+    }
+  }
+  ref.invalidate(houseTeamProvider(orgId));
+}
 
 enum CreditState { none, proposed, accepted, correction }
 
@@ -439,6 +533,29 @@ final houseAboutProvider = NotifierProvider<_HouseEdits, Map<String, String>>(
   _HouseEdits.new,
 );
 
+/// A house's page as its members edited it (logo, city, about, website).
+class HouseEdits extends Notifier<Map<String, Org>> {
+  @override
+  Map<String, Org> build() => const {};
+
+  void save(Org edited, {Media? newLogo}) {
+    state = {...state, edited.id: edited};
+    ref
+        .read(dbSyncProvider)
+        .updateHouse(
+          edited.id,
+          city: edited.city,
+          about: edited.about,
+          website: edited.website,
+          logo: newLogo,
+        );
+  }
+}
+
+final houseEditsProvider = NotifierProvider<HouseEdits, Map<String, Org>>(
+  HouseEdits.new,
+);
+
 /// Project details a house changed (stage, logline, public title).
 class ProjectEdit {
   const ProjectEdit({
@@ -500,17 +617,26 @@ String createHouse(
   List<String> makes = const [],
   String? website,
   Media? document,
+  Media? logo,
 }) {
   final id =
       'house-${name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}';
   ref
       .read(userContentProvider.notifier)
       .addOrg(
-        Org(id: id, name: name, city: city, about: about, verified: false),
+        Org(
+          id: id,
+          name: name,
+          city: city,
+          about: about,
+          verified: false,
+          logo: logo,
+          website: website ?? '',
+        ),
       );
   ref
       .read(membershipsProvider.notifier)
-      .add(Membership(id, role, canIssueCredits: false));
+      .add(Membership(id, role, canIssueCredits: false, owner: true));
   ref.read(pendingHousesProvider.notifier).add(id);
   ref.read(dbSyncProvider)
     ..createHouse(
@@ -524,5 +650,6 @@ String createHouse(
     )
     // What shows the house is real, for Art and Artist to check.
     ..submitVerification(id, document: document, link: website);
+  if (logo != null) ref.read(dbSyncProvider).updateHouse(id, logo: logo);
   return id;
 }

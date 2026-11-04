@@ -268,7 +268,7 @@ class CardPick extends StatelessWidget {
   const CardPick({
     required this.label,
     required this.value,
-    required this.onTap,
+    this.onTap,
     this.icon,
     this.leading,
     this.trailingIcon = LucideIcons.chevronDown,
@@ -277,7 +277,8 @@ class CardPick extends StatelessWidget {
 
   final String label;
   final String value;
-  final VoidCallback onTap;
+  /// Null for a row that only shows a fixed value.
+  final VoidCallback? onTap;
   final IconData? icon;
   final Widget? leading;
   final IconData trailingIcon;

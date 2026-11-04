@@ -109,7 +109,7 @@ class PersonalRepository {
       for (final m
           in await _db
               .from('house_members')
-              .select('house_id, title, can_issue_credits')
+              .select('house_id, title, can_issue_credits, role')
               .eq('person_id', me))
         m,
     ];
@@ -389,6 +389,7 @@ class PersonalRepository {
             h['house_id'] as String,
             h['title'] as String? ?? '',
             canIssueCredits: h['can_issue_credits'] as bool? ?? false,
+            owner: h['role'] == 'owner',
           ),
       ],
       saved: {for (final s in saved) s['item_id'] as String},

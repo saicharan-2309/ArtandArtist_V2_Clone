@@ -37,6 +37,9 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
   /// A photo of the registration or GST certificate.
   Media? _document;
 
+  /// The house's logo, if they add one now.
+  Media? _logo;
+
   /// The house just created; shows the "is set up" page.
   String? _created;
 
@@ -270,14 +273,16 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       const SizedBox(height: 20),
       Row(
         children: [
-          OrgMark(_initials, size: 72),
+          OrgMark(_initials, logo: _logo, size: 72),
           const SizedBox(width: 16),
           TextButton.icon(
-            onPressed: () =>
-                showToast(context, 'Logo upload arrives with media storage'),
+            onPressed: () async {
+              final m = await pickPhoto(context, title: 'Add a logo');
+              if (m != null && mounted) setState(() => _logo = m);
+            },
             icon: Icon(LucideIcons.imagePlus, size: 18, color: AppColors.text),
             label: Text(
-              'Add logo',
+              _logo == null ? 'Add logo' : 'Change logo',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -438,91 +443,9 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
       makes: [..._makes],
       website: _link.text.trim(),
       document: _document,
+      logo: _logo,
     );
     setState(() => _created = id);
-  }
-}
-
-/// The people at a house (`houseList`).
-class HouseMembersScreen extends ConsumerWidget {
-  const HouseMembersScreen(this.orgId, {super.key});
-
-  final String orgId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(catalogProvider);
-    final house = c.org(orgId);
-    final me = ref
-        .watch(membershipsProvider)
-        .where((m) => m.orgId == orgId)
-        .firstOrNull;
-    final team = houseTeams[orgId] ?? const [];
-    return PageScaffold(
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          0,
-          AppSpace.gutter,
-          32 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16, top: 4),
-            child: Text(
-              house.name,
-              style: const TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.34,
-              ),
-            ),
-          ),
-          Group(
-            title: 'Team',
-            note:
-                'Everyone here can act for ${house.name}. Only people marked "Can issue credits" can credit others.',
-            children: [
-              if (me != null)
-                GroupRow(
-                  leading: PartyAvatar(c.viewer.id, size: 36),
-                  label: '${c.viewer.name} (you)',
-                  detail:
-                      '${me.role}${me.canIssueCredits ? ' · Can issue credits' : ''}',
-                ),
-              for (final (id, role) in team)
-                GroupRow(
-                  leading: PartyAvatar(id, size: 36),
-                  label: c.person(id).name,
-                  detail: role,
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          AppButton(
-            'Invite someone',
-            icon: LucideIcons.userPlus,
-            variant: ButtonVariant.outline,
-            onTap: () => showToast(
-              context,
-              'Invites are sent once the account service is connected',
-            ),
-          ),
-          const SizedBox(height: 28),
-          if (me != null)
-            AppButton(
-              'Leave ${house.name}',
-              variant: ButtonVariant.danger,
-              onTap: () {
-                ref.read(actingProvider.notifier).set('self');
-                ref.read(membershipsProvider.notifier).leave(orgId);
-                context.pop();
-                showToast(context, 'You left ${house.name}');
-              },
-            ),
-        ],
-      ),
-    );
   }
 }
 
@@ -565,7 +488,11 @@ class HouseListScreen extends ConsumerWidget {
               children: [
                 for (final m in houses)
                   GroupRow(
-                    leading: OrgMark(c.org(m.orgId).initials, size: 36),
+                    leading: OrgMark(
+                      c.org(m.orgId).initials,
+                      logo: c.org(m.orgId).logo,
+                      size: 36,
+                    ),
                     label: c.org(m.orgId).name,
                     value: pending.contains(m.orgId)
                         ? 'Verification pending'

@@ -18,6 +18,7 @@ import '../../data/house.dart';
 import '../../shell/glass_tab_bar.dart';
 import '../create/new_project_sheet.dart';
 import '../house/house_routes.dart';
+import '../house/house_edit_sheet.dart';
 import '../house/identity_sheet.dart';
 import '../house/role_sheets.dart';
 import '../inbox/inbox_sheets.dart';
@@ -167,27 +168,42 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                 _NowPill(now, released: making.isEmpty),
                                 const SizedBox(height: 18),
                               ],
-                              Container(
-                                width: 52,
-                                height: 52,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: AppColors.ink,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 2,
+                              if (org.logo case final logo?)
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: AppPhoto(logo),
+                                )
+                              else
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.ink,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    org.initials,
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
-                                child: Text(
-                                  org.initials,
-                                  style: const TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                           overline: 'Production house · ${org.city}',
@@ -207,9 +223,9 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                           child: HeroButton(
                                             'Edit page',
                                             solid: false,
-                                            onTap: () => showToast(
+                                            onTap: () => showEditHouseSheet(
                                               context,
-                                              'House details are set up with Art and Artist during onboarding',
+                                              org.id,
                                             ),
                                           ),
                                         ),
@@ -852,7 +868,7 @@ class _ManagePanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final team = (houseTeams[orgId] ?? const []).length + 1;
+    final team = ref.watch(houseTeamProvider(orgId)).value?.length ?? 1;
     return Padding(
       padding: const EdgeInsets.only(bottom: 32),
       child: Column(

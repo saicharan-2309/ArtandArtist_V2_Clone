@@ -438,7 +438,7 @@ class _HouseRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            OrgMark(org.initials, size: 48),
+            OrgMark(org.initials, logo: org.logo, size: 48),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

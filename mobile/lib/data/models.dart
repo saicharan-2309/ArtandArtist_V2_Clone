@@ -107,6 +107,8 @@ class Org {
     required this.city,
     required this.about,
     this.verified = true,
+    this.logo,
+    this.website = '',
   });
 
   final String id;
@@ -114,6 +116,21 @@ class Org {
   final String city;
   final String about;
   final bool verified;
+
+  /// The house's logo; its initials stand in until there is one.
+  final Media? logo;
+  final String website;
+
+  Org copyWith({String? city, String? about, Media? logo, String? website}) =>
+      Org(
+        id: id,
+        name: name,
+        city: city ?? this.city,
+        about: about ?? this.about,
+        verified: verified,
+        logo: logo ?? this.logo,
+        website: website ?? this.website,
+      );
 
   /// Two-letter monogram used where orgs have no logo (e.g. "KP").
   String get initials => name.split(' ').take(2).map((w) => w[0]).join();

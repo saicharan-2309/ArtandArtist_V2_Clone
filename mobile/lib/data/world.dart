@@ -308,7 +308,8 @@ class WorldRepository {
   static const _peopleColumns =
       'id, name, headline, craft, city, years_active, languages, verified, '
       'available_from, open_to_work, gear, is_private, photo_path, created_at';
-  static const _houseColumns = 'id, name, city, about, verification';
+  static const _houseColumns =
+      'id, name, city, about, verification, logo_path, website';
   static const _projectColumns =
       'id, title, public_title, year, format, stage, logline, poster_path, '
       'stills, owner_id, shared, release_date, updated_at, '
@@ -753,6 +754,8 @@ class WorldRepository {
             city: h['city'] as String? ?? '',
             about: h['about'] as String? ?? '',
             verified: h['verification'] == 'verified',
+            logo: media(h['logo_path']),
+            website: h['website'] as String? ?? '',
           ),
       ],
       projects: projectList,

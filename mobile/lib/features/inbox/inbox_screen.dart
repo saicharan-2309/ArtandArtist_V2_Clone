@@ -461,7 +461,11 @@ class _ProfileSquare extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     if (catalog.isOrg(id)) {
-      return OrgMark(catalog.org(id).initials, size: _size);
+      return OrgMark(
+        catalog.org(id).initials,
+        logo: catalog.org(id).logo,
+        size: _size,
+      );
     }
     final p = catalog.person(id);
     return ClipRRect(

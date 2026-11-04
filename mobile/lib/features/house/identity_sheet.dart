@@ -99,7 +99,11 @@ class _Identity extends ConsumerWidget {
         ),
         for (final m in houses)
           row(
-            avatar: OrgMark(c.org(m.orgId).initials, size: 44),
+            avatar: OrgMark(
+              c.org(m.orgId).initials,
+              logo: c.org(m.orgId).logo,
+              size: 44,
+            ),
             title: c.org(m.orgId).name,
             sub: pending.contains(m.orgId)
                 ? 'Private projects · verification pending'

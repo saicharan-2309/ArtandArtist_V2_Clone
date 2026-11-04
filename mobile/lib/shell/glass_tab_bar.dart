@@ -21,6 +21,7 @@ class GlassTabBar extends StatelessWidget {
     required this.avatar,
     this.initials = '',
     this.houseInitials,
+    this.houseLogo,
     super.key,
   });
 
@@ -37,6 +38,9 @@ class GlassTabBar extends StatelessWidget {
 
   /// While acting as a house the Profile tab shows its monogram.
   final String? houseInitials;
+
+  /// The house's logo, when acting for a house that has one.
+  final Media? houseLogo;
 
   static const _labels = ['Home', 'Discover', 'Inbox', 'Profile'];
   static const _padding = 4.0;
@@ -202,7 +206,7 @@ class GlassTabBar extends StatelessWidget {
                       3,
                       houseInitials == null
                           ? Avatar(avatar, size: 26, initials: initials)
-                          : OrgMark(houseInitials!, size: 26),
+                          : OrgMark(houseInitials!, logo: houseLogo, size: 26),
                     ),
                   ],
                 ),
