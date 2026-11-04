@@ -27,6 +27,7 @@ import '../entry/entry_state.dart';
 import '../inbox/inbox_data.dart';
 import '../profile/profile_data.dart';
 import '../house/identity_sheet.dart';
+import 'account_live.dart';
 import 'legal.dart';
 import 'settings_account.dart';
 
@@ -580,7 +581,11 @@ class SettingsScreen extends ConsumerWidget {
     final name = ref
         .watch(profilePersonProvider(ref.watch(catalogProvider).viewer.id))
         .name;
-    final twoStep = ref.watch(prefsProvider).on('twoStep');
+    // Signed in for real: Clerk and the database are the truth.
+    final clerk = Env.clerkConfigured ? ClerkAuth.of(context) : null;
+    if (clerk != null && clerk.user != null) {
+      return _liveAccount(context, ref, clerk, name);
+    }
     final acct = ref.watch(accountProvider);
     return [
       Group(
@@ -625,20 +630,112 @@ class SettingsScreen extends ConsumerWidget {
         title: 'Security',
         children: [
           _row(
-            'Two-step verification',
-            value: twoStep ? 'On' : 'Off',
-            onTap: () => showTwoStepSheet(
-              context,
-              on: twoStep,
-              phone: acct.phone,
-              onToggle: () =>
-                  ref.read(prefsProvider.notifier).toggle('twoStep'),
-            ),
-          ),
-          _row(
             'Signed-in devices',
             value: acct.othersSignedOut ? '1' : '2',
             onTap: () => showDevicesSheet(context, ref),
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'Your data',
+        children: [
+          _row(
+            'Agreements and download',
+            onTap: () => context.push(Paths.settings('data')),
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        children: [
+          _row(
+            'Delete account',
+            danger: true,
+            onTap: () => context.push(Paths.settings('delete')),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _liveAccount(
+    BuildContext context,
+    WidgetRef ref,
+    ClerkAuthState clerk,
+    String name,
+  ) {
+    final user = clerk.user!;
+    final phone = user.phoneNumbers
+        ?.where((p) => p.isVerified)
+        .map((p) => p.identifier)
+        .firstOrNull;
+    final email = user.email ?? ref.watch(personalProvider)?.email;
+    final devices = ref.watch(devicesProvider).value;
+    return [
+      Group(
+        flat: true,
+        title: 'Account',
+        children: [
+          _row(
+            'Name',
+            value: name,
+            onTap: () => context.push(Paths.editProfile),
+          ),
+          _row(
+            'Phone',
+            value: phone == null ? 'Add' : prettyPhone(phone),
+            onTap: () => showPhoneSheet(context, ref, clerk),
+          ),
+          _row(
+            'Email',
+            value: email ?? 'Add',
+            onTap: () => showEmailSheet(context),
+          ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'Ways to sign in',
+        note:
+            'Art and Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
+        children: [
+          _row(
+            'Email code',
+            value: email == null ? null : 'On',
+            onTap: () => showAppSheet<void>(
+              context,
+              title: 'Email code',
+              builder: (_) => Text(
+                email == null
+                    ? 'Add an email to sign in with a code.'
+                    : 'You can always sign in with a code sent to $email. To use a different address, change your email above.',
+                style: AppText.body,
+              ),
+            ),
+          ),
+          for (final m in const ['Google', 'Apple'])
+            _row(
+              m,
+              value: connectedAccount(clerk, m) == null
+                  ? 'Connect'
+                  : 'Connected',
+              onTap: () => showProviderSheet(context, clerk, m),
+            ),
+        ],
+      ),
+      _gap(),
+      Group(
+        flat: true,
+        title: 'Security',
+        children: [
+          _row(
+            'Signed-in devices',
+            value: devices == null ? null : '${devices.length}',
+            onTap: () => showRealDevicesSheet(context, clerk),
           ),
         ],
       ),

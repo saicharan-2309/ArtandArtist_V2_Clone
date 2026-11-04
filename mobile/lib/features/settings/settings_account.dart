@@ -1,4 +1,3 @@
-import '../../data/sync.dart';
 import '../../data/e2e/keys.dart';
 import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuth;
@@ -14,6 +13,7 @@ import '../../core/widgets/form_bits.dart';
 import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../entry/entry_state.dart';
+import 'account_live.dart';
 import 'legal.dart';
 
 /// Contact details, sign-in methods and devices on this account. Held on
@@ -259,41 +259,6 @@ void showSignInSheet(BuildContext context, WidgetRef ref, String method) {
   );
 }
 
-/// Two-step verification: a switch and what it does.
-void showTwoStepSheet(
-  BuildContext context, {
-  required bool on,
-  required VoidCallback onToggle,
-  required String phone,
-}) => showAppSheet<void>(
-  context,
-  title: 'Two-step verification',
-  builder: (sheet) => StatefulBuilder(
-    builder: (sheet, set) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SwitchRow(
-          label: 'Ask for a code on new devices',
-          value: on,
-          onChanged: (v) {
-            set(() => on = v);
-            onToggle();
-            showToast(
-              context,
-              v ? 'Two-step verification on' : 'Two-step verification off',
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'When you sign in on a new device, we also send a code to $phone. Accepting credits and acting for a house always ask for it.',
-          style: AppText.meta,
-        ),
-      ],
-    ),
-  ),
-);
-
 /// This phone and any others signed in, with sign-out.
 void showDevicesSheet(
   BuildContext context,
@@ -432,18 +397,29 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
     }
   }
 
+  /// Signed in, a file of everything opens in the browser to save.
   Future<void> _download() async {
-    if (Env.clerkConfigured) {
-      try {
-        await ref.read(dbSyncProvider).requestExport();
-      } catch (_) {
-        if (mounted) {
-          showToast(context, "Couldn't send the request. Try again.");
-        }
-        return;
-      }
-    }
-    if (mounted) showToast(context, "We'll email you a copy within 48 hours");
+    if (Env.clerkConfigured) return downloadData(context);
+    showToast(context, 'This is a test version: there is no data to download.');
+  }
+
+  /// "Version 1.1 · Agreed 18 Oct" from what was saved.
+  Widget _agreement(String label, String document, LegalDoc doc) {
+    final agreements = Env.clerkConfigured
+        ? ref.watch(agreementsProvider).value
+        : null;
+    final agreed = agreements == null ? null : agreements[document];
+    return GroupRow(
+      label: label,
+      detail: agreed == null
+          ? (Env.clerkConfigured ? null : 'Version 1 · Agreed when you joined')
+          : 'Version ${agreed.version}'
+                '${agreed.version == legalVersion ? '' : ' · a newer version is out'}',
+      value: agreed == null
+          ? (Env.clerkConfigured ? null : '18 Oct')
+          : shortDate(agreed.at),
+      onTap: () => openLegal(context, doc),
+    );
   }
 
   @override
@@ -573,17 +549,12 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
               Group(
                 title: "What you've agreed to",
                 children: [
-                  GroupRow(
-                    label: 'Terms of Service',
-                    detail: 'Version 1 · Agreed when you joined',
-                    value: '18 Oct',
-                    onTap: () => openLegal(context, LegalDoc.terms),
-                  ),
-                  GroupRow(
-                    label: 'Privacy Policy',
-                    detail: 'Version 1 · Agreed when you joined',
-                    value: '18 Oct',
-                    onTap: () => openLegal(context, LegalDoc.privacy),
+                  _agreement('Terms of Service', 'terms', LegalDoc.terms),
+                  _agreement('Privacy Policy', 'privacy', LegalDoc.privacy),
+                  _agreement(
+                    'Community guidelines',
+                    'guidelines',
+                    LegalDoc.guidelines,
                   ),
                 ],
               ),

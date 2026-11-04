@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
       await deleteSignIn(account);
       await removeFolder("media", account);
       await removeFolder("documents", account);
+      await removeFolder("exports", account);
       await rpc("purge_account", { account });
       done.push(account);
     } catch (e) {

@@ -21,6 +21,7 @@ import '../../data/catalog.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../create/compose_frame.dart' show confirmDiscard;
+import '../settings/account_live.dart' show syncContact;
 import 'edit_work_page.dart';
 import 'profile_data.dart';
 import 'profile_fields.dart';
@@ -1625,6 +1626,8 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
   /// The session token picks up the new number within a minute; record it
   /// in the database then (it's also recorded at every sign-in).
   void _recordWhenTokenUpdates() {
+    // Saved at once from Clerk itself; the token route stays as a fallback.
+    syncContact(ref);
     final account = ref.read(accountRepositoryProvider);
     for (final wait in const [5, 30, 65]) {
       Future.delayed(Duration(seconds: wait), account.syncPhone);
