@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
+import '../../core/online.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
@@ -92,7 +95,15 @@ class _BodyState extends ConsumerState<_Body> {
 
   bool get _ready => _format != null && _langs.isNotEmpty && _banner != null;
 
-  void _create() {
+  bool _checking = false;
+
+  Future<void> _create() async {
+    if (_checking) return;
+    _checking = true;
+    final connected = await online();
+    _checking = false;
+    if (!mounted) return;
+    if (!connected) return showToast(context, offlineKept);
     final user = ref.read(userContentProvider.notifier);
     final acting = ref.read(actingProvider);
     final id = user.nextId('project');
@@ -115,8 +126,11 @@ class _BodyState extends ConsumerState<_Body> {
       ),
     );
     Navigator.pop(context);
-    widget.outer.push(
-      acting == 'self' ? Paths.myProject(id) : HousePaths.project(id),
+    if (!widget.outer.mounted) return;
+    unawaited(
+      widget.outer.push(
+        acting == 'self' ? Paths.myProject(id) : HousePaths.project(id),
+      ),
     );
     showToast(
       widget.outer,

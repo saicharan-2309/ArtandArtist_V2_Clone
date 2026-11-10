@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/online.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/nav_bar.dart' show showToast;
 import '../../core/widgets/pressable.dart';
 
 /// Full-screen composer: close on the left, title, publish on the right.
@@ -37,6 +39,23 @@ class ComposeFrame extends StatelessWidget {
   final bool textActions;
   final Widget? bottom;
 
+  /// Publishes only with a connection: offline the composer stays open
+  /// with everything in it, instead of closing and losing it.
+  static bool _checking = false;
+  Future<void> _publish(BuildContext context) async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      if (await online()) {
+        onPublish();
+      } else if (context.mounted) {
+        showToast(context, offlineKept);
+      }
+    } finally {
+      _checking = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final leading = textActions
@@ -56,7 +75,7 @@ class ComposeFrame extends StatelessWidget {
     final publish = textActions
         ? Pressable(
             semanticLabel: 'Post',
-            onTap: canPublish ? onPublish : null,
+            onTap: canPublish ? () => _publish(context) : null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: 34,
@@ -87,7 +106,7 @@ class ComposeFrame extends StatelessWidget {
             enabled: canPublish,
             label: publishLabel,
             child: GestureDetector(
-              onTap: canPublish ? onPublish : null,
+              onTap: canPublish ? () => _publish(context) : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 width: 44,
@@ -277,6 +296,7 @@ class CardPick extends StatelessWidget {
 
   final String label;
   final String value;
+
   /// Null for a row that only shows a fixed value.
   final VoidCallback? onTap;
   final IconData? icon;

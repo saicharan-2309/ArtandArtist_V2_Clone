@@ -20,12 +20,19 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
 ) {
   final db = Supabase.instance.client;
   Timer? reload;
+  // Reloads here and hands the result over, rather than only marking the
+  // data stale: screens under an open chat are paused, and a reload left
+  // to them would wait until the chat is closed.
   void refresh() {
     reload?.cancel();
-    reload = Timer(
-      const Duration(milliseconds: 700),
-      () => ref.invalidate(dbPersonalProvider(personId)),
-    );
+    reload = Timer(const Duration(milliseconds: 700), () async {
+      try {
+        final fresh = await ref.refresh(dbPersonalProvider(personId).future);
+        if (ref.mounted) ref.read(personalProvider.notifier).set(fresh);
+      } catch (e) {
+        debugPrint('Refreshing failed: $e');
+      }
+    });
   }
 
   Map<String, dynamic> body(Map<String, dynamic> m) => switch (m['payload']) {
@@ -33,6 +40,7 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
     _ => m,
   };
 
+  var joined = false;
   final channel = db
       .channel(
         'person:$personId',
@@ -68,7 +76,12 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
       .subscribe((status, error) {
         if (error != null || status != RealtimeSubscribeStatus.subscribed) {
           debugPrint('Live updates: $status ${error ?? ''}');
+          return;
         }
+        // Connected again after a drop (the app was in the background, or
+        // the network went): what was sent meanwhile never arrived here.
+        if (joined) refresh();
+        joined = true;
       });
 
   // Clerk's tokens last about a minute and the connection keeps the one it
@@ -78,11 +91,20 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
     (_) => db.realtime.setAuth(null),
   );
 
-  // Away from the app the channel pauses; catch up on coming back.
-  final lifecycle = AppLifecycleListener(onResume: refresh);
+  // Away from the app the channel pauses; catch up on coming back, once
+  // the network has had a moment to return.
+  Timer? resumed;
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      refresh();
+      resumed?.cancel();
+      resumed = Timer(const Duration(seconds: 3), refresh);
+    },
+  );
 
   ref.onDispose(() {
     reload?.cancel();
+    resumed?.cancel();
     keepSignedIn.cancel();
     lifecycle.dispose();
     unawaited(db.removeChannel(channel));

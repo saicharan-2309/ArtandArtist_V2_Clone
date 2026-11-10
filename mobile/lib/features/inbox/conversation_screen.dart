@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/router/routes.dart';
+import '../../core/online.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
@@ -66,9 +67,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     super.dispose();
   }
 
-  void _send() {
+  bool _checking = false;
+
+  /// Offline the message stays in the box, rather than showing as sent.
+  Future<void> _send() async {
     final text = _field.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _checking) return;
+    _checking = true;
+    final connected = await online();
+    _checking = false;
+    if (!mounted) return;
+    if (!connected) {
+      return showToast(context, "You're offline. Your message is still here.");
+    }
     ref
         .read(conversationsProvider.notifier)
         .send(widget.id, text, replyTo: _replying?.id);

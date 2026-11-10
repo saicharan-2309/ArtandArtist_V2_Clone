@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/config/env.dart';
 import '../../core/auth/account.dart';
 import '../../core/session.dart';
 import '../../core/format.dart';
@@ -281,16 +282,14 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         );
       }
     } on ClerkError catch (e) {
-      final wrong =
-          e.errors?.errors?.any(
-            (x) =>
-                x.code == 'form_code_incorrect' ||
-                x.code == 'verification_failed',
-          ) ??
-          false;
+      bool has(String code) =>
+          e.errors?.errors?.any((x) => x.code == code) ?? false;
       if (mounted) {
         setState(
-          () => _codeError = wrong
+          () => _codeError = has('verification_failed')
+              // After a few wrong tries the code stops working.
+              ? 'Too many wrong codes. Tap "Resend code" to get a new one.'
+              : has('form_code_incorrect')
               ? "That code didn't match. Check it and try again."
               : _clerkMessage(e),
         );
@@ -1281,7 +1280,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             _checkCode(_testCode);
           },
         )
-      else if (_clerkTestEmail)
+      else if (_clerkTestEmail && !Env.isProd)
         TestCodeNote(
           what: 'email',
           code: _clerkTestCode,
