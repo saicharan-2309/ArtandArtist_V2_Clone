@@ -60,11 +60,13 @@ Google sign-in. Production needs:
    support@artonym.in). To change them, edit the top of
    `docs/legal/content.py` and run `python docs/legal/build.py`. **Have a
    lawyer review the texts** (DPDP Act 2023).
-2. **Publish `docs/site/`** at your domain, e.g. `artonym.in/privacy.html`,
-   `/terms.html`, `/guidelines.html`, `/delete-account.html` (any static
-   host works: Vercel, Netlify, GitHub Pages). Both stores ask for the
-   privacy policy address; Google Play also asks for the account-deletion
-   address.
+2. **Publish `docs/site/`** on the Art & Artist site, artandartist.co.in
+   (it currently shows the landing page for every address): add
+   `privacy.html`, `terms.html`, `guidelines.html` and `delete-account.html`
+   as their own pages, so `https://www.artandartist.co.in/privacy.html`
+   shows the policy. Both stores ask for the privacy policy address; Apple
+   also asks for a support address and Google Play for the
+   account-deletion address.
 3. **Moderators.** Everyone in `private.moderators` gets a phone alert for
    each new report. Your account is the first. Add others in the Supabase
    SQL editor: `insert into private.moderators (person_id) values ('<id>');`
@@ -113,7 +115,7 @@ takes days.
    a 1024 × 500 feature graphic, and at least 2 phone screenshots.
 4. **App content**:
    - *Privacy policy*: needs a public web address. Publish the in-app
-     Privacy Policy at e.g. `artonym.in/privacy`.
+     Privacy Policy at e.g. `artandartist.co.in/privacy`.
    - *Data safety*: see the answers below.
    - *Target audience*: 18+ (the app asks people to confirm they're 18).
    - *Content rating*: fill in the questionnaire (social networking;
