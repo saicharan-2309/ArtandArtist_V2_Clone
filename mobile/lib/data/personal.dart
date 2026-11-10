@@ -125,7 +125,9 @@ class PersonalRepository {
       _db
           .from('messages')
           .select(
-            'id, conversation_id, sender_id, as_house_id, body, envelope, '
+            // The text is stored encrypted; message_text opens it for the
+            // people in the chat.
+            'id, conversation_id, sender_id, as_house_id, body:message_text, envelope, '
             'quick_reply, reply_to, unsent_at, created_at',
           )
           .order('created_at', ascending: true),

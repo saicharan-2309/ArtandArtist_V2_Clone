@@ -42,10 +42,13 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
         event: 'message',
         callback: (m) async {
           final message = body(m);
-          // Sent from an older version: locked on the phone.
-          final text =
-              message['body'] as String? ??
-              await MessageKeys.open(message['envelope']);
+          // The live event carries no text (it's stored encrypted): fetch
+          // it, opened for this chat. Sent from a much older version: locked
+          // on the phone.
+          final text = message['sealed'] == true
+              ? await _openText(db, message['id'] as String?)
+              : message['body'] as String? ??
+                    await MessageKeys.open(message['envelope']);
           final received = ref.read(conversationsProvider.notifier).receive({
             ...message,
             'body': text ?? PersonalRepository.cantOpen,
@@ -85,3 +88,19 @@ final liveUpdatesProvider = Provider.autoDispose.family<void, String>((
     unawaited(db.removeChannel(channel));
   });
 });
+
+/// A message's text, opened by the server for someone in its chat.
+Future<String?> _openText(SupabaseClient db, String? id) async {
+  if (id == null) return null;
+  try {
+    final row = await db
+        .from('messages')
+        .select('body:message_text')
+        .eq('id', id)
+        .maybeSingle();
+    return row?['body'] as String?;
+  } catch (e) {
+    debugPrint('Opening a message failed: $e');
+    return null;
+  }
+}

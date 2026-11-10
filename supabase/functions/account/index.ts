@@ -105,7 +105,10 @@ async function exportData(account: string) {
     of("project_people"),
     of("projects", "owner_id"),
     of("roles", "author_id"),
-    of("messages", "sender_id"),
+    // Message text is stored encrypted; message_text opens it.
+    me
+      ? rows(`messages?sender_id=eq.${me}&select=*,text:message_text`)
+      : Promise.resolve([]),
   ]);
   return {
     exported_at: new Date().toISOString(),
@@ -128,7 +131,7 @@ async function exportData(account: string) {
     messages_sent: (messages as Record<string, unknown>[]).map((m) => ({
       id: m.id,
       conversation_id: m.conversation_id,
-      body: m.body,
+      body: m.text ?? null,
       reply_to: m.reply_to,
       unsent_at: m.unsent_at,
       created_at: m.created_at,
