@@ -14,6 +14,7 @@ import 'core/storage/local_cache.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await keepPhonesUpright();
   // Release builds keep diagnostics out of the phone's shared log.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   await LocalCache.init();

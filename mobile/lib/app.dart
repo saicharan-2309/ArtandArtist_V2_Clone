@@ -31,16 +31,18 @@ class ArtonymApp extends ConsumerWidget {
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.15,
         child: _Brightness(
-          child: Stack(
-            children: [
-              child!,
-              Positioned.fill(
-                child: PolicyUpdateOverlay(
-                  onYourData: () =>
-                      ref.read(routerProvider).push(Paths.settings('data')),
+          child: _PhoneWidth(
+            child: Stack(
+              children: [
+                child!,
+                Positioned.fill(
+                  child: PolicyUpdateOverlay(
+                    onYourData: () =>
+                        ref.read(routerProvider).push(Paths.settings('data')),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -48,6 +50,62 @@ class ArtonymApp extends ConsumerWidget {
     final clerk = ClerkSession.state;
     if (clerk == null) return app;
     return ClerkAuth(authState: clerk, child: app);
+  }
+}
+
+/// On a tablet the app keeps its phone layout, in a phone-width column in
+/// the middle of the screen: the screens are designed and tested at phone
+/// widths, and stretched across a tablet they'd be hard to use. The column
+/// is told the screen is that wide, so every layout sizes itself as on a
+/// phone.
+class _PhoneWidth extends StatelessWidget {
+  const _PhoneWidth({required this.child});
+
+  final Widget child;
+
+  /// A large phone's width.
+  static const width = 480.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.shortestSide < tabletSide || media.size.width <= width) {
+      return child;
+    }
+    return ColoredBox(
+      color: AppColors.bg,
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.symmetric(
+              vertical: BorderSide(color: AppColors.line, width: 0.5),
+            ),
+          ),
+          child: SizedBox(
+            width: width,
+            child: ClipRect(
+              child: MediaQuery(
+                data: media.copyWith(size: Size(width, media.size.height)),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Screens this wide on their short side are tablets.
+const tabletSide = 600.0;
+
+/// Phones stay upright (the layouts are portrait); tablets turn freely,
+/// since the phone column fits either way.
+Future<void> keepPhonesUpright() async {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  if (size.shortestSide < tabletSide) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 }
 
