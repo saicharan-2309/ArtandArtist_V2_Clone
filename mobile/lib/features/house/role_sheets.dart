@@ -66,7 +66,7 @@ Future<void> showRoleMenu(
           ),
           GroupRow(
             icon: private ? LucideIcons.globe : LucideIcons.lock,
-            label: private ? 'Open on Art & Artist' : 'Only $house',
+            label: private ? 'Open on Art and Artist' : 'Only $house',
             detail: private
                 ? 'Anyone can find it and show interest.'
                 : 'Hide it from search; people already interested keep it.',
@@ -101,20 +101,20 @@ Future<void> showRoleMenu(
   );
 }
 
-/// "Open on Art & Artist?" with what becomes public (`ab`).
+/// "Open on Art and Artist?" with what becomes public (`ab`).
 void confirmOpenRole(BuildContext context, WidgetRef ref, Opportunity role) {
   final c = ref.read(catalogProvider);
   final project = c.projects.where((p) => p.title == role.project).firstOrNull;
   showAppSheet<void>(
     context,
-    title: 'Open on Art & Artist?',
+    title: 'Open on Art and Artist?',
     builder: (sheet) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (project != null) RolePrivacyNote(project),
         const SizedBox(height: 16),
         AppButton(
-          'Open on Art & Artist',
+          'Open on Art and Artist',
           size: ButtonSize.l,
           onTap: () {
             ref.read(privateRolesProvider.notifier).toggle(role.id);
@@ -122,8 +122,8 @@ void confirmOpenRole(BuildContext context, WidgetRef ref, Opportunity role) {
             showToast(
               context,
               project == null
-                  ? '${role.role} is open on Art & Artist'
-                  : '${role.role} is open on Art & Artist as part of "${project.shared ? project.title : untitledFor(project)}"',
+                  ? '${role.role} is open on Art and Artist'
+                  : '${role.role} is open on Art and Artist as part of "${project.shared ? project.title : untitledFor(project)}"',
             );
           },
         ),
@@ -185,7 +185,7 @@ class _RolePrivacyNoteState extends ConsumerState<RolePrivacyNote> {
               LucideIcons.globe,
               TextSpan(
                 children: [
-                  const TextSpan(text: 'People on Art & Artist will see: '),
+                  const TextSpan(text: 'People on Art and Artist will see: '),
                   TextSpan(
                     text: p.shared ? p.title : untitledFor(p),
                     style: TextStyle(
@@ -280,7 +280,7 @@ Future<void> showCloseRoleSheet(
 }) {
   // Reason, whether it fills the role, and what interested people are told.
   const reasons = [
-    ('Filled through Art & Artist', true, 'filled'),
+    ('Filled through Art and Artist', true, 'filled'),
     ('Filled another way', true, 'filled'),
     ('No longer needed', false, 'no longer needed'),
     ('Project paused', false, 'project paused'),
@@ -351,7 +351,7 @@ Future<void> showCloseRoleSheet(
             ),
             const SizedBox(height: 12),
             Text(
-              '${n > 0 ? '$n ${n == 1 ? 'person' : 'people'} who showed interest will be told the role is $tells. ' : ''}The role stops appearing on Art & Artist.',
+              '${n > 0 ? '$n ${n == 1 ? 'person' : 'people'} who showed interest will be told the role is $tells. ' : ''}The role stops appearing on Art and Artist.',
               style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -635,7 +635,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
       pendingHouse
           ? 'Role added. It opens once ${house.name} is verified.'
           : _open
-          ? '${_role.text.trim()} is open on Art & Artist'
+          ? '${_role.text.trim()} is open on Art and Artist'
           : '${_role.text.trim()} added. Only ${_own ? 'you' : 'your house'} can see it.',
     );
   }
@@ -798,7 +798,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
               onTap: () => setState(() => _open = false),
             ),
             PillChip(
-              label: 'Open on Art & Artist',
+              label: 'Open on Art and Artist',
               bold: true,
               on: _open,
               onTap: _pending ? () {} : () => setState(() => _open = true),
@@ -812,7 +812,7 @@ class _AddRoleState extends ConsumerState<_AddRole> {
         if (_pending) ...[
           const SizedBox(height: 8),
           Text(
-            'Public roles unlock once Art & Artist verifies $house.',
+            'Public roles unlock once Art and Artist verifies $house.',
             style: AppText.small,
           ),
         ],

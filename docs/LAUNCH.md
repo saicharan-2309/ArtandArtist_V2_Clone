@@ -1,6 +1,6 @@
 # Launch checklist
 
-What's left before Art & Artist goes to the Play Store, in order. Each
+What's left before Art and Artist goes to the Play Store, in order. Each
 step says who does it. Everything else (app, database, security,
 notifications, encryption) is built and tested.
 
@@ -60,7 +60,7 @@ Google sign-in. Production needs:
    support@artonym.in). To change them, edit the top of
    `docs/legal/content.py` and run `python docs/legal/build.py`. **Have a
    lawyer review the texts** (DPDP Act 2023).
-2. **Publish `docs/site/`** on the Art & Artist site, artandartist.co.in
+2. **Publish `docs/site/`** on the Art and Artist site, artandartist.co.in
    (it currently shows the landing page for every address): add
    `privacy.html`, `terms.html`, `guidelines.html` and `delete-account.html`
    as their own pages, so `https://www.artandartist.co.in/privacy.html`
@@ -110,7 +110,7 @@ takes days.
 1. Sign up at play.google.com/console as an **organisation**, with
    tech@artonym.in. Organisation accounts need a D-U-N-S number (free,
    takes a few days to issue: apply at dnb.com first).
-2. **Create app**: *Art & Artist*, app, free.
+2. **Create app**: *Art and Artist*, app, free.
 3. **Store listing**: short and full description (below), the 512 px icon,
    a 1024 × 500 feature graphic, and at least 2 phone screenshots.
 4. **App content**:
@@ -131,7 +131,7 @@ takes days.
 Find film crew, cast and productions. Build a verified record of your work.
 
 **Full description:**
-Art & Artist is where film people find each other and build a record of
+Art and Artist is where film people find each other and build a record of
 their work.
 
 • Find cinematographers, editors, actors, sound and production people by

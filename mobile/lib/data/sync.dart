@@ -606,7 +606,7 @@ class DbSync {
 
   // Reports, reviews, likes, settings, data ---------------------------------------
 
-  /// A report for Art & Artist to review. [details] may carry what the
+  /// A report for Art and Artist to review. [details] may carry what the
   /// reporter chose to share from an encrypted chat.
   Future<void> report({
     required String subject,
@@ -703,7 +703,7 @@ class DbSync {
         });
       });
 
-  /// "Download your data": a request Art & Artist fulfils by email.
+  /// "Download your data": a request Art and Artist fulfils by email.
   Future<void> requestExport() => _db.rpc<void>('request_data_export');
 
   // Crew and credits ----------------------------------------------------------------

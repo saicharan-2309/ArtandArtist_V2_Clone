@@ -1543,7 +1543,7 @@ class _PhoneVerifyState extends ConsumerState<PhoneVerify> {
   static String _clerkMessage(Object e) => e is ClerkError
       ? (e.errors?.errors?.firstOrNull?.fullMessage ??
             "Couldn't send the code. Try again.")
-      : "Couldn't reach Art & Artist. Check your connection and try again.";
+      : "Couldn't reach Art and Artist. Check your connection and try again.";
 
   Future<void> _send() async {
     final clerk = _clerk;

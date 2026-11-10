@@ -391,7 +391,7 @@ class SignatureButton extends StatelessWidget {
   }
 }
 
-/// "Art & Artist never charges to apply or audition. Report"
+/// "Art and Artist never charges to apply or audition. Report"
 class TrustNote extends StatelessWidget {
   const TrustNote({required this.onReport, super.key});
 
@@ -408,7 +408,7 @@ class TrustNote extends StatelessWidget {
       ),
       child: Text.rich(
         TextSpan(
-          text: 'Art & Artist never charges to apply or audition. ',
+          text: 'Art and Artist never charges to apply or audition. ',
           children: [
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,

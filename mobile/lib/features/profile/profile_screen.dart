@@ -926,7 +926,7 @@ class _BlockedNotice extends ConsumerWidget {
         Text('You blocked $name', style: AppText.sectionTitle),
         const SizedBox(height: 8),
         Text(
-          "You won't see each other on Art & Artist. They haven't been told.",
+          "You won't see each other on Art and Artist. They haven't been told.",
           style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
         ),
         const SizedBox(height: 16),

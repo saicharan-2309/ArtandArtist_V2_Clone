@@ -58,7 +58,7 @@ ExternalAccount? connectedAccount(ClerkAuthState clerk, String method) => clerk
 
 String clerkMessage(Object e, String fallback) => e is ClerkError
     ? (e.errors?.errors?.firstOrNull?.fullMessage ?? fallback)
-    : "Couldn't reach Art & Artist. Check your connection and try again.";
+    : "Couldn't reach Art and Artist. Check your connection and try again.";
 
 /// A phone signed in to the account.
 class Device {
@@ -87,7 +87,7 @@ class Device {
   final String? city;
   final String? country;
 
-  String get label => device ?? 'Art & Artist app';
+  String get label => device ?? 'Art and Artist app';
 
   String get place => [?city, ?country].join(', ');
 }

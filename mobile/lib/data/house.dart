@@ -70,7 +70,7 @@ final membershipsProvider = NotifierProvider<Memberships, List<Membership>>(
   Memberships.new,
 );
 
-/// Houses waiting for the Art & Artist team to check them.
+/// Houses waiting for the Art and Artist team to check them.
 class _Pending extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
@@ -194,7 +194,7 @@ class Association {
   /// The person with that number said it isn't them.
   final bool notMe;
 
-  /// Null for someone who isn't on Art & Artist yet; see [name].
+  /// Null for someone who isn't on Art and Artist yet; see [name].
   final String? personId;
   final String? name;
   final String workingRole;
@@ -648,7 +648,7 @@ String createHouse(
       makes: makes,
       website: website,
     )
-    // What shows the house is real, for Art & Artist to check.
+    // What shows the house is real, for Art and Artist to check.
     ..submitVerification(id, document: document, link: website);
   if (logo != null) ref.read(dbSyncProvider).updateHouse(id, logo: logo);
   return id;

@@ -191,7 +191,7 @@ class _DetailsState extends ConsumerState<_Details> {
 Future<void> showShareProjectSheet(BuildContext context, String projectId) =>
     showAppSheet<void>(
       context,
-      title: 'Share on Art & Artist',
+      title: 'Share on Art and Artist',
       tall: true,
       builder: (_) => _Share(projectId: projectId, outer: context),
     );
@@ -310,7 +310,7 @@ class _ShareState extends ConsumerState<_Share> {
               : 'Credits until each person accepts',
         ]),
         AppButton(
-          'Share on Art & Artist',
+          'Share on Art and Artist',
           size: ButtonSize.l,
           onTap: () {
             ref
@@ -325,7 +325,7 @@ class _ShareState extends ConsumerState<_Share> {
                   ),
                 );
             Navigator.pop(context);
-            showToast(widget.outer, 'Shared on Art & Artist as "$title"');
+            showToast(widget.outer, 'Shared on Art and Artist as "$title"');
           },
         ),
       ],

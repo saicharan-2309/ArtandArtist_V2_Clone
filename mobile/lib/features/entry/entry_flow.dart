@@ -98,7 +98,7 @@ const _ravi = _Account(
 const _nila = _Account(
   'Nila Varghese',
   'nila.varghese@gmail.com',
-  'New to Art & Artist',
+  'New to Art and Artist',
 );
 
 /// Accounts the simulated Apple and Google sign-in offers (`y_`).
@@ -174,7 +174,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   /// No answer from Clerk: the phone is offline or can't reach it.
   static const _offline =
-      "Couldn't reach Art & Artist. Check your connection and try again.";
+      "Couldn't reach Art and Artist. Check your connection and try again.";
 
   /// Clerk retries a failed request quietly; past this, tell the person.
   static Future<T> _limit<T>(Future<T> f) =>
@@ -448,7 +448,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             ),
             const SizedBox(height: 4),
             Text(
-              'to continue to Art & Artist',
+              'to continue to Art and Artist',
               style: TextStyle(fontSize: 15, color: AppColors.text2),
             ),
             const SizedBox(height: 12),
@@ -1043,7 +1043,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                       },
                       child: const Text.rich(
                         TextSpan(
-                          text: 'Already on Art & Artist? ',
+                          text: 'Already on Art and Artist? ',
                           children: [
                             TextSpan(
                               text: 'Sign in',
@@ -1461,7 +1461,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     children: [
       Text.rich(
         TextSpan(
-          text: "We couldn't find an Art & Artist account for ",
+          text: "We couldn't find an Art and Artist account for ",
           children: [
             TextSpan(
               text: _masked(_notFound),
@@ -1473,7 +1473,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         style: const TextStyle(fontSize: 17, height: 1.45),
       ),
       Text(
-        "If you've used Art & Artist before, try the way you signed up the first time: Apple, Google or another email.",
+        "If you've used Art and Artist before, try the way you signed up the first time: Apple, Google or another email.",
         style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
       ),
       AppButton(
@@ -1674,7 +1674,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         Transform.translate(
           offset: const Offset(0, -4),
           child: Text(
-            'A few things to know about how Art & Artist works.',
+            'A few things to know about how Art and Artist works.',
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
           ),
         ),
@@ -1695,7 +1695,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               LucideIcons.lock,
               'Your privacy',
               'Your phone number is never public. We never sell personal data.',
-              'Your profile, work and messages, to run Art & Artist. Your phone number is never public. We never sell personal data.',
+              'Your profile, work and messages, to run Art and Artist. Your phone number is never public. We never sell personal data.',
               LegalDoc.privacy,
             ),
             Divider(height: 1, color: hair),
@@ -2433,7 +2433,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       title: 'Show your work',
       subtitle:
           'Add something that helps people understand what you do. Everything here is optional.',
-      cta: added ? 'Finish' : 'Show me Art & Artist',
+      cta: added ? 'Finish' : 'Show me Art and Artist',
       onContinue: _finish,
       children: [
         if (work.reel != null)

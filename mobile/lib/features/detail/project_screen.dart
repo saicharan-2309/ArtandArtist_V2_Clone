@@ -100,7 +100,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  "The production hasn't shared it on Art & Artist yet.",
+                  "The production hasn't shared it on Art and Artist yet.",
                   textAlign: TextAlign.center,
                   style: AppText.meta,
                 ),
