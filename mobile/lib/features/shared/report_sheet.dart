@@ -76,7 +76,7 @@ class _ReportBody extends ConsumerStatefulWidget {
   });
 
   /// A chat being reported: the reporter may share its recent messages,
-  /// which Art and Artist can't otherwise read.
+  /// which Art & Artist can't otherwise read.
 
   final String subject;
   final ReportKind kind;
@@ -160,7 +160,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ),
           const SizedBox(height: 8),
           Text(
-            "Art and Artist reviews reports within 24 hours. ${widget.kind == ReportKind.review ? 'The author' : widget.subject} won't be told who reported. If we act, you'll get a notification.",
+            "Art & Artist reviews reports within 24 hours. ${widget.kind == ReportKind.review ? 'The author' : widget.subject} won't be told who reported. If we act, you'll get a notification.",
             style: const TextStyle(fontSize: 16, height: 1.45),
           ),
           const SizedBox(height: 18),
@@ -429,7 +429,7 @@ Future<void> showShareSheet(
               ),
               GroupRow(
                 icon: LucideIcons.send,
-                label: 'Share outside Art and Artist',
+                label: 'Share outside Art & Artist',
                 chevron: false,
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: url));

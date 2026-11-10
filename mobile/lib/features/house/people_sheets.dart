@@ -37,7 +37,7 @@ String creditLabel(CreditState s) => switch (s) {
   CreditState.correction => 'Correction asked',
 };
 
-/// Pick someone on Art and Artist, or add them privately (`Add person`).
+/// Pick someone on Art & Artist, or add them privately (`Add person`).
 /// [orgId] is the house, or for an independent project its owner: people
 /// never issue credits, so an independent project only adds people.
 Future<void> showAddPersonSheet(
@@ -153,7 +153,7 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
           else ...[
             Text(
               own
-                  ? "This stays inside your project. It doesn't create an Art and Artist profile, can't be found in search and can't be credited until they join."
+                  ? "This stays inside your project. It doesn't create an Art & Artist profile, can't be found in search and can't be credited until they join."
                   : 'Private record. No public profile or credit until they join.',
               style: AppText.meta.copyWith(fontSize: 14),
             ),
@@ -165,7 +165,7 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
             ),
             const SizedBox(height: 14),
             const FieldLabel(
-              'Phone (optional, to invite them to Art and Artist)',
+              'Phone (optional, to invite them to Art & Artist)',
             ),
             AppField(controller: _phone, keyboardType: TextInputType.phone),
           ],
@@ -284,7 +284,7 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
             12,
           ),
           child: SearchField(
-            hint: 'Search people on Art and Artist',
+            hint: 'Search people on Art & Artist',
             onChanged: (v) => setState(() => _q = v),
           ),
         ),
@@ -313,7 +313,7 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
               ),
               const SizedBox(height: 14),
               AppButton(
-                'Not on Art and Artist? Add them privately',
+                'Not on Art & Artist? Add them privately',
                 variant: ButtonVariant.plain,
                 onTap: () => setState(() => _private = true),
               ),
@@ -364,12 +364,12 @@ Future<void> showAssociationSheet(
           Text(
             a.onApp
                 ? "Credits for independent projects aren't available yet"
-                : 'Can be credited once they join Art and Artist',
+                : 'Can be credited once they join Art & Artist',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else if (!a.onApp)
           Text(
-            'Can be credited once they join Art and Artist',
+            'Can be credited once they join Art & Artist',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else if (a.credit == CreditState.accepted)
@@ -379,7 +379,7 @@ Future<void> showAssociationSheet(
           )
         else if (!verified)
           Text(
-            'Credits unlock once Art and Artist verifies ${house.name}',
+            'Credits unlock once Art & Artist verifies ${house.name}',
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text2),
           )
         else ...[

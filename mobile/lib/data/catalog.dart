@@ -104,7 +104,7 @@ class Catalog {
       _miss(WorldKind.people, id) ??
       Person(
         id: id,
-        name: 'Art and Artist member',
+        name: 'Art & Artist member',
         role: '',
         craft: '',
         city: '',

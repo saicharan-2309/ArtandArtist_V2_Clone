@@ -1,6 +1,6 @@
 # Launch checklist
 
-What's left before Art and Artist goes to the Play Store, in order. Each
+What's left before Art & Artist goes to the Play Store, in order. Each
 step says who does it. Everything else (app, database, security,
 notifications, encryption) is built and tested.
 
@@ -56,11 +56,10 @@ Google sign-in. Production needs:
 
 ## 3b. Legal pages and moderation (you, before submitting)
 
-1. **Fill in the company details** at the top of `docs/legal/content.py`
-   (legal name, registered address, contact email, Grievance Officer name
-   and email, and the court city in Terms section 9), then run
-   `python docs/legal/build.py`. That rewrites the in-app text and the
-   pages in `docs/site/`. **Have a lawyer review them** (DPDP Act 2023).
+1. **Company details: done** (Artonym Private Limited, Hyderabad;
+   support@artonym.in). To change them, edit the top of
+   `docs/legal/content.py` and run `python docs/legal/build.py`. **Have a
+   lawyer review the texts** (DPDP Act 2023).
 2. **Publish `docs/site/`** at your domain, e.g. `artonym.in/privacy.html`,
    `/terms.html`, `/guidelines.html`, `/delete-account.html` (any static
    host works: Vercel, Netlify, GitHub Pages). Both stores ask for the
@@ -109,7 +108,7 @@ takes days.
 1. Sign up at play.google.com/console as an **organisation**, with
    tech@artonym.in. Organisation accounts need a D-U-N-S number (free,
    takes a few days to issue: apply at dnb.com first).
-2. **Create app**: *Art and Artist*, app, free.
+2. **Create app**: *Art & Artist*, app, free.
 3. **Store listing**: short and full description (below), the 512 px icon,
    a 1024 × 500 feature graphic, and at least 2 phone screenshots.
 4. **App content**:
@@ -130,7 +129,7 @@ takes days.
 Find film crew, cast and productions. Build a verified record of your work.
 
 **Full description:**
-Art and Artist is where film people find each other and build a record of
+Art & Artist is where film people find each other and build a record of
 their work.
 
 • Find cinematographers, editors, actors, sound and production people by
@@ -174,11 +173,12 @@ library explanations, and a privacy manifest. On the Mac:
 3. Firebase: add an iOS app (`in.artonym.artonym`), put
    `GoogleService-Info.plist` in `ios/Runner`, and upload an APNs key
    (Apple Developer, Keys).
-4. App Store Connect, export compliance: the app uses encryption (HTTPS,
-   and encrypted messages with standard algorithms: X25519,
-   AES-256-GCM, HKDF, Argon2id). Answer *yes, it uses encryption*; it
-   qualifies for the mass-market exemption, which may require an annual
-   self-classification report to the US BIS. Confirm with your adviser.
+4. App Store Connect, export compliance: the app uses only standard
+   encryption (HTTPS; messages are encrypted on the server with AES-256,
+   and very old messages are opened with standard algorithms). Answer *yes,
+   it uses encryption* and pick the exemption for standard encryption;
+   confirm with your adviser whether an annual self-classification report
+   to the US BIS is needed.
 5. App Privacy answers: match the Data safety table below (no tracking).
 
 ## 8. Before going public

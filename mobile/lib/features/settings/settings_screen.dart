@@ -160,7 +160,7 @@ class SettingsScreen extends ConsumerWidget {
       'privacy' => ('Privacy and safety', _privacy(context, ref)),
       'appearance' => ('Appearance', _appearance(context, ref)),
       'help' => ('Help and support', _help(context)),
-      'about' => ('About Art and Artist', _about(context, ref)),
+      'about' => ('About Art & Artist', _about(context, ref)),
       'blocked' => ('Blocked accounts', _blocked(ref)),
       _ when acting != 'self' => (
         'House settings',
@@ -281,7 +281,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => go('help'),
           ),
           _row(
-            'About Art and Artist',
+            'About Art & Artist',
             icon: LucideIcons.info,
             onTap: () => go('about'),
           ),
@@ -423,8 +423,8 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   Text(
                     pending
-                        ? "Art and Artist is checking ${house.name}'s company documents. Until then the house can prepare privately: its page, private projects and members."
-                        : "Art and Artist checked ${house.name}'s company documents. The house can publish roles, issue credits, share projects and appear in search.",
+                        ? "Art & Artist is checking ${house.name}'s company documents. Until then the house can prepare privately: its page, private projects and members."
+                        : "Art & Artist checked ${house.name}'s company documents. The house can publish roles, issue credits, share projects and appear in search.",
                     style: AppText.meta,
                   ),
                   if (pending) ...[
@@ -626,7 +626,7 @@ class SettingsScreen extends ConsumerWidget {
         flat: true,
         title: 'Ways to sign in',
         note:
-            'Art and Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
+            'Art & Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
         children: [
           for (final m in signInMethods)
             _row(
@@ -716,7 +716,7 @@ class SettingsScreen extends ConsumerWidget {
         flat: true,
         title: 'Ways to sign in',
         note:
-            'Art and Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
+            'Art & Artist never links sign-in methods on its own. Connecting one asks you to sign in with it once.',
         children: [
           _row(
             'Email code',
@@ -946,10 +946,10 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         GroupRow(
           label: 'Contact support',
-          detail: 'support@artandartist.film',
+          detail: 'support@artonym.in',
           onTap: () {
             Clipboard.setData(
-              const ClipboardData(text: 'support@artandartist.film'),
+              const ClipboardData(text: 'support@artonym.in'),
             );
             showToast(context, 'Support email copied');
           },

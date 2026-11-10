@@ -55,7 +55,7 @@ enum Visibility {
     'Productions',
     'Only people acting for verified production houses',
   ),
-  private('Only you', 'Only you. Art and Artist uses it to match roles');
+  private('Only you', 'Only you. Art & Artist uses it to match roles');
 
   const Visibility(this.label, this.detail);
   final String label;

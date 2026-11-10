@@ -11,7 +11,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Art and Artist</string>
+	<string>Art &amp; Artist</string>
 	<!-- Google and Apple sign-in return here from the browser. -->
 	<key>CFBundleURLTypes</key>
 	<array>

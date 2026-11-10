@@ -19,7 +19,7 @@ class ArtonymApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
     final app = MaterialApp.router(
-      title: 'Art and Artist',
+      title: 'Art & Artist',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

@@ -164,7 +164,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
       e['title'] = _auditionsError;
     } else if (_minors.hasMatch(text)) {
       e['title'] =
-          'Events on Art and Artist are for adults (18 and over). Work involving children goes through a role, where the guardian responds.';
+          'Events on Art & Artist are for adults (18 and over). Work involving children goes through a role, where the guardian responds.';
     }
     if (_about.text.trim().isEmpty) {
       e['summary'] = 'Say in a sentence or two what happens.';
@@ -644,7 +644,7 @@ class _ComposeEventState extends ConsumerState<ComposeEventScreen> {
             FieldError(_err('capacity') ?? _err('link')),
             const SizedBox(height: 10),
             Text(
-              'You review requests and confirm places in Art and Artist. Information links do not register attendees.',
+              'You review requests and confirm places in Art & Artist. Information links do not register attendees.',
               style: AppText.small,
             ),
             FieldError(_formError),

@@ -445,7 +445,7 @@ Future<void> showReportCreditSheet(
                       showReportSheet(context, subject: 'Credit on $title');
                     },
                     child: const Text(
-                      'Report to Art and Artist',
+                      'Report to Art & Artist',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

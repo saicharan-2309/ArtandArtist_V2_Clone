@@ -462,7 +462,7 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
               bullets("Kept, because they're other people's records too", const [
                 "Credits you've accepted stay on those films under your name, with no link to a profile",
                 'Messages stay with the people you wrote to, shown as "Deleted account"',
-                "Reports stay with Art and Artist's safety team for a limited time",
+                "Reports stay with Art & Artist's safety team for a limited time",
               ]),
               AppButton(
                 'Download my data first',

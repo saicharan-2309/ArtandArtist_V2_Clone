@@ -192,7 +192,7 @@ class HouseProjectScreen extends ConsumerWidget {
                 if (pendingHouse) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Verification pending. You can prepare this project privately; opening roles, sharing and credits unlock once Art and Artist verifies ${house.name}.',
+                    'Verification pending. You can prepare this project privately; opening roles, sharing and credits unlock once Art & Artist verifies ${house.name}.',
                     style: AppText.meta.copyWith(fontSize: 14),
                   ),
                 ],
@@ -224,7 +224,7 @@ class HouseProjectScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 18),
                         AppButton(
-                          'Share on Art and Artist',
+                          'Share on Art & Artist',
                           onTap: mine && !pendingHouse
                               ? () => showShareProjectSheet(context, id)
                               : null,
@@ -349,7 +349,7 @@ class HouseProjectScreen extends ConsumerWidget {
                             StatusPill(
                               a.onApp
                                   ? creditLabel(a.credit)
-                                  : 'Not on Art and Artist',
+                                  : 'Not on Art & Artist',
                             ),
                           ],
                         ),
@@ -483,7 +483,7 @@ class ProjectRoleRow extends StatelessWidget {
         ? 'Closed · $closed'
         : private
         ? 'Only $house'
-        : 'Open on Art and Artist${interested > 0 ? ' · $interested interested' : ''}';
+        : 'Open on Art & Artist${interested > 0 ? ' · $interested interested' : ''}';
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -532,7 +532,7 @@ class ProjectRoleRow extends StatelessWidget {
             const SizedBox(width: 12),
             if (closed == null)
               AppButton(
-                private ? 'Open on Art and Artist' : 'View',
+                private ? 'Open on Art & Artist' : 'View',
                 size: ButtonSize.s,
                 variant: ButtonVariant.outline,
                 onTap: onAction,

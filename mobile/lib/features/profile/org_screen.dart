@@ -335,7 +335,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                   const SizedBox(height: 6),
                                   Text(
                                     widget.manage
-                                        ? 'Projects appear here once you share them on Art and Artist.'
+                                        ? 'Projects appear here once you share them on Art & Artist.'
                                         : "${org.name} hasn't shared any projects yet.",
                                     style: AppText.meta,
                                   ),

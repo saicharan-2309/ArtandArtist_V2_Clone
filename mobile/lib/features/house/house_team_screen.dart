@@ -121,7 +121,7 @@ class HouseMembersScreen extends ConsumerWidget {
           else if (owner)
             Text(
               "You own ${house.name}, so you can't leave it. To hand it "
-              'over, contact Art and Artist support.',
+              'over, contact Art & Artist support.',
               style: AppText.meta,
             ),
         ],
@@ -175,7 +175,7 @@ class HouseMembersScreen extends ConsumerWidget {
   }
 }
 
-/// Find someone on Art and Artist and add them to the team.
+/// Find someone on Art & Artist and add them to the team.
 class _AddMember extends ConsumerStatefulWidget {
   const _AddMember({
     required this.orgId,
@@ -315,7 +315,7 @@ class _AddMemberState extends ConsumerState<_AddMember> {
             12,
           ),
           child: SearchField(
-            hint: 'Search people on Art and Artist',
+            hint: 'Search people on Art & Artist',
             onChanged: (v) {
               setState(() => _q = v);
               ref.read(worldProvider.notifier).search(v);

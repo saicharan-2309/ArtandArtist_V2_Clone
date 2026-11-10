@@ -75,7 +75,7 @@ class _EditHouseState extends ConsumerState<_EditHouse> {
         ),
         const SizedBox(height: 8),
         Text(
-          'The name stays as Art and Artist verified it. To change it, contact support.',
+          'The name stays as Art & Artist verified it. To change it, contact support.',
           style: AppText.small,
         ),
         const SizedBox(height: 20),

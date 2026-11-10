@@ -24,7 +24,7 @@ class SharedCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
     final [_, kind, id] = path.split('/');
-    final fallback = label ?? 'Shared from Art and Artist';
+    final fallback = label ?? 'Shared from Art & Artist';
 
     final (
       String what,

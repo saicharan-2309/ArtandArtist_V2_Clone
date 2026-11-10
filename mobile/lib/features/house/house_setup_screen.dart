@@ -126,7 +126,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
             for (final line in const [
               'Public roles unlock after verification',
               'Credits unlock after verification',
-              'Sharing projects on Art and Artist unlocks after verification',
+              'Sharing projects on Art & Artist unlocks after verification',
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -352,7 +352,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'Art and Artist checks every production house before it can post public roles or issue credits. It protects people from fake productions and keeps credits trustworthy.',
+        'Art & Artist checks every production house before it can post public roles or issue credits. It protects people from fake productions and keeps credits trustworthy.',
         style: TextStyle(fontSize: 16, height: 1.45, color: AppColors.text2),
       ),
       const SizedBox(height: 18),
@@ -422,7 +422,7 @@ class _HouseSetupState extends ConsumerState<HouseSetupScreen> {
               child: Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  "I'm authorised to set up $name on Art and Artist and act for it",
+                  "I'm authorised to set up $name on Art & Artist and act for it",
                   style: const TextStyle(fontSize: 16, height: 1.4),
                 ),
               ),

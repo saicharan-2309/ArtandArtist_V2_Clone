@@ -130,7 +130,7 @@ class IndependentProjectScreen extends ConsumerWidget {
                     Flexible(
                       child: Text(
                         p.shared
-                            ? 'Shared on Art and Artist as "${p.title}"'
+                            ? 'Shared on Art & Artist as "${p.title}"'
                             : 'Only $owner can see this project',
                         style: TextStyle(fontSize: 15, color: AppColors.text2),
                       ),
@@ -168,7 +168,7 @@ class IndependentProjectScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 18),
                         AppButton(
-                          'Share on Art and Artist',
+                          'Share on Art & Artist',
                           onTap: mine
                               ? () => showShareProjectSheet(context, id)
                               : null,
@@ -304,7 +304,7 @@ class IndependentProjectScreen extends ConsumerWidget {
                               ),
                             ),
                             StatusPill(
-                              a.onApp ? 'Added' : 'Not on Art and Artist',
+                              a.onApp ? 'Added' : 'Not on Art & Artist',
                             ),
                           ],
                         ),

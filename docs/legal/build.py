@@ -74,7 +74,7 @@ def page(name, title, body):
     open(os.path.join(ROOT, f'docs/site/{name}.html'), 'w', encoding='utf-8', newline='\n').write(
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>{html.escape(title)} · Art and Artist</title><style>{STYLE}</style></head>'
+        f'<title>{html.escape(title)} · Art & Artist</title><style>{STYLE}</style></head>'
         f'<body><main>{body}{NAV}</main></body></html>\n')
 
 
@@ -89,6 +89,6 @@ for key, d in c.DOCS.items():
 page('delete-account', c.DELETE_PAGE['title'],
      f'<h1>{html.escape(c.DELETE_PAGE["title"])}</h1><p class="meta">Last updated {c.UPDATED}</p>'
      + ''.join(f'<p>{html.escape(fill(p))}</p>' for p in c.DELETE_PAGE['body']))
-page('index', 'Art and Artist',
-     '<h1>Art and Artist</h1><p>Where film people find each other and build a record of their work.</p>')
+page('index', 'Art & Artist',
+     '<h1>Art & Artist</h1><p>Where film people find each other and build a record of their work.</p>')
 print('built legal_text.dart and docs/site/')

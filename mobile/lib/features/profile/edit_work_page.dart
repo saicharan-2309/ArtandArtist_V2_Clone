@@ -119,7 +119,7 @@ class _EditWorkPageState extends ConsumerState<EditWorkPage> {
         for (final (i, f) in _featured.indexed)
           _FeaturedRow(
             title: f.isProject ? c.project(f.projectId!).title : f.title,
-            kind: f.isProject ? 'Art and Artist project' : 'External work',
+            kind: f.isProject ? 'Art & Artist project' : 'External work',
             first: i == 0,
             last: i == _featured.length - 1,
             onEdit: f.isProject ? null : () => _external(f),
