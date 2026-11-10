@@ -28,6 +28,13 @@ revoke all on function private.message_key() from public, anon, authenticated;
 
 alter table public.messages add column if not exists body_enc bytea;
 
+-- A message holds one of: its sealed text, a phone-locked copy (from much
+-- older versions), or plain text (only until it's sealed); unsent, none.
+alter table public.messages drop constraint if exists messages_locked_or_legacy;
+alter table public.messages
+  add constraint messages_locked_or_legacy
+  check (unsent_at is not null or num_nonnulls(body, body_enc, envelope) = 1);
+
 -- Text written to `body` is sealed into `body_enc` and `body` is cleared;
 -- an unsent message keeps nothing.
 create or replace function private.seal_message()
@@ -41,6 +48,12 @@ begin
     new.body := null;
     new.body_enc := null;
   elsif new.body is not null then
+    -- `body` is cleared below, so its length check is made here.
+    if length(new.body) not between 1 and 4000 then
+      raise exception 'A message is 1 to 4000 characters'
+        using errcode = '23514';
+    end if;
+    new.envelope := null;
     new.body_enc := extensions.pgp_sym_encrypt(
       new.body, private.message_key(), 'cipher-algo=aes256'
     );
