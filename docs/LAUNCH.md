@@ -91,7 +91,7 @@ transparent background) and run:
 
 ```
 cd mobile
-python tool/make_icons.py path/to/logo-1024.png
+python tool/make_icons.py design/logo-4k.png
 ```
 
 That rewrites every Android icon and `build/store_icon.png` (512 px, for

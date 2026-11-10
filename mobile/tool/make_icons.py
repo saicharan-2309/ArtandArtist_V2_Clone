@@ -1,12 +1,14 @@
-"""Makes the Android app icons from the brand logo.
+"""Makes the app icons from the brand logo.
 
 Run from mobile/:  python tool/make_icons.py [logo.png]
 
-Writes the launcher icon (legacy and adaptive), the white notification
-icon, and a 512 px Play Store icon to build/store_icon.png. The logo we
-have is 71 x 80, so it's enlarged smoothly; pass a larger original (a
-1024 px PNG, ideally exported from the vector) for crisp icons.
+Writes the Android launcher icon (legacy and adaptive), the white
+notification icon, every iPhone icon (AppIcon.appiconset, including the
+1024 px App Store one), the in-app logo, and a 512 px Play Store icon to
+build/store_icon.png. Pass the large original
+(design/logo-4k.png, 3840 px) for crisp icons.
 """
+import json
 import os
 import sys
 
@@ -15,6 +17,8 @@ from PIL import Image, ImageFilter
 RES = 'android/app/src/main/res'
 src = sys.argv[1] if len(sys.argv) > 1 else 'assets/images/brand/logo.png'
 logo = Image.open(src).convert('RGBA')
+# Only the mark: the empty border around it would shrink every icon.
+logo = logo.crop(logo.getchannel('A').getbbox())
 
 
 def enlarge(im, box):
@@ -23,6 +27,9 @@ def enlarge(im, box):
     w, h = im.size
     scale = box / max(w, h)
     out = im
+    if scale <= 1:
+        # Smaller than the original: a clean reduction, nothing to firm up.
+        return im.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
     while out.width * 2 <= w * scale:
         out = out.resize((out.width * 2, out.height * 2), Image.LANCZOS)
     out = out.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
@@ -75,6 +82,21 @@ with open(f'{RES}/values/ic_launcher_background.xml', 'w') as f:
     <color name="notification_accent">#0B1B24</color>
 </resources>
 ''')
+# iPhone: every size the app icon set lists, white like the Android icon.
+# The App Store rejects icons with transparency, so they're saved as RGB.
+ICONS = 'ios/Runner/Assets.xcassets/AppIcon.appiconset'
+with open(f'{ICONS}/Contents.json') as f:
+    entries = json.load(f)['images']
+for e in entries:
+    points = float(e['size'].split('x')[0])
+    px = round(points * int(e['scale'].rstrip('x')))
+    write(f"{ICONS}/{e['filename']}",
+          on_canvas(px, 0.62, (255, 255, 255, 255)).convert('RGB'))
+
+# The logo shown in the app (30 pt tall at most, so 4x that is plenty).
+mark = logo.resize((round(logo.width * 120 / logo.height), 120), Image.LANCZOS)
+write('assets/images/brand/logo.png', mark)
+
 os.makedirs('build', exist_ok=True)
 write('build/store_icon.png', on_canvas(512, 0.62, (255, 255, 255, 255)).convert('RGB'))
 print('icons written')
