@@ -233,35 +233,8 @@ class HouseProjectScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                section(
-                  'Trailers and teasers',
-                  top: base.shared ? 44 : 28,
-                  sub: Text(
-                    base.shared
-                        ? 'One version per language. Drafts stay here; published versions show on the public page.'
-                        : 'One version per language. Drafts stay here; published versions show on the public page once the project is shared.',
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.4,
-                      color: AppColors.text2,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppButton(
-                    'Add trailer or teaser',
-                    icon: LucideIcons.plus,
-                    variant: ButtonVariant.outline,
-                    onTap: mine
-                        ? () => showToast(
-                            context,
-                            'Trailer upload arrives with media storage',
-                          )
-                        : null,
-                  ),
-                ),
+                // Trailer upload returns once video hosting is chosen; an
+                // unfinished button gets an app turned down at review.
                 if (roles.isNotEmpty || mine) ...[
                   section('Roles'),
                   divided([

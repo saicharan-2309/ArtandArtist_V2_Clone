@@ -696,13 +696,14 @@ class SettingsScreen extends ConsumerWidget {
             value: name,
             onTap: () => context.push(Paths.editProfile),
           ),
-          _row(
-            'Phone',
-            value: phone != null
-                ? prettyPhone(phone)
-                : (phoneTexts ? 'Add' : 'Not available yet'),
-            onTap: () => showPhoneSheet(context, ref, clerk),
-          ),
+          // Hidden until phone codes can be sent (an unfinished row is
+          // turned down at review).
+          if (phone != null || phoneTexts)
+            _row(
+              'Phone',
+              value: phone != null ? prettyPhone(phone) : 'Add',
+              onTap: () => showPhoneSheet(context, ref, clerk),
+            ),
           _row(
             'Email',
             value: email ?? 'Add',
