@@ -38,7 +38,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Who we share it with',
-        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
+        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details, stored in the United States.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
       ),
       (
         'How long we keep it',
@@ -78,7 +78,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         '2. Your account and identities',
-        'You are responsible for your account and what happens on it. Keep your sign-in, and your message backup password, safe; we can\'t recover a forgotten backup password. You may act for a production house only if it has authorised you (see "Acting for an organisation").',
+        'You are responsible for your account and what happens on it. Keep your sign-in safe. You may act for a production house only if it has authorised you (see "Acting for an organisation").',
       ),
       (
         '3. Credits and project records',

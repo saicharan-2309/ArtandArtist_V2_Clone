@@ -11,7 +11,7 @@ launch.
 """
 
 VERSION = '1.1'
-UPDATED = '3 November 2026'
+UPDATED = '11 November 2026'
 
 COMPANY = {
     'name': 'Artonym Private Limited',
@@ -58,7 +58,7 @@ DOCS = {
              'Clerk, for sign-in (account name, email, phone number).\n'
              'Supabase, for our database and file storage, hosted in Mumbai, India.\n'
              'Google Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\n'
-             'Sentry, for crash reports without your name or contact details.\n\n'
+             'Sentry, for crash reports without your name or contact details, stored in the United States.\n\n'
              'Signing in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.'),
             ('How long we keep it',
              'We keep your data while you have an account. If you delete your account, it is deactivated straight away (no one else can see it) and deleted for good after 30 days, unless you sign in again before then to restore it.\n\n'
@@ -87,7 +87,7 @@ DOCS = {
             ('1. Who can use Art and Artist',
              'You must be at least 18, give accurate information about who you are, and have only one personal account. You can\'t use Art and Artist if we have removed you before, or if the law doesn\'t allow you to.'),
             ('2. Your account and identities',
-             'You are responsible for your account and what happens on it. Keep your sign-in, and your message backup password, safe; we can\'t recover a forgotten backup password. You may act for a production house only if it has authorised you (see "Acting for an organisation").'),
+             'You are responsible for your account and what happens on it. Keep your sign-in safe. You may act for a production house only if it has authorised you (see "Acting for an organisation").'),
             ('3. Credits and project records',
              'Productions issue credits for the work done on their projects. You can accept a credit, ask for a correction, or say it isn\'t you. An accepted credit is part of that film\'s record: it stays on the project even if you later delete your account, without a link to you.'),
             ('4. Roles, interest and messages',
