@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'config/env.dart';
+import 'web/platform.dart';
 
 /// Can the phone reach the server right now? Checked before something is
 /// published: saving happens after the screen closes, so offline the
 /// person's writing would be lost. Sample mode (no server) is always on.
 Future<bool> online() async {
+  // A browser can't look up addresses itself; it says whether it's online.
+  if (kIsWeb) return webOnline() ?? true;
   final host = Uri.tryParse(Env.supabaseUrl)?.host ?? '';
   if (host.isEmpty) return true;
   try {

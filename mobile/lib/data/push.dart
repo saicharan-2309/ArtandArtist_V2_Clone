@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -33,6 +34,9 @@ abstract final class Push {
   /// Starts Firebase; without it (no google-services.json, or a test) the
   /// app runs without notifications.
   static Future<void> init() async {
+    // The web version has no notifications (yet): browsers need their own
+    // Firebase set-up.
+    if (kIsWeb) return;
     try {
       await Firebase.initializeApp();
       _ready = true;

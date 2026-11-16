@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../config/env.dart';
@@ -74,6 +75,18 @@ class AppPhoto extends StatelessWidget {
       );
     }
     if (m.file != null) {
+      // In a browser a picked photo is a page-local web address.
+      if (kIsWeb) {
+        return Image.network(
+          m.file!,
+          fit: fit,
+          alignment: alignment,
+          width: double.infinity,
+          height: double.infinity,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => placeholder,
+        );
+      }
       return Image.file(
         File(m.file!),
         fit: fit,

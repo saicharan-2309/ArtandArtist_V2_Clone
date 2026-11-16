@@ -1,4 +1,5 @@
 import '../config/env.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -66,7 +67,7 @@ Future<Media?> pickPhoto(
       maxWidth: 2000,
       imageQuality: 82,
     );
-    return file == null ? null : Media.file(file.path);
+    return file == null ? null : Media.file(_keep(file));
   } on Exception {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -88,7 +89,7 @@ Future<String?> pickVideoFile(BuildContext context) async {
       source: ImageSource.gallery,
       maxDuration: const Duration(minutes: 3),
     );
-    return file?.path;
+    return file == null ? null : _keep(file);
   } on Exception {
     return null;
   }
@@ -102,11 +103,16 @@ Future<List<Media>> pickPhotos(BuildContext context) async {
       imageQuality: 82,
       limit: 10,
     );
-    return [for (final f in files) Media.file(f.path)];
+    return [for (final f in files) Media.file(_keep(f))];
   } on Exception {
     return const [];
   }
 }
+
+/// Where a picked file can be read later. In a browser the file is a
+/// page-local address with no file name, so the name (and with it the
+/// type) is kept after a `#`.
+String _keep(XFile f) => kIsWeb ? '${f.path}#${f.name}' : f.path;
 
 Future<Media?> _pickSample(BuildContext context) => showAppSheet<Media>(
   context,

@@ -948,9 +948,7 @@ class SettingsScreen extends ConsumerWidget {
           label: 'Contact support',
           detail: 'support@artonym.in',
           onTap: () {
-            Clipboard.setData(
-              const ClipboardData(text: 'support@artonym.in'),
-            );
+            Clipboard.setData(const ClipboardData(text: 'support@artonym.in'));
             showToast(context, 'Support email copied');
           },
         ),

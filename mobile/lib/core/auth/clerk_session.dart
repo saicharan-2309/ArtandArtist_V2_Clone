@@ -1,8 +1,14 @@
 import 'package:app_links/app_links.dart';
+import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:clerk_flutter/clerk_flutter.dart';
+// ClerkFileCache isn't exported by clerk_flutter, but its config takes one.
+// ignore: implementation_imports
+import 'package:clerk_flutter/src/utils/clerk_file_cache.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/env.dart';
+import '../web/platform.dart';
 
 /// Where Google and Apple sign-in return to (AndroidManifest, and Clerk's
 /// allowed redirect URLs).
@@ -23,13 +29,23 @@ abstract final class ClerkSession {
 
   static Future<void> start() async {
     if (!Env.clerkConfigured) return;
+    // In a browser, Google and Apple come back by loading the site again,
+    // so the "link back" is simply the address the page opened at.
+    final links = kIsWeb
+        ? Stream<Uri>.fromIterable([?takeWebSsoReturn()])
+        : AppLinks().uriLinkStream;
+    final webStore = clerkWebStorage();
     final state = await ClerkAuthState.create(
       config: ClerkAuthConfig(
         publishableKey: Env.clerkPublishableKey,
         // Google refuses sign-in inside an in-app web view, so it opens in
         // the browser and comes back here.
-        redirectionGenerator: (_, _) => Uri.parse(ssoRedirect),
-        deepLinkStream: AppLinks().uriLinkStream.map((uri) {
+        redirectionGenerator: (_, _) =>
+            kIsWeb ? webSsoRedirect() : Uri.parse(ssoRedirect),
+        persistor: webStore as clerk.Persistor?,
+        httpService: clerkWebHttp() as clerk.HttpService?,
+        fileCache: webStore as ClerkFileCache?,
+        deepLinkStream: links.map((uri) {
           // The query holds a one-time token; log only where it came back to.
           debugPrint('Clerk: returned to ${uri.replace(query: '')}');
           // Clerk doesn't always announce the change after a return, so
@@ -45,6 +61,57 @@ abstract final class ClerkSession {
     );
     state.addListener(() => _finishNewAccount(state));
     _state = state;
+    // Signing in or out in another tab: this tab follows.
+    if (kIsWeb) onWebSignInElsewhere(webReload);
+  }
+
+  /// Google or Apple: signing in ([connect] false) or adding it to the
+  /// signed-in account. On a phone Clerk opens the browser and the app gets
+  /// a link back; in a browser this tab goes to Google or Apple itself and
+  /// the site is opened again afterwards (see [start]).
+  static Future<void> sso(
+    BuildContext context,
+    ClerkAuthState state,
+    clerk.Strategy strategy, {
+    bool connect = false,
+    void Function(clerk.ClerkError)? onError,
+  }) async {
+    if (!kIsWeb) {
+      return connect
+          ? state.ssoConnect(context, strategy, onError: onError)
+          : state.ssoSignIn(context, strategy, onError: onError);
+    }
+    final redirect = webSsoRedirect();
+    try {
+      String? url;
+      if (connect) {
+        final before = state.client.user?.externalAccounts?.toSet() ?? {};
+        await state.oauthConnect(strategy: strategy, redirect: redirect);
+        url = state.client.user?.externalAccounts
+            ?.where(
+              (a) =>
+                  !before.contains(a) &&
+                  a.verification.strategy == strategy &&
+                  !a.isVerified,
+            )
+            .firstOrNull
+            ?.verification
+            .externalVerificationRedirectUrl;
+      } else {
+        await state.oauthSignIn(strategy: strategy, redirect: redirect);
+        url = state
+            .client
+            .signIn
+            ?.firstFactorVerification
+            ?.externalVerificationRedirectUrl;
+      }
+      if (url == null) throw clerk.ClerkError.clientAppError(message: 'no url');
+      webGo(url);
+    } on clerk.ClerkError catch (e) {
+      onError?.call(e);
+    } catch (e) {
+      onError?.call(clerk.ClerkError.external(e));
+    }
   }
 
   /// Google or Apple for someone without an account yet: Clerk leaves the

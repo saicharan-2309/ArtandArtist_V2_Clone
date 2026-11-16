@@ -2,7 +2,11 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
+
+import '../web/platform.dart';
 
 import 'app_photo.dart';
 import 'media_pick.dart';
@@ -64,7 +68,9 @@ class _CropPhotoScreenState extends State<CropPhotoScreen> {
 
   Future<void> _load() async {
     final codec = await ui.instantiateImageCodec(
-      await File(widget.path).readAsBytes(),
+      kIsWeb
+          ? await XFile(widget.path).readAsBytes()
+          : await File(widget.path).readAsBytes(),
     );
     final frame = await codec.getNextFrame();
     if (mounted) setState(() => _image = frame.image);
@@ -126,7 +132,13 @@ class _CropPhotoScreenState extends State<CropPhotoScreen> {
     final path =
         '${dot < 0 ? widget.path : widget.path.substring(0, dot)}'
         '-profile-${DateTime.now().millisecondsSinceEpoch}.png';
-    await File(path).writeAsBytes(png!.buffer.asUint8List());
+    final bytes = png!.buffer.asUint8List();
+    if (kIsWeb) {
+      final kept = webKeepBytes(bytes, 'profile.png');
+      if (mounted) Navigator.pop(context, Media.file(kept));
+      return;
+    }
+    await File(path).writeAsBytes(bytes);
     if (mounted) Navigator.pop(context, Media.file(path));
   }
 

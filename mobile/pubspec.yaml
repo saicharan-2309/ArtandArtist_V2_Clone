@@ -44,6 +44,10 @@ dependencies:
   cryptography_flutter: ^2.3.4
   flutter_secure_storage: ^11.2.0
   package_info_plus: ^10.2.2
+  # Browser-only helpers for the web version (lib/core/web/platform_web.dart)
+  web: ^1.1.1
+  # Clerk's requests in a browser (lib/core/web/platform_web.dart)
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

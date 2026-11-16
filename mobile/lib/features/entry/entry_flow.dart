@@ -6,11 +6,14 @@ import 'dart:io';
 
 import 'package:clerk_auth/clerk_auth.dart' show ClerkError, Status, Strategy;
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuthState;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/auth/clerk_session.dart';
+import '../../core/online.dart';
 import '../../core/config/env.dart';
 import '../../core/auth/account.dart';
 import '../../core/session.dart';
@@ -184,6 +187,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   /// Can the phone reach Clerk? Checked first: offline, Clerk retries for a
   /// minute or more behind its own spinner, with nothing said.
   Future<bool> _online() async {
+    if (kIsWeb) return online();
     // The publishable key is "pk_test_" + base64("<clerk host>$").
     final key = widget.auth!.config.publishableKey.split('_').last;
     final host = utf8
@@ -413,8 +417,9 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     if (!mounted) return;
     try {
       await _limit(
-        widget.auth!.ssoSignIn(
+        ClerkSession.sso(
           context,
+          widget.auth!,
           kind == 'google' ? Strategy.oauthGoogle : Strategy.oauthApple,
           onError: (_) {
             if (mounted) {

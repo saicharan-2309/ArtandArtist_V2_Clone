@@ -34,7 +34,7 @@ DOCS = {
         ],
         'sections': [
             ('Who we are',
-             'Art and Artist is run by {name}, {address} ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. Questions about this policy: {email}.'),
+             'Art and Artist is run by {name}, {address} ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. This policy covers the Art and Artist apps for iPhone and Android and the web version at app.artonym.in. Questions about this policy: {email}.'),
             ('What we collect',
              'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\n'
              'Profile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\n'

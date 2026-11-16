@@ -445,11 +445,13 @@ void showProviderSheet(
                 size: ButtonSize.l,
                 onTap: () async {
                   Navigator.pop(sheet);
-                  await clerk.ssoConnect(
+                  await ClerkSession.sso(
                     context,
+                    clerk,
                     method == 'Google'
                         ? Strategy.oauthGoogle
                         : Strategy.oauthApple,
+                    connect: true,
                     onError: (e) {
                       if (context.mounted) {
                         showToast(

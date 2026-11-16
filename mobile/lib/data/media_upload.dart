@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/auth/clerk_session.dart';
@@ -39,22 +41,24 @@ class MediaUploader {
     final dot = file.lastIndexOf('.');
     final ext = dot < 0 ? 'jpg' : file.substring(dot + 1).toLowerCase();
     final path = '$owner/${newId()}.$ext';
-    await Supabase.instance.client.storage
-        .from(bucket)
-        .upload(
-          path,
-          File(file),
-          fileOptions: FileOptions(
-            contentType: switch (ext) {
-              'png' => 'image/png',
-              'webp' => 'image/webp',
-              'heic' => 'image/heic',
-              _ => 'image/jpeg',
-            },
-            // Each upload gets a new name, so it never changes.
-            cacheControl: '31536000',
-          ),
-        );
+    final options = FileOptions(
+      contentType: switch (ext) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'heic' => 'image/heic',
+        _ => 'image/jpeg',
+      },
+      // Each upload gets a new name, so it never changes.
+      cacheControl: '31536000',
+    );
+    final storage = Supabase.instance.client.storage.from(bucket);
+    if (kIsWeb) {
+      // A browser's picked file is a page-local address: send its bytes.
+      final bytes = await XFile(file.split('#').first).readAsBytes();
+      await storage.uploadBinary(path, bytes, fileOptions: options);
+    } else {
+      await storage.upload(path, File(file), fileOptions: options);
+    }
     return path;
   }
 
