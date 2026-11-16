@@ -1,4 +1,6 @@
 import 'data/push.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,11 @@ import 'core/storage/local_cache.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In a browser: /people/… rather than /#/people/… (no effect on phones).
+  usePathUrlStrategy();
+  // Pages opened on top (a profile, a chat) show their own address, so
+  // they can be shared and reloading stays on them.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   await keepPhonesUpright();
   // Release builds keep diagnostics out of the phone's shared log.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};

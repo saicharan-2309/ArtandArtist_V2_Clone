@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../shell/desktop.dart';
 import '../theme/tokens.dart';
 import '../../data/house.dart';
 import 'house_look.dart';
@@ -26,6 +29,44 @@ Future<T?> showAppSheet<T>(
   final house =
       ProviderScope.containerOf(context, listen: false).read(actingProvider) !=
       'self';
+  Widget content(BuildContext context) => AppSheet(
+    title: title,
+    tall: tall,
+    scrolls: scrolls,
+    padding: padding,
+    child: house
+        ? HouseLook(child: Builder(builder: builder))
+        : builder(context),
+  );
+  // On a desktop a sheet from the bottom of the page would sit far from
+  // the pointer, so it opens as a dialog in the middle (same contents).
+  if (Desktop.of(context)) {
+    return showDialog<T>(
+      context: context,
+      useRootNavigator: true,
+      barrierColor: const Color(0x5206141B),
+      builder: (context) {
+        final media = MediaQuery.of(context);
+        final height = math.min(media.size.height * 0.86, 760.0);
+        return Center(
+          child: SizedBox(
+            width: 520,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: MediaQuery(
+                data: media.copyWith(
+                  size: Size(520, height + AppSheet.peek),
+                  padding: EdgeInsets.zero,
+                  viewPadding: EdgeInsets.zero,
+                ),
+                child: content(context),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,

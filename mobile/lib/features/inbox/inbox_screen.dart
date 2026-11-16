@@ -18,12 +18,18 @@ import '../../data/house.dart';
 import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'inbox_sheets.dart';
+import 'inbox_split.dart';
+import '../../shell/desktop.dart';
 
 class InboxScreen extends ConsumerWidget {
-  const InboxScreen({super.key});
+  const InboxScreen({this.pane = false, super.key});
+
+  /// Shown as the list beside an open chat ([InboxSplit], desktop).
+  final bool pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!pane && Desktop.of(context)) return const InboxSplit();
     final filter = ref.watch(inboxFilterProvider);
     final houses = ref.watch(membershipsProvider);
     final who = houses.isEmpty ? 'self' : ref.watch(inboxWhoProvider);
@@ -288,7 +294,10 @@ class _ThreadRow extends ConsumerWidget {
     return Pressable(
       scale: 0.99,
       semanticLabel: unread ? '$name, unread' : name,
-      onTap: () => context.push(Paths.conversation(c.id)),
+      // On a desktop the chat opens beside the list instead of on top.
+      onTap: () => Desktop.of(context)
+          ? context.go(Paths.conversation(c.id))
+          : context.push(Paths.conversation(c.id)),
       onLongPress: () => showConversationOptions(context, ref, c),
       child: _RowLayout(
         thumb: _ProfileSquare(c.withId),

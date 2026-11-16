@@ -76,8 +76,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final h = MediaQuery.sizeOf(context).height;
-      final c = _scroll.offset > h - 160;
+      final c = _scroll.offset > profileHeroHeight(context) - 96;
       if (c != _compact) setState(() => _compact = c);
     });
   }
@@ -94,7 +93,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   Widget build(BuildContext context) {
     final p = ref.watch(profilePersonProvider(widget.id));
     final media = MediaQuery.of(context);
-    final heroH = media.size.height - 64;
+    final heroH = profileHeroHeight(context);
     final blocked = ref.watch(blockedProvider).contains(widget.id);
     final hero = _self
         ? resolveCover(

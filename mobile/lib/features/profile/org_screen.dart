@@ -50,7 +50,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final c = _scroll.offset > MediaQuery.sizeOf(context).height - 160;
+      final c = _scroll.offset > profileHeroHeight(context) - 96;
       if (c != _compact) setState(() => _compact = c);
     });
   }
@@ -102,7 +102,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
       ..sort((a, b) => worked[b]!.length.compareTo(worked[a]!.length));
 
     final media = MediaQuery.of(context);
-    final heroH = media.size.height - 64;
+    final heroH = profileHeroHeight(context);
     final now = making.firstOrNull ?? made.firstOrNull;
     final blocked = ref.watch(blockedProvider).contains(org.id);
 

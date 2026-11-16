@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../shell/desktop.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_photo.dart';
@@ -22,6 +24,13 @@ import '../profile_data.dart';
 
 /// Full-bleed hero photo with a dark fade and the identity block at the
 /// bottom (`.phero`).
+/// The cover's height: the screen less 64 on a phone; on a desktop it's
+/// capped, since a window is much taller than the page is wide.
+double profileHeroHeight(BuildContext context) {
+  final h = MediaQuery.sizeOf(context).height - 64;
+  return Desktop.of(context) ? math.min(h, 520) : h;
+}
+
 class ProfileHero extends StatelessWidget {
   const ProfileHero({
     required this.media,

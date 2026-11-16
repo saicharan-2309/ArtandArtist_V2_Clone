@@ -15,6 +15,7 @@ import '../features/house/role_sheets.dart';
 import '../features/inbox/inbox_data.dart';
 import '../features/profile/profile_sheets.dart';
 import 'create_sheet.dart';
+import 'desktop.dart';
 import 'glass_tab_bar.dart';
 
 /// Hosts the four tab branches with the floating tab bar and Create menu.
@@ -23,12 +24,35 @@ class AppShell extends ConsumerStatefulWidget {
 
   final StatefulNavigationShell shell;
 
+  /// Whether the signed-in app is up (web links wait for it).
+  static bool ready = false;
+
+  /// A web link opened before the app was up, opened once it is.
+  static String? pendingLink;
+
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
   bool _createOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppShell.ready = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final link = AppShell.pendingLink;
+      AppShell.pendingLink = null;
+      if (link != null && mounted) context.push(link);
+    });
+  }
+
+  @override
+  void dispose() {
+    AppShell.ready = false;
+    super.dispose();
+  }
 
   void _select(int i) {
     setState(() => _createOpen = false);
@@ -82,6 +106,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     final viewer = ref.watch(catalogProvider).viewer;
     final acting = ref.watch(actingProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
+    // On a desktop the sidebar replaces the tab bar, and asks for Create.
+    final desktop = Desktop.of(context);
+    ref.listen(createRequestProvider, (_, _) {
+      if (mounted) setState(() => _createOpen = true);
+    });
 
     // Back: closes the Create menu; on Discover, Inbox or Profile goes to
     // Home; only on Home does it leave the app.
@@ -128,32 +157,34 @@ class _AppShellState extends ConsumerState<AppShell> {
                   },
                 ),
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: (bottom + 4).clamp(14, double.infinity),
-              child: Center(
-                child: OuterShadow(
-                  shadows: AppShadows.glass,
-                  radius: 32,
-                  child: GlassTabBar(
-                    index: widget.shell.currentIndex,
-                    onSelect: _select,
-                    createOpen: _createOpen,
-                    onCreate: () => setState(() => _createOpen = !_createOpen),
-                    inboxUnread: ref.watch(inboxBadgeProvider),
-                    avatar: viewer.photo,
-                    initials: viewer.initials,
-                    houseInitials: acting == 'self'
-                        ? null
-                        : ref.watch(catalogProvider).org(acting).initials,
-                    houseLogo: acting == 'self'
-                        ? null
-                        : ref.watch(catalogProvider).org(acting).logo,
+            if (!desktop)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: (bottom + 4).clamp(14, double.infinity),
+                child: Center(
+                  child: OuterShadow(
+                    shadows: AppShadows.glass,
+                    radius: 32,
+                    child: GlassTabBar(
+                      index: widget.shell.currentIndex,
+                      onSelect: _select,
+                      createOpen: _createOpen,
+                      onCreate: () =>
+                          setState(() => _createOpen = !_createOpen),
+                      inboxUnread: ref.watch(inboxBadgeProvider),
+                      avatar: viewer.photo,
+                      initials: viewer.initials,
+                      houseInitials: acting == 'self'
+                          ? null
+                          : ref.watch(catalogProvider).org(acting).initials,
+                      houseLogo: acting == 'self'
+                          ? null
+                          : ref.watch(catalogProvider).org(acting).logo,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

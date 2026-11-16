@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/appearance.dart';
 import 'core/theme/tokens.dart';
 import 'features/settings/policy_update.dart';
+import 'shell/desktop.dart';
 
 class ArtonymApp extends ConsumerWidget {
   const ArtonymApp({super.key});
@@ -31,17 +32,19 @@ class ArtonymApp extends ConsumerWidget {
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.15,
         child: _Brightness(
-          child: _PhoneWidth(
-            child: Stack(
-              children: [
-                child!,
-                Positioned.fill(
-                  child: PolicyUpdateOverlay(
-                    onYourData: () =>
-                        ref.read(routerProvider).push(Paths.settings('data')),
+          child: DesktopFrame(
+            child: _PhoneWidth(
+              child: Stack(
+                children: [
+                  child!,
+                  Positioned.fill(
+                    child: PolicyUpdateOverlay(
+                      onYourData: () =>
+                          ref.read(routerProvider).push(Paths.settings('data')),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -69,6 +72,8 @@ class _PhoneWidth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    // The desktop frame lays pages out itself.
+    if (Desktop.of(context)) return child;
     if (media.size.shortestSide < tabletSide || media.size.width <= width) {
       return child;
     }

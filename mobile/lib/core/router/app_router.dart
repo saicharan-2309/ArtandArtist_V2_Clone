@@ -1,5 +1,6 @@
 import '../../data/world.dart';
 import '../widgets/needs_loading.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/house/house_home.dart';
 import '../../features/house/house_project_screen.dart';
 import '../../features/house/house_setup_screen.dart';
-import '../../features/inbox/conversation_screen.dart';
+import '../../features/inbox/inbox_split.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/me/network_screen.dart';
 import '../../features/profile/connections_screen.dart';
@@ -31,7 +32,7 @@ import '../../features/profile/association_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
-import '../../features/settings/settings_screen.dart';
+import '../../features/settings/settings_route.dart';
 import '../../shell/app_shell.dart';
 
 GoRoute _page(String path, Widget Function(GoRouterState s) build) =>
@@ -74,12 +75,23 @@ final routerProvider = Provider<GoRouter>(
     initialLocation: '/home',
     // Links the router doesn't own (Clerk's sign-in return,
     // in.artonym.artonym://sso-callback) stay where the person is.
-    redirect: (context, state) =>
-        state.uri.host == 'sso-callback' ||
-            state.uri.path.isEmpty ||
-            state.uri.path == '/'
-        ? '/home'
-        : null,
+    redirect: (context, state) {
+      final path = state.uri.path;
+      if (state.uri.host == 'sso-callback' ||
+          path == '/sso-callback' ||
+          path.isEmpty ||
+          path == '/') {
+        return '/home';
+      }
+      // A link opened straight in the browser (a shared profile, say) goes
+      // through sign-in and loading first; the app then opens it.
+      const tabs = ['/home', '/discover', '/inbox', '/profile'];
+      if (kIsWeb && !AppShell.ready && !tabs.contains(path)) {
+        AppShell.pendingLink ??= state.uri.toString();
+        return '/home';
+      }
+      return null;
+    },
     observers: [SentryNavigatorObserver()],
     routes: [
       StatefulShellRoute.indexedStack(
@@ -106,7 +118,7 @@ final routerProvider = Provider<GoRouter>(
         ],
       ),
       // Screens pushed over the tabs (root navigator, so the tab bar hides).
-      _page('/conversation/:id', (s) => ConversationScreen(_id(s))),
+      _page('/conversation/:id', (s) => ChatRoute(_id(s))),
       _loaded('/person/:id', WorldKind.people, (id) => PersonScreen(id)),
       _loaded(
         '/person/:id/credits',
@@ -140,10 +152,10 @@ final routerProvider = Provider<GoRouter>(
           child: PostsScreen(_id(s), authorId: s.uri.queryParameters['by']),
         ),
       ),
-      _page('/settings', (_) => const SettingsScreen()),
+      _page('/settings', (_) => const SettingsRoute()),
       _page(
         '/settings/:page',
-        (s) => SettingsScreen(page: s.pathParameters['page']),
+        (s) => SettingsRoute(page: s.pathParameters['page']),
       ),
       _page('/edit-profile', (_) => const EditProfileScreen()),
       _page('/saved', (_) => const SavedScreen()),

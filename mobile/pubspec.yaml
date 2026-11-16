@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Web page addresses without '#' (does nothing on phones)
+  flutter_web_plugins:
+    sdk: flutter
 
   # State & navigation
   flutter_riverpod: ^3.0.0

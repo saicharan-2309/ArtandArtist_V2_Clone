@@ -35,6 +35,8 @@ import '../profile/profile_data.dart';
 import '../profile/edit_work_page.dart' show ReelField;
 import '../profile/profile_fields.dart';
 import '../settings/legal.dart';
+import '../../shell/desktop.dart';
+import 'desktop_entry.dart';
 import 'entry_state.dart';
 
 enum _Stage {
@@ -681,7 +683,10 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    // On a desktop the intro's art and messages sit beside the form
+    // (see [DesktopEntry]), so the phone intro slides are skipped.
+    final desktop = Desktop.of(context);
+    final page = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
@@ -691,7 +696,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         child: KeyedSubtree(
           key: ValueKey('$_stage$_slide'),
           child: switch (_stage) {
-            _Stage.intro => _intro(),
+            _Stage.intro => desktop ? _welcome() : _intro(),
             _Stage.welcome => _welcome(),
             _Stage.email => _emailPage(),
             _Stage.code => _codePage(),
@@ -705,6 +710,11 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           },
         ),
       ),
+    );
+    if (!desktop) return page;
+    return DesktopEntry(
+      art: [for (final s in _slides) (_img(s.$1), s.$2, s.$3)],
+      child: page,
     );
   }
 

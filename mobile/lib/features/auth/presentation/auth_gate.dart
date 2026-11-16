@@ -16,6 +16,7 @@ import '../../../data/world.dart';
 import '../../entry/entry_flow.dart';
 import '../../entry/entry_state.dart';
 import '../../settings/policy_update.dart';
+import '../../../shell/desktop.dart';
 
 /// Decides what the app shows: the entry flow when signed out, the set-up
 /// steps for someone who just signed up, and [child] once they're in.
@@ -31,9 +32,12 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!Env.clerkConfigured) {
-      if (ref.watch(onboardedProvider)) return child;
-      return EntryFlow(
-        skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+      if (ref.watch(onboardedProvider)) return InAppMarker(child: child);
+      return InAppMarker(
+        inApp: false,
+        child: EntryFlow(
+          skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+        ),
       );
     }
 
@@ -51,9 +55,12 @@ class AuthGate extends ConsumerWidget {
             (_) => AppSession.switchTo('kiran'),
           );
         }
-        return EntryFlow(
-          auth: auth,
-          skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+        return InAppMarker(
+          inApp: false,
+          child: EntryFlow(
+            auth: auth,
+            skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+          ),
         );
       },
     );
@@ -136,17 +143,20 @@ class _SignedIn extends ConsumerWidget {
             ref.watch(liveUpdatesProvider(a.personId));
             ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
-              return EntryFlow(
-                auth: auth,
-                personId: a.personId,
-                onFinished: () {
-                  ref.invalidate(dbWorldProvider(a.personId));
-                  ref.invalidate(dbPersonalProvider(a.personId));
-                  ref.invalidate(accountInfoProvider(userId));
-                },
+              return InAppMarker(
+                inApp: false,
+                child: EntryFlow(
+                  auth: auth,
+                  personId: a.personId,
+                  onFinished: () {
+                    ref.invalidate(dbWorldProvider(a.personId));
+                    ref.invalidate(dbPersonalProvider(a.personId));
+                    ref.invalidate(accountInfoProvider(userId));
+                  },
+                ),
               );
             }
-            return child;
+            return InAppMarker(child: child);
           },
         );
       },
