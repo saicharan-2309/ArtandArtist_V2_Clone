@@ -61,26 +61,20 @@ String webKeepBytes(Uint8List bytes, String name) {
 Object? clerkWebHttp() => WebClerkHttp();
 
 /// Clerk's Flutter package talks to Clerk the way a phone app does: a
-/// sign-in header on every request, and `_is_native` in the address. A
-/// browser always adds the page's address (Origin) too, and Clerk refuses
-/// requests that carry both. So in a browser the sign-in rides in Clerk's
-/// own cookies instead (Clerk's normal method for websites): no sign-in
-/// header, no `_is_native`, and cookies included. This works because the
-/// site (app.artonym.in) and Clerk (clerk.artonym.in) share a domain.
+/// sign-in header on every request. A browser always adds the page's
+/// address (Origin) too, and Clerk refuses requests that carry both. So in
+/// a browser every Clerk request goes to this site's own relay
+/// (`/api/clerk`, hosting/api/clerk.js), which forwards it to Clerk server
+/// to server, just like a phone. Nothing else changes: the sign-in header
+/// is kept in the browser's storage (see [WebClerkStorage]).
 class WebClerkHttp implements clerk.HttpService {
   WebClerkHttp();
 
-  final _client = BrowserClient()..withCredentials = true;
+  final _client = BrowserClient();
 
-  static Uri _web(Uri uri) {
-    final query = Map.of(uri.queryParametersAll)..remove('_is_native');
-    return uri.replace(queryParameters: query.isEmpty ? null : query);
-  }
-
-  static Map<String, String> _headers(Map<String, String>? headers) => {
-    for (final e in (headers ?? const <String, String>{}).entries)
-      if (e.key.toLowerCase() != 'authorization') e.key: e.value,
-  };
+  static Uri _relay(Uri uri) => Uri.parse(
+    '${web.window.location.origin}/api/clerk${uri.path}',
+  ).replace(query: uri.query.isEmpty ? null : uri.query);
 
   @override
   Future<void> initialize() async {}
@@ -91,8 +85,8 @@ class WebClerkHttp implements clerk.HttpService {
   @override
   Future<bool> ping(Uri uri, {required Duration timeout}) async {
     try {
-      final r = await _client.head(_web(uri)).timeout(timeout);
-      return r.statusCode == 200;
+      final r = await _client.head(_relay(uri)).timeout(timeout);
+      return r.statusCode < 500;
     } catch (_) {
       return false;
     }
@@ -106,20 +100,8 @@ class WebClerkHttp implements clerk.HttpService {
     Map<String, dynamic>? params,
     String? body,
   }) async {
-    // Starting up, Clerk's package asks for a new "client" (Clerk's word
-    // for this browser's sign-in record) because it has no saved sign-in
-    // header. In a browser the record lives in Clerk's cookie, so use the
-    // one there if there is one; making a new one would sign them out.
-    if (method.toString() == 'POST' && uri.path.endsWith('/v1/client')) {
-      final existing = await _client.get(_web(uri), headers: _headers(headers));
-      if (existing.statusCode == 200 &&
-          (json.decode(existing.body) as Map<String, dynamic>)['response'] !=
-              null) {
-        return existing;
-      }
-    }
-    final request = http.Request(method.toString(), _web(uri))
-      ..headers.addAll(_headers(headers));
+    final request = http.Request(method.toString(), _relay(uri));
+    if (headers != null) request.headers.addAll(headers);
     if (params != null) {
       request.bodyFields = params.map((k, v) => MapEntry(k, v.toString()));
     }
@@ -135,8 +117,8 @@ class WebClerkHttp implements clerk.HttpService {
     int length,
     Map<String, String> headers,
   ) async {
-    final request = http.MultipartRequest(method.toString(), _web(uri))
-      ..headers.addAll(_headers(headers))
+    final request = http.MultipartRequest(method.toString(), _relay(uri))
+      ..headers.addAll(headers)
       ..files.add(http.MultipartFile('file', byteStream, length));
     return http.Response.fromStream(await _client.send(request));
   }

@@ -1,0 +1,44 @@
+{
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/api/clerk/:path*", "destination": "/api/clerk?path=:path*" },
+
+    { "source": "/privacypolicy", "destination": "/legal/privacy.html" },
+    { "source": "/privacy-policy", "destination": "/legal/privacy.html" },
+    { "source": "/privacy", "destination": "/legal/privacy.html" },
+    { "source": "/privacy.html", "destination": "/legal/privacy.html" },
+    { "source": "/terms", "destination": "/legal/terms.html" },
+    { "source": "/terms.html", "destination": "/legal/terms.html" },
+    { "source": "/termsandconditions", "destination": "/legal/terms.html" },
+    { "source": "/terms-and-conditions", "destination": "/legal/terms.html" },
+    { "source": "/terms-conditions", "destination": "/legal/terms.html" },
+    { "source": "/terms-of-service", "destination": "/legal/terms.html" },
+    { "source": "/guidelines", "destination": "/legal/guidelines.html" },
+    { "source": "/guidelines.html", "destination": "/legal/guidelines.html" },
+    { "source": "/community-guidelines", "destination": "/legal/guidelines.html" },
+    { "source": "/delete-account", "destination": "/legal/delete-account.html" },
+    { "source": "/delete-account.html", "destination": "/legal/delete-account.html" },
+    { "source": "/deleteaccount", "destination": "/legal/delete-account.html" },
+    { "source": "/account-deletion", "destination": "/legal/delete-account.html" },
+
+    { "source": "/((?!api/|legal/).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/(index.html|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/(assets|canvaskit|icons)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
+  ]
+}
