@@ -224,7 +224,10 @@ class PostItem extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '${author.role} · ${p.time}',
+                            [
+                              author.role,
+                              p.time,
+                            ].where((s) => s.isNotEmpty).join(' · '),
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.text2,

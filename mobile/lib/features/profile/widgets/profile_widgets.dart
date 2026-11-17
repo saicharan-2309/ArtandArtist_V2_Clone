@@ -74,7 +74,20 @@ class ProfileHero extends StatelessWidget {
           if (photo) ...[
             const ColoredBox(color: Color(0xFF171717)),
             // Repaints only when the photo itself changes, not on scroll.
-            RepaintBoundary(child: AppPhoto(media, alignment: alignment)),
+            // No photo yet: a dark backdrop, not the light photo
+            // placeholder, so the white name and details stay readable.
+            if (media != null)
+              RepaintBoundary(child: AppPhoto(media, alignment: alignment))
+            else
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF3A3A40), Color(0xFF1C1C20)],
+                  ),
+                ),
+              ),
             if (photo)
               const DecoratedBox(
                 decoration: BoxDecoration(

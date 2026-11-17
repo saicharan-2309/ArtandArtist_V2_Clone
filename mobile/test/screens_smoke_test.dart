@@ -61,6 +61,19 @@ void main() {
   // Hive keeps its files open for the whole run; the temp folder is left
   // for the OS to clear (closing Hive inside the test zone never returns).
 
+  final discoverViews = <String>[
+    for (final v in [
+      'all',
+      'posts',
+      'people',
+      'opportunities',
+      'projects',
+      'events',
+      'reviews',
+    ])
+      '/discover?view=$v',
+  ];
+
   const paths = [
     '/home',
     '/discover',
@@ -109,6 +122,7 @@ void main() {
     String acting = 'self',
     String viewer = 'kiran',
     List<String> extra = const [],
+    List<String>? routes,
     Size size = const Size(1080, 2400),
     double ratio = 2.75,
     World? world,
@@ -172,7 +186,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     final router = container.read(routerProvider);
 
-    for (final p in [...paths, ...extra]) {
+    for (final p in [...(routes ?? paths), ...extra]) {
       final before = problems.length;
       router.go(p);
       await tester.pump();
@@ -257,6 +271,72 @@ void main() {
         reviews: sample.reviews,
         following: const {},
       ),
+      extra: discoverViews,
+    );
+  });
+
+  // A brand-new site: almost nothing in the database yet (no films, no
+  // reviews). Every page, every Discover view, must still open.
+  testWidgets('every screen builds on a nearly empty database', (tester) async {
+    const meenu = Person(
+      id: 'u-meenu',
+      name: 'Meenu Joseph',
+      role: '',
+      craft: '',
+      city: 'Kochi',
+      years: 0,
+      languages: ['Malayalam'],
+    );
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      viewer: meenu.id,
+      // Signed in, as everyone on the site is (Home comes from the data),
+      // on the pages a newcomer has: the sample's films don't exist here.
+      personal: Personal(
+        personId: meenu.id,
+        conversations: const [],
+        muted: const {},
+        notifications: const [],
+        unreadNotifications: const {},
+        interestsSent: const {},
+        withdrawnSent: const {},
+        interestsReceived: const [],
+        houseInterests: const [],
+        houseWithdrawn: const [],
+        interestReview: const {},
+        memberships: const [],
+        saved: const {},
+        blocked: const {},
+        profile: const {'id': 'x'},
+        associations: const [],
+        eventRequests: const [],
+      ),
+      routes: const [
+        '/home',
+        '/inbox',
+        '/profile',
+        '/saved',
+        '/network',
+        '/edit-profile',
+        '/settings',
+        '/settings/account',
+        '/compose/post',
+        '/compose/event',
+        '/house/setup',
+        '/nonexistent-page',
+      ],
+      world: const World(
+        people: [meenu],
+        orgs: [],
+        projects: [],
+        opportunities: [],
+        events: [],
+        posts: [],
+        reviews: {},
+        following: {},
+      ),
+      extra: discoverViews,
     );
   });
 

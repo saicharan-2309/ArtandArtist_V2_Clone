@@ -325,7 +325,10 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                 '${_items.length} of $_maxMedia${_items.length > 1 ? ' · Tap to preview, hold and drag to reorder' : ' · Tap to preview'}',
                 style: AppText.meta,
               ),
-              if (_items.any((i) => i.media.file != null || i.isVideo))
+              // Only the sample mode keeps device media in the session; a
+              // signed-in post uploads it.
+              if (!Env.clerkConfigured &&
+                  _items.any((i) => i.media.file != null || i.isVideo))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(

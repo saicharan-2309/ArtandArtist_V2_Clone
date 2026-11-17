@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/nav_bar.dart' show HideBack;
 import '../../shell/desktop.dart';
 import 'settings_screen.dart';
 
@@ -22,7 +23,9 @@ class SettingsRoute extends StatelessWidget {
       child: ClipRect(
         child: MediaQuery(
           data: media.copyWith(size: Size(width, media.size.height)),
-          child: child,
+          // The sidebar moves between pages here; a pane's back arrow
+          // would leave Settings altogether.
+          child: HideBack(child: child),
         ),
       ),
     );

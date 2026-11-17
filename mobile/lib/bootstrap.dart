@@ -58,5 +58,9 @@ Future<void> bootstrap() async {
     options.environment = Env.appEnv;
     options.tracesSampleRate = Env.isProd ? 0.2 : 1.0;
     options.sendDefaultPii = false;
+    // In a browser Sentry would load its JavaScript SDK from Sentry's own
+    // servers. The site allows no outside scripts (it keeps the sign-in in
+    // the browser), so crashes are reported from Dart alone.
+    if (kIsWeb) options.autoInitializeNativeSdk = false;
   }, appRunner: () => runApp(SentryWidget(child: app)));
 }

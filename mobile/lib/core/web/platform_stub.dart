@@ -12,6 +12,10 @@ Uri webSsoRedirect() => throw UnsupportedError('web only');
 
 Uri? takeWebSsoReturn() => null;
 
+void webSsoLeaving(String? signInId) {}
+
+Future<bool> webSsoFinish(Uri back) async => false;
+
 void webGo(String url) => throw UnsupportedError('web only');
 
 void onWebSignInElsewhere(void Function() changed) {}

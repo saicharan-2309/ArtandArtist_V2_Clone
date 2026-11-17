@@ -10,13 +10,21 @@ export const config = { runtime: 'edge' };
 
 const CLERK = 'https://clerk.artonym.in';
 const SEND = ['authorization', 'content-type', 'accept', 'accept-language'];
+const METHODS = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'];
 const RETURN = ['content-type', 'authorization', 'retry-after', 'location'];
 
 export default async function handler(req) {
   const url = new URL(req.url);
   const path = url.searchParams.get('path') ?? '';
-  if (!/^v1(\/[A-Za-z0-9_.-]+)*\/?$/.test(path)) {
+  // Clerk's /v1 only: no "." or ".." segment may climb out of it.
+  if (
+    !/^v1(\/[A-Za-z0-9_.-]+)*\/?$/.test(path) ||
+    path.split('/').some((part) => /^\.+$/.test(part))
+  ) {
     return new Response('Not found', { status: 404 });
+  }
+  if (!METHODS.includes(req.method)) {
+    return new Response('Method not allowed', { status: 405 });
   }
   url.searchParams.delete('path');
 

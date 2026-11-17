@@ -44,9 +44,12 @@ class Conversations extends Notifier<List<Conversation>> {
   List<Conversation> build() =>
       ref.watch(personalProvider)?.conversations ?? Sample.conversations;
 
-  void markRead(String id) {
+  /// Marks the chat read here and in the database. [force] marks it even
+  /// when nothing counts as unread here: a message that arrived while the
+  /// chat was open is shown at once without ever being counted.
+  void markRead(String id, {bool force = false}) {
     final c = byId(id);
-    if (c == null || c.unread == 0) return;
+    if (c == null || (c.unread == 0 && !force)) return;
     _update(id, (c) => c.copyWith(unread: 0));
     ref.read(dbSyncProvider).markConversationRead(id, c.asId);
   }

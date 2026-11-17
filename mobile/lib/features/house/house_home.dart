@@ -1061,7 +1061,10 @@ class _PersonCard extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${p.role} · ${p.city}',
+                          [
+                            p.role,
+                            p.city,
+                          ].where((s) => s.isNotEmpty).join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

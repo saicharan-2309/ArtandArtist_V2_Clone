@@ -40,6 +40,26 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
+  /// What each view lists, to load more of.
+  static List<WorldKind> _kinds(DiscoverView v) => switch (v) {
+    DiscoverView.all => WorldKind.values,
+    DiscoverView.posts => const [WorldKind.posts],
+    DiscoverView.people => const [WorldKind.people, WorldKind.houses],
+    DiscoverView.opportunities => const [WorldKind.roles],
+    DiscoverView.projects || DiscoverView.reviews => const [WorldKind.projects],
+    DiscoverView.events => const [WorldKind.events],
+  };
+
+  /// The first page of everything the view lists. Sign-in loads only
+  /// what Home needs (people in the person's own city, for one); without
+  /// this, a short list never scrolls, so the rest never loaded.
+  void _fill(DiscoverView v) {
+    final loader = ref.read(worldProvider.notifier);
+    for (final kind in _kinds(v)) {
+      if (!ref.read(worldProvider).pages.containsKey(kind)) loader.more(kind);
+    }
+  }
+
   /// Near the end of a list, the next page.
   bool _onScroll(ScrollNotification n) {
     // The page itself, not a rail scrolling sideways inside it.
@@ -47,15 +67,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         n.metrics.axis == Axis.vertical &&
         n.metrics.extentAfter < 800) {
       final loader = ref.read(worldProvider.notifier);
-      for (final kind in switch (ref.read(discoverViewProvider)) {
-        DiscoverView.all => const <WorldKind>[],
-        DiscoverView.posts => const [WorldKind.posts],
-        DiscoverView.people => const [WorldKind.people, WorldKind.houses],
-        DiscoverView.opportunities => const [WorldKind.roles],
-        DiscoverView.projects ||
-        DiscoverView.reviews => const [WorldKind.projects],
-        DiscoverView.events => const [WorldKind.events],
-      }) {
+      final view = ref.read(discoverViewProvider);
+      if (view == DiscoverView.all) return false;
+      for (final kind in _kinds(view)) {
         loader.more(kind);
       }
     }
@@ -72,6 +86,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   void initState() {
     super.initState();
     _apply();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _fill(ref.read(discoverViewProvider)),
+    );
   }
 
   void _apply() {
@@ -88,6 +105,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(discoverQueryProvider, (_, q) => _search(q));
+    ref.listen(discoverViewProvider, (_, v) => _fill(v));
     final view = ref.watch(discoverViewProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
 

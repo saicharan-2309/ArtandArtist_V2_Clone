@@ -303,7 +303,10 @@ class _AddPersonState extends ConsumerState<_AddPerson> {
                     GroupRow(
                       leading: Avatar(p.photo, size: 36, initials: p.initials),
                       label: p.name,
-                      detail: '${p.role} · ${p.city}',
+                      detail: [
+                        p.role,
+                        p.city,
+                      ].where((s) => s.isNotEmpty).join(' · '),
                       onTap: () => setState(() {
                         _personId = p.id;
                         _role.text = p.role;

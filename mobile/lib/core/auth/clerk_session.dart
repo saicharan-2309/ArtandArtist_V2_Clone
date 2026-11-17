@@ -30,9 +30,16 @@ abstract final class ClerkSession {
   static Future<void> start() async {
     if (!Env.clerkConfigured) return;
     // In a browser, Google and Apple come back by loading the site again,
-    // so the "link back" is simply the address the page opened at.
+    // so the "link back" is simply the address the page opened at. The
+    // sign-in is finished before Clerk starts (see [webSsoFinish]); only
+    // if that can't be done is the address handed to Clerk as before.
+    final back = kIsWeb ? takeWebSsoReturn() : null;
+    final finished = back != null && await webSsoFinish(back);
+    if (back != null) {
+      debugPrint('Clerk: back from Google/Apple, finished first: $finished');
+    }
     final links = kIsWeb
-        ? Stream<Uri>.fromIterable([?takeWebSsoReturn()])
+        ? Stream<Uri>.fromIterable([if (back != null && !finished) back])
         : AppLinks().uriLinkStream;
     final webStore = clerkWebStorage();
     final state = await ClerkAuthState.create(
@@ -61,6 +68,8 @@ abstract final class ClerkSession {
     );
     state.addListener(() => _finishNewAccount(state));
     _state = state;
+    // Someone new back from Google or Apple: their account is made now.
+    if (finished) await _finishNewAccount(state);
     // Signing in or out in another tab: this tab follows.
     if (kIsWeb) onWebSignInElsewhere(webReload);
   }
@@ -85,6 +94,7 @@ abstract final class ClerkSession {
     try {
       String? url;
       if (connect) {
+        webSsoLeaving(null);
         final before = state.client.user?.externalAccounts?.toSet() ?? {};
         await state.oauthConnect(strategy: strategy, redirect: redirect);
         url = state.client.user?.externalAccounts
@@ -104,6 +114,7 @@ abstract final class ClerkSession {
             .signIn
             ?.firstFactorVerification
             ?.externalVerificationRedirectUrl;
+        webSsoLeaving(state.client.signIn?.id);
       }
       if (url == null) throw clerk.ClerkError.clientAppError(message: 'no url');
       webGo(url);

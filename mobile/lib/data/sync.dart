@@ -257,8 +257,21 @@ class DbSync {
 
   void markConversationRead(String conversationId, String? asHouse) =>
       _run('read', (db, me) async {
+        // Read up to the newest message, by the server's clock: a phone or
+        // computer whose clock runs a little behind would otherwise mark a
+        // message that just arrived as still unread.
+        var at = DateTime.now().toUtc();
+        final newest = await db
+            .from('messages')
+            .select('created_at')
+            .eq('conversation_id', await _real(conversationId))
+            .order('created_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        final sent = DateTime.tryParse('${newest?['created_at']}')?.toUtc();
+        if (sent != null && sent.isAfter(at)) at = sent;
         await _mySide(conversationId, asHouse, {
-          'last_read_at': DateTime.now().toUtc().toIso8601String(),
+          'last_read_at': at.toIso8601String(),
         });
       });
 

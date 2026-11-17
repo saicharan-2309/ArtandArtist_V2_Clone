@@ -1,3 +1,4 @@
+import '../../core/config/env.dart';
 import '../../data/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -473,7 +474,7 @@ class DiscoverData {
             'live' => !p.isReleased,
             'released' => p.isReleased,
             'hiring' => c.hiringCount(p) > 0,
-            'week' => outThisWeek.contains(p.id),
+            'week' => _fresh(p),
             _ => true,
           },
         )
@@ -514,22 +515,48 @@ class DiscoverData {
   }
 
   // Reviews ------------------------------------------------------------------
+  /// The sample films out this week (sample mode has no real dates).
   static const outThisWeek = ['dhoop', 'ratri'];
   static const _quoteBy = {'dhoop': 'vikram', 'ratri': 'meera'};
 
-  List<Project> get freshFilms =>
-      outThisWeek.map(c.project).where((p) => _match([p.title])).toList();
+  /// Out this week: released in the last seven days or opening in the next
+  /// seven (and the sample's two films).
+  bool _fresh(Project p) {
+    if (outThisWeek.contains(p.id)) return true;
+    final d = p.releaseDate;
+    if (d == null) return false;
+    final days = d.difference(Sample.now).inHours / 24;
+    return days > -7 && days <= 7;
+  }
 
-  FilmReview quoteFor(String projectId) =>
-      c.reviews(projectId).firstWhere((r) => r.personId == _quoteBy[projectId]);
+  List<Project> get freshFilms =>
+      (c.projects.where((p) => p.shared && _fresh(p)).toList()..sort(
+            (a, b) => (a.releaseDate ?? Sample.now).compareTo(
+              b.releaseDate ?? Sample.now,
+            ),
+          ))
+          .where((p) => _match([p.title]))
+          .toList();
+
+  /// The review a fresh film's card quotes: the sample's chosen one, or the
+  /// best written one without spoilers; null when there's none yet.
+  FilmReview? quoteFor(String projectId) {
+    final reviews = c.reviews(projectId);
+    final chosen = reviews
+        .where((r) => r.personId == _quoteBy[projectId])
+        .firstOrNull;
+    if (chosen != null) return chosen;
+    final written = [
+      for (final r in reviews)
+        if (r.text.isNotEmpty && !r.spoiler) r,
+    ]..sort((a, b) => b.stars.compareTo(a.stars));
+    return written.firstOrNull;
+  }
 
   List<Project> get topRated =>
       (c.projects
               .where(
-                (p) =>
-                    p.isReleased &&
-                    c.reviews(p.id).isNotEmpty &&
-                    !outThisWeek.contains(p.id),
+                (p) => p.isReleased && c.reviews(p.id).isNotEmpty && !_fresh(p),
               )
               .toList()
             ..sort((a, b) => c.rating(b.id).compareTo(c.rating(a.id))))
@@ -538,12 +565,18 @@ class DiscoverData {
 
   /// Latest written reviews of this week's films, newest first.
   List<(Project, FilmReview)> get recentReviews {
-    final all = [
-      for (final id in outThisWeek)
-        for (final r in c.reviews(id))
-          if (r.text.isNotEmpty && r.personId != Sample.viewerId)
-            (c.project(id), r),
-    ]..sort((a, b) => b.$2.hoursAgo.compareTo(a.$2.hoursAgo));
+    final all =
+        [
+          for (final p in freshFilms)
+            for (final r in c.reviews(p.id))
+              if (r.text.isNotEmpty && r.personId != Sample.viewerId) (p, r),
+        ]..sort(
+          // Real reviews count hours since written; the sample's, hours
+          // after the film came out.
+          (a, b) => Env.clerkConfigured
+              ? a.$2.hoursAgo.compareTo(b.$2.hoursAgo)
+              : b.$2.hoursAgo.compareTo(a.$2.hoursAgo),
+        );
     return all
         .where(
           (e) => _match([e.$1.title, c.person(e.$2.personId).name, e.$2.text]),
@@ -555,8 +588,12 @@ class DiscoverData {
   /// Age label of a review, as the prototype shows it ("10h", "2d").
   /// Sample reviews are timed in hours after the film's release.
   static String reviewAge(FilmReview r, DateTime? release) {
-    final since = release == null ? 82 : Sample.now.difference(release).inHours;
-    final h = (since - r.hoursAgo).clamp(1, 1 << 30);
+    // Real reviews know how long ago they were written.
+    final since = Env.clerkConfigured
+        ? r.hoursAgo
+        : (release == null ? 82 : Sample.now.difference(release).inHours) -
+              r.hoursAgo;
+    final h = since.clamp(1, 1 << 30);
     return h < 24 ? '${h}h' : '${(h / 24).round()}d';
   }
 }

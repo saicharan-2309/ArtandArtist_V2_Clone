@@ -296,10 +296,24 @@ class _ThreadRow extends ConsumerWidget {
     return Pressable(
       scale: 0.99,
       semanticLabel: unread ? '$name, unread' : name,
-      // On a desktop the chat opens beside the list instead of on top.
-      onTap: () => Desktop.of(context)
-          ? context.go(Paths.conversation(c.id))
-          : context.push(Paths.conversation(c.id)),
+      // On a desktop the chat opens beside the list (its page shows the
+      // list too). It's opened on top of the app, never in its place:
+      // replacing the app would close its live connection, and messages
+      // would stop arriving. Another chat swaps for the open one.
+      onTap: () {
+        final to = Paths.conversation(c.id);
+        if (!Desktop.of(context)) {
+          context.push(to);
+          return;
+        }
+        final top = GoRouter.of(
+          context,
+        ).routerDelegate.currentConfiguration.last.matchedLocation;
+        if (top == to) return;
+        top.startsWith('/conversation/')
+            ? context.pushReplacement(to)
+            : context.push(to);
+      },
       onLongPress: () => showConversationOptions(context, ref, c),
       child: _RowLayout(
         thumb: _ProfileSquare(c.withId),

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/widgets/app_photo.dart';
+import '../features/profile/profile_fields.dart' show craftCatalog;
 import 'models.dart';
 import 'sample_data.dart';
 
@@ -798,7 +799,14 @@ class WorldRepository {
     return Person(
       id: p['id'] as String,
       name: p['name'] as String,
-      role: p['headline'] as String? ?? '',
+      // No headline written: what they do, from their craft
+      // ("Cinematographer"), so lines like "role · city" read whole.
+      role: switch ((p['headline'] as String? ?? '').trim()) {
+        '' =>
+          craftCatalog.where((c) => c.id == p['craft']).firstOrNull?.person ??
+              '',
+        final headline => headline,
+      },
       craft: p['craft'] as String? ?? '',
       city: p['city'] as String? ?? '',
       years: p['years_active'] as int? ?? 0,

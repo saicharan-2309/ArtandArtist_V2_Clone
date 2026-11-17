@@ -280,7 +280,10 @@ class PersonListRow extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p.name, style: _itemTitle),
-                  Text('${p.role} · ${p.city}', style: _meta),
+                  Text(
+                    [p.role, p.city].where((s) => s.isNotEmpty).join(' · '),
+                    style: _meta,
+                  ),
                   if (forRole != null)
                     Text(
                       'For $forRole',
@@ -741,7 +744,9 @@ class FreshFilmCard extends ConsumerWidget {
   });
 
   final Project project;
-  final FilmReview quote;
+
+  /// Null before anyone has written a review.
+  final FilmReview? quote;
   final VoidCallback? onTap;
 
   @override
@@ -828,30 +833,32 @@ class FreshFilmCard extends ConsumerWidget {
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  // `.fri-quote`: the author is inside the 3-line clamp, so
-                  // a long quote pushes the name out of view.
-                  Text.rich(
-                    TextSpan(
-                      text: '“${quote.text}”',
-                      children: [
-                        TextSpan(
-                          text: '\n${c.person(quote.personId).name}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xB3FFFFFF),
+                  if (quote case final quote?) ...[
+                    const SizedBox(height: 6),
+                    // `.fri-quote`: the author is inside the 3-line clamp, so
+                    // a long quote pushes the name out of view.
+                    Text.rich(
+                      TextSpan(
+                        text: '“${quote.text}”',
+                        children: [
+                          TextSpan(
+                            text: '\n${c.person(quote.personId).name}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xB3FFFFFF),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: Color(0xEBFFFFFF),
+                      ),
                     ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color: Color(0xEBFFFFFF),
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),

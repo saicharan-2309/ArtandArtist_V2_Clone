@@ -567,10 +567,16 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   void _finish() {
     final c = ref.read(catalogProvider);
     final base = ref.read(profilePersonProvider(c.viewer.id));
+    // The chosen craft goes into every save below as well as the account
+    // save: signed in, each of these updates the database too, and one
+    // made from the empty profile could land last and blank the craft.
+    final chosen = craftCatalog.where((d) => d.label == _craft).firstOrNull;
     ref
         .read(viewerProfileProvider.notifier)
         .save(
           person: base.copyWith(
+            role: chosen?.person ?? base.role,
+            craft: chosen?.id ?? base.craft,
             name: _name.text.trim().isEmpty ? base.name : _name.text.trim(),
             city: _city ?? base.city,
             photo: _photo,
@@ -611,6 +617,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         .read(viewerEditProfileProvider.notifier)
         .set(
           edit.copyWith(
+            craft: chosen?.id ?? edit.craft,
             openToTravel: _travel,
             featured: [
               if (_workLink.isNotEmpty)

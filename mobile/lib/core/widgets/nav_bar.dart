@@ -23,6 +23,19 @@ class BackBtn extends StatelessWidget {
   );
 }
 
+/// Hides the back button of the [NavBar]s inside it: for pages shown as a
+/// pane of a bigger page (Settings on a desktop), where back would leave
+/// the whole page rather than the pane.
+class HideBack extends InheritedWidget {
+  const HideBack({required super.child, super.key});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HideBack>() != null;
+
+  @override
+  bool updateShouldNotify(HideBack old) => false;
+}
+
 /// Top bar for pushed screens: back on the left, optional centred title,
 /// trailing actions on the right.
 class NavBar extends StatelessWidget {
@@ -49,7 +62,10 @@ class NavBar extends StatelessWidget {
           : null,
       child: Row(
         children: [
-          const BackBtn(),
+          if (HideBack.of(context))
+            const SizedBox(width: 40)
+          else
+            const BackBtn(),
           Expanded(
             child: title == null
                 ? const SizedBox()

@@ -246,8 +246,12 @@ class _Sidebar extends ConsumerWidget {
                 const SizedBox(height: 18),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.action,
-                    foregroundColor: AppColors.onText,
+                    // As the phone's tab-bar create button: in dark mode
+                    // `action` is a dark grey that hides the label.
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.dark
+                        ? AppColors.onText
+                        : Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

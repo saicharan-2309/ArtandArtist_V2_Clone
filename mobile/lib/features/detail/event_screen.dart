@@ -652,7 +652,10 @@ class _RequestCard extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text('${p.role} · ${p.city}', style: AppText.meta),
+                      Text(
+                        [p.role, p.city].where((s) => s.isNotEmpty).join(' · '),
+                        style: AppText.meta,
+                      ),
                     ],
                   ),
                 ),

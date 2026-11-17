@@ -67,6 +67,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     super.dispose();
   }
 
+  /// The newest message from them that this open chat has marked read.
+  String? _lastRead;
+
   bool _checking = false;
 
   /// Offline the message stays in the box, rather than showing as sent.
@@ -241,7 +244,22 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Widget build(BuildContext context) {
     ref.watch(conversationsProvider);
     final c = ref.read(conversationsProvider.notifier).byId(widget.id);
-    // A message arriving while the chat is open is read.
+    // A message arriving while the chat is open is read, here and in the
+    // database (it may arrive without ever counting as unread).
+    final last = c?.messages.lastOrNull;
+    if (last != null && !last.fromMe && last.id != _lastRead) {
+      final first = _lastRead == null;
+      _lastRead = last.id;
+      if (!first) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref
+                .read(conversationsProvider.notifier)
+                .markRead(widget.id, force: true);
+          }
+        });
+      }
+    }
     if (c != null && c.unread > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {

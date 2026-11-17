@@ -196,7 +196,39 @@ async function syncContact(account: string) {
   return { email: email ?? null, phone: phone ?? null };
 }
 
+/// The web app's own addresses: a browser may call this only from them
+/// (the phone apps aren't browsers and don't ask).
+const webOrigins = new Set([
+  "https://www.artandartist.co.in",
+  "https://artandartist.co.in",
+  "https://app.artonym.in",
+]);
+
+/// Lets the web app read the answer (CORS); nothing for other sites.
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin");
+  if (!origin || !webOrigins.has(origin)) return { Vary: "Origin" };
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version",
+    "Access-Control-Max-Age": "600",
+    Vary: "Origin",
+  };
+}
+
 Deno.serve(async (req) => {
+  const allow = cors(req);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: allow });
+  }
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(allow)) res.headers.set(k, v);
+  return res;
+});
+
+async function handle(req: Request): Promise<Response> {
   const account = await caller(req);
   if (!account) return new Response("Sign in first", { status: 401 });
   const body = (await req.json().catch(() => ({}))) as {
@@ -250,4 +282,4 @@ Deno.serve(async (req) => {
     console.log(`account ${body.action} failed: ${e}`);
     return new Response("Failed", { status: 500 });
   }
-});
+}

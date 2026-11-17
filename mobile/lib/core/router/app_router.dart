@@ -35,6 +35,7 @@ import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_route.dart';
+import '../../features/shared/not_found_screen.dart';
 import '../../shell/app_shell.dart';
 import '../../shell/desktop.dart' show Desktop;
 
@@ -125,6 +126,8 @@ final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
+    // A mistyped or old link: a page that says so, not the router's error.
+    errorBuilder: (_, _) => const NotFoundScreen(),
     // Links the router doesn't own (Clerk's sign-in return,
     // in.artonym.artonym://sso-callback) stay where the person is.
     redirect: (context, state) {
