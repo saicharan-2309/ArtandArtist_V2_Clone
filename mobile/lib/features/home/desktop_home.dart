@@ -213,18 +213,45 @@ class _DesktopHomeState extends ConsumerState<DesktopHome> {
         ),
       section(
         'Explore by craft',
-        Rail(
-          itemWidth: 148,
-          height: 188,
-          children: [
-            for (final (i, (label, object)) in _crafts.indexed)
-              CraftCard(
-                label: label,
-                object: object,
-                tone: i,
-                onTap: () => _discover(DiscoverView.posts),
-              ),
-          ],
+        // On a computer there's room for every craft at once: rows of cards
+        // that fill the card's real width, wrapping to the next line (no
+        // side scroll).
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            2,
+            AppSpace.gutter,
+            6,
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              const gap = 12.0;
+              final room = box.maxWidth;
+              final perRow = ((room + gap) / (112 + gap)).floor().clamp(
+                1,
+                _crafts.length,
+              );
+              // Whole pixels, so rounding never pushes a card to a new row.
+              final w = ((room - gap * (perRow - 1)) / perRow).floorToDouble();
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final (i, (label, object)) in _crafts.indexed)
+                    SizedBox(
+                      width: w,
+                      height: w * 188 / 148,
+                      child: CraftCard(
+                        label: label,
+                        object: object,
+                        tone: i,
+                        onTap: () => _discover(DiscoverView.posts),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
         subtitle: 'Work from people in each craft',
       ),
