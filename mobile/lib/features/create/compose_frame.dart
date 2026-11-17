@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/online.dart';
@@ -105,70 +106,96 @@ class ComposeFrame extends StatelessWidget {
             button: true,
             enabled: canPublish,
             label: publishLabel,
-            child: GestureDetector(
-              onTap: canPublish ? () => _publish(context) : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: canPublish ? AppColors.action : AppColors.fill,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  LucideIcons.check,
-                  size: 22,
-                  color: canPublish ? Colors.white : AppColors.text2,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: canPublish ? () => _publish(context) : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: canPublish ? AppColors.action : AppColors.fill,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    LucideIcons.check,
+                    size: 22,
+                    color: canPublish ? Colors.white : AppColors.text2,
+                  ),
                 ),
               ),
             ),
           );
 
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: leading,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+    // With a keyboard: Esc closes (asking first, as the close button
+    // does) and Ctrl or Cmd + Enter publishes.
+    KeyEventResult onKey(FocusNode _, KeyEvent e) {
+      if (e is! KeyDownEvent) return KeyEventResult.ignored;
+      if (e.logicalKey == LogicalKeyboardKey.escape) {
+        (onClose ?? () => Navigator.of(context).maybePop())();
+        return KeyEventResult.handled;
+      }
+      final keys = HardwareKeyboard.instance;
+      if (e.logicalKey == LogicalKeyboardKey.enter &&
+          (keys.isControlPressed || keys.isMetaPressed) &&
+          canPublish) {
+        _publish(context);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: onKey,
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 92,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: leading,
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 92,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: publish,
+                      Expanded(
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      SizedBox(
+                        width: 92,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: publish,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Expanded(child: body),
-            ?bottom,
-          ],
+              Expanded(child: body),
+              ?bottom,
+            ],
+          ),
         ),
       ),
     );

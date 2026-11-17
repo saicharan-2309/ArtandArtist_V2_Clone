@@ -33,17 +33,20 @@ class ArtonymApp extends ConsumerWidget {
         maxScaleFactor: 1.15,
         child: _Brightness(
           child: DesktopFrame(
-            child: _PhoneWidth(
-              child: Stack(
-                children: [
-                  child!,
-                  Positioned.fill(
-                    child: PolicyUpdateOverlay(
-                      onYourData: () =>
-                          ref.read(routerProvider).push(Paths.settings('data')),
+            child: WebTabTitle(
+              child: _PhoneWidth(
+                child: Stack(
+                  children: [
+                    child!,
+                    Positioned.fill(
+                      child: PolicyUpdateOverlay(
+                        onYourData: () => ref
+                            .read(routerProvider)
+                            .push(Paths.settings('data')),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

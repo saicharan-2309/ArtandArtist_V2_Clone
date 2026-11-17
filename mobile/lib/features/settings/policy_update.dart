@@ -129,15 +129,18 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: GestureDetector(
-                    onTap: _read,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        'Read the Privacy Policy',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: _read,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          'Read the Privacy Policy',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -157,21 +160,24 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                 ),
                 const SizedBox(height: 10),
                 Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      ref
-                          .read(policyUpdateProvider.notifier)
-                          .done(agreed: false);
-                      widget.onYourData();
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        "I don't agree: download or delete my data",
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.text2,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () {
+                        ref
+                            .read(policyUpdateProvider.notifier)
+                            .done(agreed: false);
+                        widget.onYourData();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          "I don't agree: download or delete my data",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.text2,
+                          ),
                         ),
                       ),
                     ),

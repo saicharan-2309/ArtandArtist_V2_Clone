@@ -715,39 +715,42 @@ class _DetailsPageState extends ConsumerState<_DetailsPage> {
 
   Widget _visibility(FieldDef f) {
     final v = _vis[f.id] ?? f.visibility;
-    return GestureDetector(
-      onTap: () => showAppSheet<void>(
-        context,
-        title: 'Who sees your ${f.label.toLowerCase()}',
-        builder: (sheet) => Group(
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => showAppSheet<void>(
+          context,
+          title: 'Who sees your ${f.label.toLowerCase()}',
+          builder: (sheet) => Group(
+            children: [
+              for (final o in Visibility.values)
+                GroupRow(
+                  label: o.label,
+                  detail: o.detail,
+                  selected: o == v,
+                  onTap: () {
+                    setState(() => _vis[f.id] = o);
+                    Navigator.pop(sheet);
+                  },
+                ),
+            ],
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final o in Visibility.values)
-              GroupRow(
-                label: o.label,
-                detail: o.detail,
-                selected: o == v,
-                onTap: () {
-                  setState(() => _vis[f.id] = o);
-                  Navigator.pop(sheet);
-                },
+            Icon(LucideIcons.eye, size: 13, color: AppColors.text2),
+            const SizedBox(width: 4),
+            Text(
+              v.label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text2,
               ),
+            ),
           ],
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.eye, size: 13, color: AppColors.text2),
-          const SizedBox(width: 4),
-          Text(
-            v.label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text2,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -354,32 +354,35 @@ class FollowButton extends StatelessWidget {
       button: true,
       label: following ? 'Following $name' : 'Follow $name',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: following ? AppColors.actionTint : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: following ? null : Border.all(color: AppColors.btnEdge),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (following) ...[
-                Icon(LucideIcons.check, size: 16, color: AppColors.selected),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                following ? 'Following' : 'Follow',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: following ? AppColors.actionTint : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: following ? null : Border.all(color: AppColors.btnEdge),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (following) ...[
+                  Icon(LucideIcons.check, size: 16, color: AppColors.selected),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  following ? 'Following' : 'Follow',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1022,22 +1025,25 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                   label: own
                       ? 'Edit your review'
                       : "More options for ${who.name}'s review",
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => own
-                        ? showRateSheet(context, widget.projectId!)
-                        : showReportSheet(
-                            context,
-                            subject: "${who.name}'s review",
-                            kind: ReportKind.review,
-                            partyId: who.id,
-                          ),
-                    child: SizedBox.square(
-                      dimension: 40,
-                      child: Icon(
-                        own ? LucideIcons.pencil : LucideIcons.ellipsis,
-                        size: 18,
-                        color: AppColors.text2,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => own
+                          ? showRateSheet(context, widget.projectId!)
+                          : showReportSheet(
+                              context,
+                              subject: "${who.name}'s review",
+                              kind: ReportKind.review,
+                              partyId: who.id,
+                            ),
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: Icon(
+                          own ? LucideIcons.pencil : LucideIcons.ellipsis,
+                          size: 18,
+                          color: AppColors.text2,
+                        ),
                       ),
                     ),
                   ),
@@ -1054,13 +1060,16 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
           ),
           const SizedBox(height: 8),
           if (hidden)
-            GestureDetector(
-              onTap: () => setState(() => _showSpoiler = true),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  'Contains spoilers · Show',
-                  style: TextStyle(fontSize: 14, color: AppColors.text2),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => setState(() => _showSpoiler = true),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    'Contains spoilers · Show',
+                    style: TextStyle(fontSize: 14, color: AppColors.text2),
+                  ),
                 ),
               ),
             )

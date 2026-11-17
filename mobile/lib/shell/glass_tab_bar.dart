@@ -243,27 +243,30 @@ class _TabItem extends StatelessWidget {
       selected: on,
       label: semanticLabel,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: width,
-          height: GlassTabBar._itemHeight,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(height: 26, child: Center(child: icon)),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 190),
-                style: GlassTabBar._labelStyle.copyWith(
-                  fontFamily: AppText.family,
-                  color: on ? AppColors.selected : AppColors.navInk2,
-                  fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            width: width,
+            height: GlassTabBar._itemHeight,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(height: 26, child: Center(child: icon)),
+                const SizedBox(height: 3),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 190),
+                  style: GlassTabBar._labelStyle.copyWith(
+                    fontFamily: AppText.family,
+                    color: on ? AppColors.selected : AppColors.navInk2,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                  child: Text(label, maxLines: 1),
                 ),
-                child: Text(label, maxLines: 1),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -283,32 +286,37 @@ class _CreateButton extends StatelessWidget {
       button: true,
       expanded: open,
       label: 'Create',
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          width: GlassTabBar._createSize,
-          height: GlassTabBar._createSize,
-          decoration: BoxDecoration(
-            color: open ? Colors.black : AppColors.accent,
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4706141B),
-                offset: Offset(0, 6),
-                blurRadius: 16,
-              ),
-            ],
-          ),
-          child: AnimatedRotation(
-            turns: open ? 0.125 : 0,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOut,
-            child: Icon(
-              LucideIcons.plus,
-              color: AppColors.dark && !open ? AppColors.onText : Colors.white,
-              size: 24,
+            width: GlassTabBar._createSize,
+            height: GlassTabBar._createSize,
+            decoration: BoxDecoration(
+              color: open ? Colors.black : AppColors.accent,
+              shape: BoxShape.circle,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x4706141B),
+                  offset: Offset(0, 6),
+                  blurRadius: 16,
+                ),
+              ],
+            ),
+            child: AnimatedRotation(
+              turns: open ? 0.125 : 0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              child: Icon(
+                LucideIcons.plus,
+                color: AppColors.dark && !open
+                    ? AppColors.onText
+                    : Colors.white,
+                size: 24,
+              ),
             ),
           ),
         ),

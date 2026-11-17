@@ -30,12 +30,15 @@ class SectionHead extends StatelessWidget {
               Semantics(
                 button: true,
                 label: 'See all: $title',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onSeeAll,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    child: Text('See all', style: AppText.sectionAction),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onSeeAll,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                      child: Text('See all', style: AppText.sectionAction),
+                    ),
                   ),
                 ),
               ),

@@ -28,7 +28,7 @@ import '../profile_data.dart';
 /// capped, since a window is much taller than the page is wide.
 double profileHeroHeight(BuildContext context) {
   final h = MediaQuery.sizeOf(context).height - 64;
-  return Desktop.of(context) ? math.min(h, 520) : h;
+  return Desktop.of(context) ? math.min(h, 440) : h;
 }
 
 class ProfileHero extends StatelessWidget {
@@ -228,14 +228,17 @@ class HeroIdentity extends StatelessWidget {
               Semantics(
                 button: true,
                 label: 'Switch who you are acting as',
-                child: GestureDetector(
-                  onTap: onSwitch,
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(6, 6, 0, 6),
-                    child: Icon(
-                      LucideIcons.chevronDown,
-                      size: 22,
-                      color: Colors.white,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: onSwitch,
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(6, 6, 0, 6),
+                      child: Icon(
+                        LucideIcons.chevronDown,
+                        size: 22,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -520,12 +523,15 @@ class PSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(title, style: AppText.sectionTitle)),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: action!.$2,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(action!.$1, style: AppText.sectionAction),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: action!.$2,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(action!.$1, style: AppText.sectionAction),
+                    ),
                   ),
                 ),
               ],
@@ -878,16 +884,19 @@ class CreditShelf extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: () => showCreditsHelp(context),
-          child: const Padding(
-            padding: EdgeInsets.only(bottom: 14),
-            child: Text(
-              'How credits work',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => showCreditsHelp(context),
+            child: const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: Text(
+                'How credits work',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                ),
               ),
             ),
           ),
@@ -1097,16 +1106,19 @@ class _AboutTextState extends State<AboutText> {
               overflow: _open ? null : TextOverflow.ellipsis,
             ),
             if (long)
-              GestureDetector(
-                onTap: () => setState(() => _open = !_open),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _open ? 'Show less' : 'Show more',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => setState(() => _open = !_open),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      _open ? 'Show less' : 'Show more',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
                 ),
@@ -1287,24 +1299,27 @@ class LinksBlock extends StatelessWidget {
             ),
           ),
         for (final l in links)
-          GestureDetector(
-            onTap: open,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: open,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(LucideIcons.externalLink, size: 13),
-                ],
+                    const SizedBox(width: 4),
+                    const Icon(LucideIcons.externalLink, size: 13),
+                  ],
+                ),
               ),
             ),
           ),

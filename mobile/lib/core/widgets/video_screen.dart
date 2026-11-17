@@ -100,135 +100,141 @@ class _VideoScreenState extends State<_VideoScreen> {
     final ready = v.isInitialized;
     return Scaffold(
       backgroundColor: Colors.black,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _chrome = !_chrome),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: ready
-                  ? AspectRatio(
-                      aspectRatio: v.aspectRatio,
-                      child: VideoPlayer(_c),
-                    )
-                  : widget.poster == null
-                  ? const SizedBox()
-                  : Opacity(
-                      opacity: 0.5,
-                      child: AppPhoto(widget.poster, fit: BoxFit.contain),
-                    ),
-            ),
-            if (!ready && !_failed)
-              const Center(
-                child: CircularProgressIndicator(color: Colors.white),
+      body: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _chrome = !_chrome),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: ready
+                    ? AspectRatio(
+                        aspectRatio: v.aspectRatio,
+                        child: VideoPlayer(_c),
+                      )
+                    : widget.poster == null
+                    ? const SizedBox()
+                    : Opacity(
+                        opacity: 0.5,
+                        child: AppPhoto(widget.poster, fit: BoxFit.contain),
+                      ),
               ),
-            if (_failed)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                    'Video unavailable. Check your connection and try again.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: Colors.white),
+              if (!ready && !_failed)
+                const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+              if (_failed)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'Video unavailable. Check your connection and try again.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: _chrome ? 1 : 0,
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Close',
+                            icon: const Icon(
+                              LucideIcons.x,
+                              color: Colors.white,
+                            ),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          Expanded(
+                            child: Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 48),
+                        ],
+                      ),
+                      const Spacer(),
+                      if (ready)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 16, 16),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: 'Back 10 seconds',
+                                icon: const Icon(
+                                  Icons.replay_10_rounded,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
+                                onPressed: () => _c.seekTo(
+                                  v.position - const Duration(seconds: 10),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: v.isPlaying ? 'Pause' : 'Play',
+                                icon: Icon(
+                                  v.isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 30,
+                                ),
+                                onPressed: () =>
+                                    v.isPlaying ? _c.pause() : _c.play(),
+                              ),
+                              IconButton(
+                                tooltip: 'Forward 10 seconds',
+                                icon: const Icon(
+                                  Icons.forward_10_rounded,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
+                                onPressed: () => _c.seekTo(
+                                  v.position + const Duration(seconds: 10),
+                                ),
+                              ),
+                              Expanded(
+                                child: VideoProgressIndicator(
+                                  _c,
+                                  allowScrubbing: true,
+                                  colors: const VideoProgressColors(
+                                    playedColor: Colors.white,
+                                    bufferedColor: Color(0x66FFFFFF),
+                                    backgroundColor: Color(0x33FFFFFF),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                '${_fmt(v.position)} / ${_fmt(v.duration)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: _chrome ? 1 : 0,
-              child: SafeArea(
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Close',
-                          icon: const Icon(LucideIcons.x, color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 48),
-                      ],
-                    ),
-                    const Spacer(),
-                    if (ready)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 16, 16),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              tooltip: 'Back 10 seconds',
-                              icon: const Icon(
-                                Icons.replay_10_rounded,
-                                color: Colors.white,
-                                size: 26,
-                              ),
-                              onPressed: () => _c.seekTo(
-                                v.position - const Duration(seconds: 10),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: v.isPlaying ? 'Pause' : 'Play',
-                              icon: Icon(
-                                v.isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 30,
-                              ),
-                              onPressed: () =>
-                                  v.isPlaying ? _c.pause() : _c.play(),
-                            ),
-                            IconButton(
-                              tooltip: 'Forward 10 seconds',
-                              icon: const Icon(
-                                Icons.forward_10_rounded,
-                                color: Colors.white,
-                                size: 26,
-                              ),
-                              onPressed: () => _c.seekTo(
-                                v.position + const Duration(seconds: 10),
-                              ),
-                            ),
-                            Expanded(
-                              child: VideoProgressIndicator(
-                                _c,
-                                allowScrubbing: true,
-                                colors: const VideoProgressColors(
-                                  playedColor: Colors.white,
-                                  bufferedColor: Color(0x66FFFFFF),
-                                  backgroundColor: Color(0x33FFFFFF),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              '${_fmt(v.position)} / ${_fmt(v.duration)}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

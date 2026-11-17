@@ -288,17 +288,23 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                             child: Semantics(
                               button: true,
                               label: 'Add more photos or video',
-                              child: GestureDetector(
-                                onTap: _pickMedia,
-                                child: Container(
-                                  width: 96,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.fill,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadii.m,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  onTap: _pickMedia,
+                                  child: Container(
+                                    width: 96,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.fill,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.m,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      LucideIcons.plus,
+                                      size: 22,
                                     ),
                                   ),
-                                  child: const Icon(LucideIcons.plus, size: 22),
                                 ),
                               ),
                             ),
@@ -310,9 +316,12 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                           index: i,
                           child: Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => _preview(i),
-                              child: _Tile(item),
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: () => _preview(i),
+                                child: _Tile(item),
+                              ),
                             ),
                           ),
                         ),

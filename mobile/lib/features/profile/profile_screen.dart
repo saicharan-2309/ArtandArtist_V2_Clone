@@ -650,47 +650,50 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             child: Column(
               children: [
                 for (final x in unshared)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.push(Paths.myProject(x.id)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.bg,
-                              borderRadius: BorderRadius.circular(AppRadii.s),
-                              border: Border.all(color: AppColors.hairline),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => context.push(Paths.myProject(x.id)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.bg,
+                                borderRadius: BorderRadius.circular(AppRadii.s),
+                                border: Border.all(color: AppColors.hairline),
+                              ),
+                              child: Icon(
+                                LucideIcons.lock,
+                                size: 14,
+                                color: AppColors.text2,
+                              ),
                             ),
-                            child: Icon(
-                              LucideIcons.lock,
-                              size: 14,
-                              color: AppColors.text2,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  x.title,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    x.title,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'Your independent project · not shared',
-                                  style: AppText.meta,
-                                ),
-                              ],
+                                  Text(
+                                    'Your independent project · not shared',
+                                    style: AppText.meta,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

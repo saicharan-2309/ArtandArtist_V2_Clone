@@ -78,27 +78,30 @@ class InfoRow extends StatelessWidget {
                     ),
                   ),
                 if (action != null)
-                  GestureDetector(
-                    onTap: onAction,
-                    // `.info-action`: 4 above, 32 tall.
-                    child: Container(
-                      height: 32,
-                      margin: const EdgeInsets.only(top: 4),
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            action!,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: onAction,
+                      // `.info-action`: 4 above, 32 tall.
+                      child: Container(
+                        height: 32,
+                        margin: const EdgeInsets.only(top: 4),
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              action!,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(LucideIcons.externalLink, size: 14),
-                        ],
+                            const SizedBox(width: 4),
+                            const Icon(LucideIcons.externalLink, size: 14),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -413,14 +416,17 @@ class TrustNote extends StatelessWidget {
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
-              child: GestureDetector(
-                onTap: onReport,
-                child: Text(
-                  'Report',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.text,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: onReport,
+                  child: Text(
+                    'Report',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
               ),

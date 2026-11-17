@@ -193,24 +193,27 @@ class _EditWorkPageState extends ConsumerState<EditWorkPage> {
                   Semantics(
                     button: true,
                     label: 'Add portfolio images',
-                    child: GestureDetector(
-                      onTap: () async {
-                        final picked = await pickPhotos(context);
-                        if (picked.isNotEmpty) {
-                          setState(
-                            () => _images = [
-                              ..._images,
-                              for (final m in picked) WorkImage(m, ''),
-                            ],
-                          );
-                        }
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.fill,
-                          borderRadius: BorderRadius.circular(AppRadii.m),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () async {
+                          final picked = await pickPhotos(context);
+                          if (picked.isNotEmpty) {
+                            setState(
+                              () => _images = [
+                                ..._images,
+                                for (final m in picked) WorkImage(m, ''),
+                              ],
+                            );
+                          }
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.fill,
+                            borderRadius: BorderRadius.circular(AppRadii.m),
+                          ),
+                          child: const Icon(LucideIcons.plus, size: 20),
                         ),
-                        child: const Icon(LucideIcons.plus, size: 20),
                       ),
                     ),
                   ),
@@ -462,26 +465,31 @@ class _OptionalState extends State<_Optional> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _open = !_open),
-            child: SizedBox(
-              height: 44,
-              child: Row(
-                children: [
-                  Icon(
-                    _open ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    widget.label,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _open = !_open),
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  children: [
+                    Icon(
+                      _open
+                          ? LucideIcons.chevronDown
+                          : LucideIcons.chevronRight,
+                      size: 18,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Text(
+                      widget.label,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -511,38 +519,41 @@ class _ImageTile extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.m),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AppPhoto(image.media, alignment: image.align),
-              if (cover)
-                Positioned(
-                  left: 6,
-                  bottom: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xB3000000),
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: const Text(
-                      'Cover',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.m),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AppPhoto(image.media, alignment: image.align),
+                if (cover)
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xB3000000),
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: const Text(
+                        'Cover',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

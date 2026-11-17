@@ -252,32 +252,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               ),
                             ),
                           const SizedBox(height: 6),
-                          GestureDetector(
-                            onTap: () => context.openParty(ref, ownerId),
-                            child: Text.rich(
-                              TextSpan(
-                                text: 'By ',
-                                children: [
-                                  TextSpan(
-                                    text: owner,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.text,
-                                    ),
-                                  ),
-                                  if (c.projectOwnerVerified(p))
-                                    const WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Padding(
-                                        padding: EdgeInsets.only(left: 4),
-                                        child: VerifiedBadge(size: 13),
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: () => context.openParty(ref, ownerId),
+                              child: Text.rich(
+                                TextSpan(
+                                  text: 'By ',
+                                  children: [
+                                    TextSpan(
+                                      text: owner,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.text,
                                       ),
                                     ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.text2,
+                                    if (c.projectOwnerVerified(p))
+                                      const WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Padding(
+                                          padding: EdgeInsets.only(left: 4),
+                                          child: VerifiedBadge(size: 13),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.text2,
+                                ),
                               ),
                             ),
                           ),
@@ -524,15 +527,18 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             ],
                           ],
                           const SizedBox(height: 24),
-                          GestureDetector(
-                            onTap: () =>
-                                showReportSheet(context, subject: p.title),
-                            child: Text(
-                              'Report this project',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.text2,
-                                decoration: TextDecoration.underline,
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  showReportSheet(context, subject: p.title),
+                              child: Text(
+                                'Report this project',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.text2,
+                                  decoration: TextDecoration.underline,
+                                ),
                               ),
                             ),
                           ),
@@ -654,13 +660,16 @@ class _H2 extends StatelessWidget {
             ),
           ),
           if (action != null)
-            GestureDetector(
-              onTap: action!.$2,
-              child: Text(
-                action!.$1,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: action!.$2,
+                child: Text(
+                  action!.$1,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -931,16 +940,19 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                 button: true,
                 label: '$i star${i == 1 ? '' : 's'}',
                 selected: i <= _stars,
-                child: GestureDetector(
-                  onTap: () => setState(() => _stars = i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(
-                      Icons.star_rounded,
-                      size: 36,
-                      color: i <= _stars
-                          ? AppColors.star
-                          : AppColors.fillStrong,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _stars = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        Icons.star_rounded,
+                        size: 36,
+                        color: i <= _stars
+                            ? AppColors.star
+                            : AppColors.fillStrong,
+                      ),
                     ),
                   ),
                 ),

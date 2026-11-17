@@ -25,9 +25,12 @@ class CreateSheet extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: GestureDetector(
-            onTap: onClose,
-            child: const ColoredBox(color: Color(0x47151413)),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: onClose,
+              child: const ColoredBox(color: Color(0x47151413)),
+            ),
           ),
         ),
         Positioned(
@@ -166,34 +169,37 @@ class _Row extends StatelessWidget {
           button: true,
           label: label,
           excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              height: 52,
-              margin: const EdgeInsets.only(left: 12),
-              decoration: BoxDecoration(
-                border: divider
-                    ? Border(bottom: BorderSide(color: AppColors.line))
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  Icon(action.icon, size: 22, color: AppColors.text),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(fontSize: 17, color: AppColors.text),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Container(
+                height: 52,
+                margin: const EdgeInsets.only(left: 12),
+                decoration: BoxDecoration(
+                  border: divider
+                      ? Border(bottom: BorderSide(color: AppColors.line))
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    Icon(action.icon, size: 22, color: AppColors.text),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(fontSize: 17, color: AppColors.text),
+                      ),
                     ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 18,
-                    color: AppColors.text2,
-                  ),
-                  const SizedBox(width: 16),
-                ],
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 18,
+                      color: AppColors.text2,
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
               ),
             ),
           ),

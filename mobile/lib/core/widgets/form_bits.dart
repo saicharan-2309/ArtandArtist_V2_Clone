@@ -29,41 +29,44 @@ class PillChip extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: on ? AppColors.text : AppColors.bg,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: on ? AppColors.text : AppColors.fillStrong,
-            ),
-          ),
-          // Hug the label: Wrap gives loose constraints up to full width.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: on ? AppColors.onText : AppColors.text,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
-                  color: on ? AppColors.onText : AppColors.text,
-                ),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: on ? AppColors.text : AppColors.bg,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: on ? AppColors.text : AppColors.fillStrong,
               ),
-            ],
+            ),
+            // Hug the label: Wrap gives loose constraints up to full width.
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: on ? AppColors.onText : AppColors.text,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
+                    color: on ? AppColors.onText : AppColors.text,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -301,37 +304,40 @@ class TestCodeNote extends StatelessWidget {
             button: true,
             label: 'Use code ${code.split('').join(' ')}',
             excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onUse,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xD9FFFFFF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${code.substring(0, 3)} ${code.substring(3)}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1A1400),
-                          fontFeatures: [FontFeature.tabularFigures()],
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: onUse,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xD9FFFFFF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${code.substring(0, 3)} ${code.substring(3)}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1A1400),
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      'Use code',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.action,
+                      Text(
+                        'Use code',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.action,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -441,38 +447,41 @@ class AppToggle extends StatelessWidget {
       label: label,
       button: true,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onChanged == null ? null : () => onChanged!(!value),
-        child: Padding(
-          // A 44-tall hit area around the 31-tall track.
-          padding: const EdgeInsets.symmetric(vertical: 6.5),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 51,
-            height: 31,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: value ? AppColors.available : AppColors.fillStrong,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: AnimatedAlign(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onChanged == null ? null : () => onChanged!(!value),
+          child: Padding(
+            // A 44-tall hit area around the 31-tall track.
+            padding: const EdgeInsets.symmetric(vertical: 6.5),
+            child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 27,
-                height: 27,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x2E000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
+              width: 51,
+              height: 31,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: value ? AppColors.available : AppColors.fillStrong,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 27,
+                  height: 27,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x2E000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -511,35 +520,38 @@ class SegControl<T> extends StatelessWidget {
               child: Semantics(
                 selected: k == value,
                 button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(k),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 9,
-                      horizontal: 4,
-                    ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: k == value ? AppColors.surface : null,
-                      borderRadius: BorderRadius.circular(9),
-                      boxShadow: k == value
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x1F000000),
-                                blurRadius: 3,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: k == value ? AppColors.text : AppColors.text2,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(k),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 4,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: k == value ? AppColors.surface : null,
+                        borderRadius: BorderRadius.circular(9),
+                        boxShadow: k == value
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x1F000000),
+                                  blurRadius: 3,
+                                  offset: Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: k == value ? AppColors.text : AppColors.text2,
+                        ),
                       ),
                     ),
                   ),

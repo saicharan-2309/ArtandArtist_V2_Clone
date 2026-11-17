@@ -154,15 +154,18 @@ class _BodyState extends ConsumerState<_Body> {
         if (fresh.isNotEmpty) ...[
           head(
             'New',
-            trailing: GestureDetector(
-              onTap: () {
-                for (final n in fresh) {
-                  ref.read(unreadIdsProvider.notifier).read(n.id);
-                }
-              },
-              child: const Text(
-                'Mark all as read',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            trailing: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () {
+                  for (final n in fresh) {
+                    ref.read(unreadIdsProvider.notifier).read(n.id);
+                  }
+                },
+                child: const Text(
+                  'Mark all as read',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ),
@@ -190,13 +193,16 @@ class _BodyState extends ConsumerState<_Body> {
                 ],
                 if (elsewhere != null) ...[
                   const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => setState(() => _who = elsewhere),
-                    child: Text(
-                      '${label(elsewhere)} has ${newFor(elsewhere)} new',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => setState(() => _who = elsewhere),
+                      child: Text(
+                        '${label(elsewhere)} has ${newFor(elsewhere)} new',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),

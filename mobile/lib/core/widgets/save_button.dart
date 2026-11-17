@@ -118,17 +118,20 @@ class SaveButton extends ConsumerWidget {
       button: true,
       toggled: saved,
       label: saved ? 'Saved: $label' : 'Save $label',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => toggleSaved(context, ref, id),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: decoration,
-          alignment: Alignment.center,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 160),
-            child: _BookmarkGlyph(key: ValueKey(saved), filled: saved),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => toggleSaved(context, ref, id),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: decoration,
+            alignment: Alignment.center,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              child: _BookmarkGlyph(key: ValueKey(saved), filled: saved),
+            ),
           ),
         ),
       ),

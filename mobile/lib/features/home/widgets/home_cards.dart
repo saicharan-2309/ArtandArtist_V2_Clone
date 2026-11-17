@@ -363,14 +363,17 @@ class NetworkCardView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              GestureDetector(
-                onTap: onOpen,
-                child: SizedBox.square(
-                  dimension: 32,
-                  child: Icon(
-                    LucideIcons.chevronRight,
-                    size: 20,
-                    color: AppColors.text,
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: onOpen,
+                  child: SizedBox.square(
+                    dimension: 32,
+                    child: Icon(
+                      LucideIcons.chevronRight,
+                      size: 20,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
               ),
@@ -889,34 +892,37 @@ class PersonCard extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: GestureDetector(
-              onTap: onTap,
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: AppColors.fillStrong,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.hairline),
-                ),
-                alignment: Alignment.center,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: onTap,
                 child: Container(
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
+                    color: AppColors.fillStrong,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: AppColors.surface, spreadRadius: 3),
-                      BoxShadow(
-                        color: Color(0x4D06141B),
-                        offset: Offset(0, 6),
-                        blurRadius: 14,
-                        spreadRadius: -6,
-                      ),
-                    ],
+                    border: Border.all(color: AppColors.hairline),
                   ),
-                  child: Avatar(
-                    person.photo,
-                    size: 80,
-                    initials: person.initials,
+                  alignment: Alignment.center,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: AppColors.surface, spreadRadius: 3),
+                        BoxShadow(
+                          color: Color(0x4D06141B),
+                          offset: Offset(0, 6),
+                          blurRadius: 14,
+                          spreadRadius: -6,
+                        ),
+                      ],
+                    ),
+                    child: Avatar(
+                      person.photo,
+                      size: 80,
+                      initials: person.initials,
+                    ),
                   ),
                 ),
               ),

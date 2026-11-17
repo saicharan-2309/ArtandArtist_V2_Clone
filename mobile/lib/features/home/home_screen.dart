@@ -20,6 +20,7 @@ import '../../shell/desktop.dart' show Desktop;
 import '../discover/widgets/discover_tiles.dart' show PersonListRow;
 import 'home_feed.dart';
 import 'widgets/home_cards.dart';
+import 'widgets/get_started.dart';
 import 'widgets/home_top.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -135,6 +136,15 @@ class HomeScreen extends ConsumerWidget {
                 onBell: () => showNotificationsSheet(context),
               ),
               side: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpace.gutter,
+                    18,
+                    AppSpace.gutter,
+                    0,
+                  ),
+                  child: GetStartedCard(),
+                ),
                 if (feed.opportunities.isNotEmpty)
                   section(
                     'Opportunities for you',

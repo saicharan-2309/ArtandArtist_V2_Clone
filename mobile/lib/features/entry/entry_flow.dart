@@ -1057,22 +1057,25 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                   ),
                   const SizedBox(height: 14 + 4),
                   Center(
-                    child: GestureDetector(
-                      onTap: () {
-                        _signingIn = true;
-                        _go(_Stage.signin);
-                      },
-                      child: const Text.rich(
-                        TextSpan(
-                          text: 'Already on Art and Artist? ',
-                          children: [
-                            TextSpan(
-                              text: 'Sign in',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ],
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () {
+                          _signingIn = true;
+                          _go(_Stage.signin);
+                        },
+                        child: const Text.rich(
+                          TextSpan(
+                            text: 'Already on Art and Artist? ',
+                            children: [
+                              TextSpan(
+                                text: 'Sign in',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                          style: TextStyle(fontSize: 15, height: 1.4),
                         ),
-                        style: TextStyle(fontSize: 15, height: 1.4),
                       ),
                     ),
                   ),
@@ -1093,19 +1096,22 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                               color: AppColors.text2,
                             ),
                           ),
-                        GestureDetector(
-                          onTap: () => openLegal(context, d),
-                          child: Text(
-                            switch (d) {
-                              LegalDoc.terms => 'Terms',
-                              LegalDoc.privacy => 'Privacy',
-                              _ => 'Community guidelines',
-                            },
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.text2,
-                              decoration: TextDecoration.underline,
-                              decorationColor: AppColors.text2,
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: () => openLegal(context, d),
+                            child: Text(
+                              switch (d) {
+                                LegalDoc.terms => 'Terms',
+                                LegalDoc.privacy => 'Privacy',
+                                _ => 'Community guidelines',
+                              },
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.text2,
+                                decoration: TextDecoration.underline,
+                                decorationColor: AppColors.text2,
+                              ),
                             ),
                           ),
                         ),
@@ -1347,30 +1353,36 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               style: TextStyle(fontSize: 15, color: AppColors.text2),
             )
           else
-            GestureDetector(
-              onTap: () {
-                _startResend();
-                _code.clear();
-                setState(() => _codeError = null);
-                if (_real) {
-                  unawaited(
-                    widget.auth!
-                        .resendCode(Strategy.emailCode)
-                        .then((_) {}, onError: (Object _) {}),
-                  );
-                }
-              },
-              child: const Text(
-                'Resend code',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () {
+                  _startResend();
+                  _code.clear();
+                  setState(() => _codeError = null);
+                  if (_real) {
+                    unawaited(
+                      widget.auth!
+                          .resendCode(Strategy.emailCode)
+                          .then((_) {}, onError: (Object _) {}),
+                    );
+                  }
+                },
+                child: const Text(
+                  'Resend code',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           Text(' · ', style: TextStyle(fontSize: 15, color: AppColors.text2)),
-          GestureDetector(
-            onTap: () => _go(_signingIn ? _Stage.signin : _Stage.email),
-            child: const Text(
-              'Change email',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _go(_signingIn ? _Stage.signin : _Stage.email),
+              child: const Text(
+                'Change email',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],
@@ -1635,40 +1647,43 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     );
 
     Widget check(bool value, ValueChanged<bool> onChanged, Widget label) =>
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onChanged(!value),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: value ? AppColors.text : Colors.transparent,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: value
-                            ? AppColors.text
-                            : AppColors.text.withValues(alpha: 0.35),
-                        width: 1.5,
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!value),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: value ? AppColors.text : Colors.transparent,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: value
+                              ? AppColors.text
+                              : AppColors.text.withValues(alpha: 0.35),
+                          width: 1.5,
+                        ),
                       ),
+                      child: value
+                          ? Icon(
+                              LucideIcons.check,
+                              size: 14,
+                              color: AppColors.surface,
+                            )
+                          : null,
                     ),
-                    child: value
-                        ? Icon(
-                            LucideIcons.check,
-                            size: 14,
-                            color: AppColors.surface,
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: label),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(child: label),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2128,30 +2143,33 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                 ),
               ),
             const SizedBox(width: 16),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                final m = await pickProfilePhoto(context);
-                if (m != null) setState(() => _photo = m);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.camera, size: 14, color: AppColors.text),
-                    const SizedBox(width: 4),
-                    Text(
-                      _photo == null
-                          ? 'Add a photo (optional)'
-                          : 'Change photo',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  final m = await pickProfilePhoto(context);
+                  if (m != null) setState(() => _photo = m);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.camera, size: 14, color: AppColors.text),
+                      const SizedBox(width: 4),
+                      Text(
+                        _photo == null
+                            ? 'Add a photo (optional)'
+                            : 'Change photo',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.text,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2240,71 +2258,74 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               checked: on,
               label: '$title. $body',
               excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                // "Just exploring" stands alone (`s_`).
-                onTap: () => setState(() {
-                  if (on) {
-                    _intents.remove(id);
-                  } else if (id == 'explore') {
-                    _intents
-                      ..clear()
-                      ..add(id);
-                  } else {
-                    _intents.remove('explore');
-                    if (_intents.length < 3) _intents.add(id);
-                  }
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(14, 12, 42, 12),
-                  decoration: BoxDecoration(
-                    color: on ? AppColors.actionTint : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: on
-                          ? AppColors.action
-                          : AppColors.text.withValues(alpha: 0.14),
-                      width: on ? 2 : 1,
-                    ),
-                  ),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            body,
-                            style: TextStyle(
-                              fontSize: 15,
-                              height: 1.35,
-                              color: AppColors.text2,
-                            ),
-                          ),
-                        ],
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // "Just exploring" stands alone (`s_`).
+                  onTap: () => setState(() {
+                    if (on) {
+                      _intents.remove(id);
+                    } else if (id == 'explore') {
+                      _intents
+                        ..clear()
+                        ..add(id);
+                    } else {
+                      _intents.remove('explore');
+                      if (_intents.length < 3) _intents.add(id);
+                    }
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 42, 12),
+                    decoration: BoxDecoration(
+                      color: on ? AppColors.actionTint : AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: on
+                            ? AppColors.action
+                            : AppColors.text.withValues(alpha: 0.14),
+                        width: on ? 2 : 1,
                       ),
-                      if (on)
-                        Positioned(
-                          right: -28,
-                          top: 2,
-                          child: Icon(
-                            LucideIcons.check,
-                            size: 18,
-                            color: AppColors.action,
-                          ),
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              body,
+                              style: TextStyle(
+                                fontSize: 15,
+                                height: 1.35,
+                                color: AppColors.text2,
+                              ),
+                            ),
+                          ],
                         ),
-                    ],
+                        if (on)
+                          Positioned(
+                            right: -28,
+                            top: 2,
+                            child: Icon(
+                              LucideIcons.check,
+                              size: 18,
+                              color: AppColors.action,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -2616,31 +2637,34 @@ class _Tile extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: on ? AppColors.text : AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: on
-                  ? AppColors.text
-                  : AppColors.text.withValues(alpha: 0.14),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: on ? AppColors.text : AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: on
+                    ? AppColors.text
+                    : AppColors.text.withValues(alpha: 0.14),
+              ),
             ),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: on ? AppColors.surface : AppColors.text,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: on ? AppColors.surface : AppColors.text,
+                ),
               ),
             ),
           ),

@@ -261,32 +261,35 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                               ),
                               // `.hhero-cue`: a 36-tall box 2 under the buttons.
                               const SizedBox(height: 2),
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _scroll.animateTo(
-                                  heroH - 80,
-                                  duration: const Duration(milliseconds: 400),
-                                  curve: Curves.easeOutCubic,
-                                ),
-                                child: const SizedBox(
-                                  height: 36,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Explore work',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFF3F3F3),
+                              MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _scroll.animateTo(
+                                    heroH - 80,
+                                    duration: const Duration(milliseconds: 400),
+                                    curve: Curves.easeOutCubic,
+                                  ),
+                                  child: const SizedBox(
+                                    height: 36,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Explore work',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFFF3F3F3),
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(width: 4),
-                                      Icon(
-                                        LucideIcons.chevronDown,
-                                        size: 14,
-                                        color: Color(0xDBFFFFFF),
-                                      ),
-                                    ],
+                                        SizedBox(width: 4),
+                                        Icon(
+                                          LucideIcons.chevronDown,
+                                          size: 14,
+                                          color: Color(0xDBFFFFFF),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

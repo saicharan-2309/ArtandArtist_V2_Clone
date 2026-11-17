@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
 import '../../shell/desktop.dart';
+import '../discover/discover_data.dart';
+import 'inbox_data.dart';
 import 'conversation_screen.dart';
 import 'inbox_screen.dart';
 
@@ -66,26 +71,56 @@ class ChatRoute extends StatelessWidget {
       Desktop.of(context) ? InboxSplit(selected: id) : ConversationScreen(id);
 }
 
-class _PickAChat extends StatelessWidget {
+class _PickAChat extends ConsumerWidget {
   const _PickAChat();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.bg,
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.messageCircle, size: 40, color: AppColors.text2),
-          const SizedBox(height: 14),
-          Text(
-            'Choose a chat',
-            style: AppText.sectionTitle.copyWith(color: AppColors.text),
+  Widget build(BuildContext context, WidgetRef ref) {
+    // No chats at all yet: say how to start one, not "choose" from none.
+    final none = ref
+        .watch(conversationsProvider)
+        .where((c) => !c.deleted)
+        .isEmpty;
+    return ColoredBox(
+      color: AppColors.bg,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.gutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.messageCircle, size: 40, color: AppColors.text2),
+              const SizedBox(height: 14),
+              Text(
+                none ? 'No messages yet' : 'Choose a chat',
+                style: AppText.sectionTitle.copyWith(color: AppColors.text),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                none
+                    ? 'Find someone in Discover and press Message on their '
+                          'profile. Replies to your roles land here too.'
+                    : 'Your messages open here.',
+                textAlign: TextAlign.center,
+                style: AppText.meta,
+              ),
+              if (none) ...[
+                const SizedBox(height: 18),
+                AppButton(
+                  'Find people',
+                  icon: LucideIcons.search,
+                  onTap: () {
+                    ref
+                        .read(discoverViewProvider.notifier)
+                        .set(DiscoverView.people);
+                    context.go('/discover');
+                  },
+                ),
+              ],
+            ],
           ),
-          const SizedBox(height: 6),
-          Text('Your messages open here.', style: AppText.meta),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

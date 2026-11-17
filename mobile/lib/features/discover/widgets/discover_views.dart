@@ -47,19 +47,25 @@ class _Section extends StatelessWidget {
                 children: [
                   Expanded(child: Text(title, style: _sectionTitle)),
                   if (onSeeAll != null)
-                    GestureDetector(
-                      onTap: onSeeAll,
-                      behavior: HitTestBehavior.opaque,
-                      child: Semantics(
-                        button: true,
-                        label: 'See all: $title',
-                        excludeSemantics: true,
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: onSeeAll,
+                        behavior: HitTestBehavior.opaque,
+                        child: Semantics(
+                          button: true,
+                          label: 'See all: $title',
+                          excludeSemantics: true,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              'See all',
+                              style: AppText.sectionAction,
+                            ),
                           ),
-                          child: Text('See all', style: AppText.sectionAction),
                         ),
                       ),
                     ),
@@ -429,28 +435,31 @@ class PeopleView extends ConsumerWidget {
                   style: TextStyle(fontSize: 13, color: AppColors.text2),
                 ),
               ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => ref
-                    .read(discoverFacetsProvider.notifier)
-                    .set('people.view', houses ? null : 'houses'),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      houses ? 'People' : 'Production houses',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => ref
+                      .read(discoverFacetsProvider.notifier)
+                      .set('people.view', houses ? null : 'houses'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        houses ? 'People' : 'Production houses',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.selected,
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 16,
                         color: AppColors.selected,
                       ),
-                    ),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 16,
-                      color: AppColors.selected,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

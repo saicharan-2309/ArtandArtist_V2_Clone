@@ -102,29 +102,32 @@ class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
           ),
           if (_a.from != null) ...[
             const SizedBox(height: 16),
-            GestureDetector(
-              onTap: _pickDate,
-              child: Container(
-                height: 50,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.fill,
-                  borderRadius: BorderRadius.circular(AppRadii.m),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        Fmt.date(_a.from!),
-                        style: const TextStyle(fontSize: 17),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: _pickDate,
+                child: Container(
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.fill,
+                    borderRadius: BorderRadius.circular(AppRadii.m),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          Fmt.date(_a.from!),
+                          style: const TextStyle(fontSize: 17),
+                        ),
                       ),
-                    ),
-                    Icon(
-                      LucideIcons.calendar,
-                      size: 18,
-                      color: AppColors.text2,
-                    ),
-                  ],
+                      Icon(
+                        LucideIcons.calendar,
+                        size: 18,
+                        color: AppColors.text2,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -244,15 +247,18 @@ class PendingCreditCard extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            GestureDetector(
-                              onTap: () =>
-                                  context.push(Paths.association(p.id)),
-                              child: Text(
-                                c.project(p.projectId).title,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.25,
+                            MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: () =>
+                                    context.push(Paths.association(p.id)),
+                                child: Text(
+                                  c.project(p.projectId).title,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.25,
+                                  ),
                                 ),
                               ),
                             ),
@@ -337,29 +343,32 @@ class _SignatureButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            gradient: const LinearGradient(
-              colors: [Color(0xFFE9E3F5), Color(0xFFF6E1E3)],
-            ),
-            border: Border.all(color: const Color(0x2406141B), width: 0.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F06141B),
-                offset: Offset(0, 1),
-                blurRadius: 2,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE9E3F5), Color(0xFFF6E1E3)],
               ),
-            ],
-          ),
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              border: Border.all(color: const Color(0x2406141B), width: 0.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0F06141B),
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                ),
+              ],
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ),
@@ -439,17 +448,20 @@ Future<void> showReportCreditSheet(
                 WidgetSpan(
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      showReportSheet(context, subject: 'Credit on $title');
-                    },
-                    child: const Text(
-                      'Report to Art and Artist',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        showReportSheet(context, subject: 'Credit on $title');
+                      },
+                      child: const Text(
+                        'Report to Art and Artist',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ),
@@ -474,48 +486,51 @@ class PrivateProjectRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(catalogProvider);
     final asked = ref.watch(creditCorrectionsProvider).containsKey(p.id);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => context.push(Paths.association(p.id)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.bg,
-                borderRadius: BorderRadius.circular(AppRadii.s),
-                border: Border.all(color: AppColors.hairline),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push(Paths.association(p.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.bg,
+                  borderRadius: BorderRadius.circular(AppRadii.s),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: Icon(LucideIcons.lock, size: 14, color: AppColors.text2),
               ),
-              child: Icon(LucideIcons.lock, size: 14, color: AppColors.text2),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c.project(p.projectId).title,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.project(p.projectId).title,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${p.workingRole} · ${c.org(p.orgId).name}',
-                    style: TextStyle(fontSize: 15, color: AppColors.text2),
-                  ),
-                  Text(
-                    asked ? 'Correction sent' : 'Credit waiting for you',
-                    style: TextStyle(fontSize: 15, color: AppColors.text2),
-                  ),
-                ],
+                    Text(
+                      '${p.workingRole} · ${c.org(p.orgId).name}',
+                      style: TextStyle(fontSize: 15, color: AppColors.text2),
+                    ),
+                    Text(
+                      asked ? 'Correction sent' : 'Credit waiting for you',
+                      style: TextStyle(fontSize: 15, color: AppColors.text2),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text2),
-          ],
+              Icon(LucideIcons.chevronRight, size: 18, color: AppColors.text2),
+            ],
+          ),
         ),
       ),
     );

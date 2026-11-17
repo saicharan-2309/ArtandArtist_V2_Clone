@@ -54,31 +54,34 @@ class HomeHeader extends StatelessWidget {
             button: true,
             label: unread > 0 ? 'Notifications, $unread new' : 'Notifications',
             excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onBell,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox.square(
-                dimension: 44,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(LucideIcons.bell, size: 21, color: AppColors.text),
-                    // `.dot`: 9px at 8/9 in a 40px button, ringed 2px.
-                    if (unread > 0)
-                      Positioned(
-                        top: 8,
-                        right: 9,
-                        child: Container(
-                          width: 13,
-                          height: 13,
-                          decoration: BoxDecoration(
-                            color: AppColors.selected,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.bg, width: 2),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: onBell,
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(LucideIcons.bell, size: 21, color: AppColors.text),
+                      // `.dot`: 9px at 8/9 in a 40px button, ringed 2px.
+                      if (unread > 0)
+                        Positioned(
+                          top: 8,
+                          right: 9,
+                          child: Container(
+                            width: 13,
+                            height: 13,
+                            decoration: BoxDecoration(
+                              color: AppColors.selected,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.bg, width: 2),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

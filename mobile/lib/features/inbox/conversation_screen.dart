@@ -661,9 +661,12 @@ class _Bubble extends StatelessWidget {
     final shared = m.unsent ? null : Paths.shared(m.text);
     final quoted = quote == null
         ? null
-        : GestureDetector(
-            onTap: onQuoteTap,
-            child: _QuoteBlock(quote!, onMine: m.fromMe && shared == null),
+        : MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: onQuoteTap,
+              child: _QuoteBlock(quote!, onMine: m.fromMe && shared == null),
+            ),
           );
     final Widget content;
     if (m.unsent) {
@@ -731,6 +734,8 @@ class _Bubble extends StatelessWidget {
     }
     final bubble = GestureDetector(
       onLongPress: onLongPress,
+      // With a mouse, right-click opens the same menu (reply, copy …).
+      onSecondaryTap: onLongPress,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: (MediaQuery.sizeOf(context).width - 40) * 0.8,
@@ -888,22 +893,25 @@ class _Composer extends StatelessWidget {
             button: true,
             enabled: onSend != null,
             label: 'Send message',
-            child: GestureDetector(
-              onTap: onSend,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 150),
-                opacity: onSend == null ? 0.3 : 1,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.action,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    LucideIcons.arrowUp,
-                    size: 20,
-                    color: Colors.white,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: onSend,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 150),
+                  opacity: onSend == null ? 0.3 : 1,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.action,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      LucideIcons.arrowUp,
+                      size: 20,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

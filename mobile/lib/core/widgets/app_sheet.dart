@@ -209,12 +209,15 @@ class _Head extends StatelessWidget {
             child: Semantics(
               button: true,
               label: 'Close',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox.square(
-                  dimension: 44,
-                  child: Icon(LucideIcons.x, size: 20, color: AppColors.text),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: Icon(LucideIcons.x, size: 20, color: AppColors.text),
+                  ),
                 ),
               ),
             ),

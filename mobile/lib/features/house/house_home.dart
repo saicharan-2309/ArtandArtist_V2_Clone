@@ -234,51 +234,58 @@ class HouseHome extends ConsumerWidget {
                       button: true,
                       label: 'Acting for ${house.name}. Switch identity',
                       excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: () => showIdentitySheet(context),
-                        child: Row(
-                          children: [
-                            OrgMark(house.initials, logo: house.logo, size: 36),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          house.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            height: 1.4,
-                                            fontWeight: FontWeight.w700,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () => showIdentitySheet(context),
+                          child: Row(
+                            children: [
+                              OrgMark(
+                                house.initials,
+                                logo: house.logo,
+                                size: 36,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            house.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              height: 1.4,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      const Icon(
-                                        LucideIcons.chevronDown,
-                                        size: 16,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Acting for the house',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.35,
-                                      color: AppColors.text2,
+                                        const SizedBox(width: 5),
+                                        const Icon(
+                                          LucideIcons.chevronDown,
+                                          size: 16,
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Acting for the house',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                        color: AppColors.text2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -286,39 +293,42 @@ class HouseHome extends ConsumerWidget {
                   Semantics(
                     button: true,
                     label: 'Notifications',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => showNotificationsSheet(context),
-                      child: SizedBox.square(
-                        dimension: 40,
-                        child: Stack(
-                          children: [
-                            const Center(
-                              child: Icon(LucideIcons.bell, size: 22),
-                            ),
-                            // Only this house's unread (`forId === acting`).
-                            if (ref
-                                .watch(notificationsProvider)
-                                .any(
-                                  (n) =>
-                                      n.forId == orgId &&
-                                      ref
-                                          .watch(unreadIdsProvider)
-                                          .contains(n.id),
-                                ))
-                              Positioned(
-                                left: 23,
-                                top: 9,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.text,
-                                    shape: BoxShape.circle,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => showNotificationsSheet(context),
+                        child: SizedBox.square(
+                          dimension: 40,
+                          child: Stack(
+                            children: [
+                              const Center(
+                                child: Icon(LucideIcons.bell, size: 22),
+                              ),
+                              // Only this house's unread (`forId === acting`).
+                              if (ref
+                                  .watch(notificationsProvider)
+                                  .any(
+                                    (n) =>
+                                        n.forId == orgId &&
+                                        ref
+                                            .watch(unreadIdsProvider)
+                                            .contains(n.id),
+                                  ))
+                                Positioned(
+                                  left: 23,
+                                  top: 9,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.text,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

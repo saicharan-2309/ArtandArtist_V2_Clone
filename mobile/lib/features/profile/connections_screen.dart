@@ -258,33 +258,36 @@ class _MessageButton extends ConsumerWidget {
       button: true,
       label: 'Message ${p.name}',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          final id = ref
-              .read(conversationsProvider.notifier)
-              .start(
-                p.id,
-                const ThreadContext(
-                  ThreadKind.direct,
-                  'Direct',
-                  'Direct message',
-                  refId: 'direct',
-                ),
-              );
-          context.push(Paths.conversation(id));
-        },
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: AppColors.btnEdge),
-          ),
-          child: const Text(
-            'Message',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () {
+            final id = ref
+                .read(conversationsProvider.notifier)
+                .start(
+                  p.id,
+                  const ThreadContext(
+                    ThreadKind.direct,
+                    'Direct',
+                    'Direct message',
+                    refId: 'direct',
+                  ),
+                );
+            context.push(Paths.conversation(id));
+          },
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(color: AppColors.btnEdge),
+            ),
+            child: const Text(
+              'Message',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ),

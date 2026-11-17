@@ -1,6 +1,7 @@
 import '../../data/personal.dart';
 import '../../data/sync.dart';
 import 'package:flutter/material.dart';
+import '../../shell/desktop.dart' show Desktop;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -333,9 +334,12 @@ class _ProjectLink extends ConsumerWidget {
       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
     );
     if (match == null) return text;
-    return GestureDetector(
-      onTap: () => context.push(Paths.project(match.id)),
-      child: text,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => context.push(Paths.project(match.id)),
+        child: text,
+      ),
     );
   }
 }
@@ -351,26 +355,80 @@ class _Media extends StatefulWidget {
 
 class _MediaState extends State<_Media> {
   int _i = 0;
+  final _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _go(int to) => _pages.animateToPage(
+    to,
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOut,
+  );
 
   @override
   Widget build(BuildContext context) {
     final p = widget.p;
-    final w = MediaQuery.sizeOf(context).width;
-    final h = (w / p.aspect).clamp(220.0, w * 1.25);
+    final screen = MediaQuery.sizeOf(context);
+    final w = screen.width;
+    var h = (w / p.aspect).clamp(220.0, w * 1.25);
+    // On a computer the column is wide: a tall photo would run far below
+    // the window, so it keeps to most of the window's height.
+    final desk = Desktop.of(context);
+    if (desk) h = h.clamp(220.0, screen.height * 0.72);
+    final many = p.media.length > 1;
     return SizedBox(
       height: h,
       child: Stack(
         children: [
           PageView.builder(
+            controller: _pages,
             itemCount: p.media.length,
             onPageChanged: (i) => setState(() => _i = i),
-            itemBuilder: (_, i) => GestureDetector(
-              onTap: () => p.isVideo
-                  ? openVideo(context, title: p.text, poster: p.media.first)
-                  : openMediaViewer(context, items: p.media, index: i),
-              child: AppPhoto(p.media[i]),
+            itemBuilder: (_, i) => MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => p.isVideo
+                    ? openVideo(context, title: p.text, poster: p.media.first)
+                    : openMediaViewer(context, items: p.media, index: i),
+                child: AppPhoto(p.media[i]),
+              ),
             ),
           ),
+          // A mouse can't swipe: arrows to the other photos.
+          if (desk && many && _i > 0)
+            Positioned(
+              left: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IconBtn(
+                  LucideIcons.chevronLeft,
+                  label: 'Previous photo',
+                  background: const Color(0xCCFFFFFF),
+                  color: Colors.black,
+                  onTap: () => _go(_i - 1),
+                ),
+              ),
+            ),
+          if (desk && many && _i < p.media.length - 1)
+            Positioned(
+              right: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IconBtn(
+                  LucideIcons.chevronRight,
+                  label: 'Next photo',
+                  background: const Color(0xCCFFFFFF),
+                  color: Colors.black,
+                  onTap: () => _go(_i + 1),
+                ),
+              ),
+            ),
           if (p.isVideo)
             Center(
               child: Container(

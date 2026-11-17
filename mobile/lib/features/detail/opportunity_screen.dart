@@ -287,35 +287,41 @@ class OpportunityScreen extends ConsumerWidget {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  GestureDetector(
-                                    onTap: () => showEditRoleSheet(
-                                      context,
-                                      ref,
-                                      role: o,
-                                    ),
-                                    child: Text(
-                                      'Edit role',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        height: 1.6,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.text,
+                                  MouseRegion(
+                                    cursor: SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      onTap: () => showEditRoleSheet(
+                                        context,
+                                        ref,
+                                        role: o,
+                                      ),
+                                      child: Text(
+                                        'Edit role',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          height: 1.6,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.text,
+                                        ),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 18),
-                                  GestureDetector(
-                                    onTap: () => showCloseRoleSheet(
-                                      context,
-                                      ref,
-                                      role: o,
-                                    ),
-                                    child: Text(
-                                      'Close role',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        height: 1.4,
-                                        color: AppColors.text,
+                                  MouseRegion(
+                                    cursor: SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      onTap: () => showCloseRoleSheet(
+                                        context,
+                                        ref,
+                                        role: o,
+                                      ),
+                                      child: Text(
+                                        'Close role',
+                                        style: TextStyle(
+                                          fontSize: 17,
+                                          height: 1.4,
+                                          color: AppColors.text,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -583,23 +589,28 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
                   style: const TextStyle(fontSize: 15, height: 1.35),
                 ),
                 const SizedBox(height: 8),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _how = !_how),
-                  child: Row(
-                    children: [
-                      const Text(
-                        'How interest works',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _how = !_how),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'How interest works',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      Icon(
-                        _how ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                        size: 16,
-                      ),
-                    ],
+                        Icon(
+                          _how
+                              ? LucideIcons.chevronUp
+                              : LucideIcons.chevronDown,
+                          size: 16,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

@@ -239,24 +239,27 @@ class _RolePrivacyNoteState extends ConsumerState<RolePrivacyNote> {
               text: 'Keep the working title out of the role description.',
             ),
           ),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _open = !_open),
-            child: Row(
-              children: [
-                Text(
-                  'What people can see',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.text,
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _open = !_open),
+              child: Row(
+                children: [
+                  Text(
+                    'What people can see',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
                   ),
-                ),
-                Icon(
-                  _open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                  size: 15,
-                ),
-              ],
+                  Icon(
+                    _open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                    size: 15,
+                  ),
+                ],
+              ),
             ),
           ),
           if (_open)

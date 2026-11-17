@@ -197,25 +197,28 @@ class _PillChip extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? AppColors.text : AppColors.bg,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: on ? AppColors.text : AppColors.fillStrong,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? AppColors.text : AppColors.bg,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: on ? AppColors.text : AppColors.fillStrong,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: on ? AppColors.onText : AppColors.text,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: on ? AppColors.onText : AppColors.text,
+              ),
             ),
           ),
         ),
@@ -621,55 +624,58 @@ class _WhoSwitch extends ConsumerWidget {
                   button: true,
                   selected: id == who,
                   label: id == 'self' ? 'You' : label,
-                  child: GestureDetector(
-                    onTap: () => ref.read(inboxWhoProvider.notifier).set(id),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: id == who ? AppColors.bg : Colors.transparent,
-                        borderRadius: BorderRadius.circular(11),
-                        boxShadow: id == who
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x1406141B),
-                                  offset: Offset(0, 1),
-                                  blurRadius: 3,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => ref.read(inboxWhoProvider.notifier).set(id),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: id == who ? AppColors.bg : Colors.transparent,
+                          borderRadius: BorderRadius.circular(11),
+                          boxShadow: id == who
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x1406141B),
+                                    offset: Offset(0, 1),
+                                    blurRadius: 3,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: id == who
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: id == who
+                                      ? AppColors.text
+                                      : AppColors.text2,
                                 ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: id == who
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: id == who
-                                    ? AppColors.text
-                                    : AppColors.text2,
                               ),
                             ),
-                          ),
-                          if (id != who && unread(id)) ...[
-                            const SizedBox(width: 5),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: AppColors.accent,
-                                shape: BoxShape.circle,
+                            if (id != who && unread(id)) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: AppColors.accent,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),

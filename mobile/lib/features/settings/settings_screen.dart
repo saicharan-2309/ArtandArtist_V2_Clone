@@ -290,11 +290,14 @@ class SettingsScreen extends ConsumerWidget {
       const SizedBox(height: 36),
       Align(
         alignment: Alignment.centerLeft,
-        child: GestureDetector(
-          onTap: () => _signOut(context, ref),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Sign out', style: TextStyle(fontSize: 17)),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => _signOut(context, ref),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('Sign out', style: TextStyle(fontSize: 17)),
+            ),
           ),
         ),
       ),

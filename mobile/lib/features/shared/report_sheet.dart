@@ -376,38 +376,41 @@ Future<void> showShareSheet(
               separatorBuilder: (_, _) => const SizedBox(width: 18),
               itemBuilder: (_, i) {
                 final p = people[i];
-                return GestureDetector(
-                  onTap: () {
-                    final convos = ref.read(conversationsProvider.notifier);
-                    final id = convos.start(
-                      p.id,
-                      const ThreadContext(
-                        ThreadKind.direct,
-                        'Direct',
-                        'Direct message',
-                        refId: 'direct',
-                      ),
-                    );
-                    convos.send(id, '$label · $url');
-                    Navigator.pop(sheet);
-                    showToast(context, 'Sent to ${p.name.split(' ').first}');
-                  },
-                  child: SizedBox(
-                    width: 62,
-                    child: Column(
-                      children: [
-                        Avatar(p.photo, size: 52, initials: p.initials),
-                        const SizedBox(height: 8),
-                        Text(
-                          p.name.split(' ').first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
+                return MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () {
+                      final convos = ref.read(conversationsProvider.notifier);
+                      final id = convos.start(
+                        p.id,
+                        const ThreadContext(
+                          ThreadKind.direct,
+                          'Direct',
+                          'Direct message',
+                          refId: 'direct',
                         ),
-                      ],
+                      );
+                      convos.send(id, '$label · $url');
+                      Navigator.pop(sheet);
+                      showToast(context, 'Sent to ${p.name.split(' ').first}');
+                    },
+                    child: SizedBox(
+                      width: 62,
+                      child: Column(
+                        children: [
+                          Avatar(p.photo, size: 52, initials: p.initials),
+                          const SizedBox(height: 8),
+                          Text(
+                            p.name.split(' ').first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

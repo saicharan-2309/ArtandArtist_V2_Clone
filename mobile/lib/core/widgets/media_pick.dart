@@ -126,11 +126,14 @@ Future<Media?> _pickSample(BuildContext context) => showAppSheet<Media>(
     crossAxisSpacing: 6,
     children: [
       for (final k in sampleStills)
-        GestureDetector(
-          onTap: () => Navigator.pop(sheet, Sample.media[k]),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.s),
-            child: AppPhoto(Sample.media[k]),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(sheet, Sample.media[k]),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.s),
+              child: AppPhoto(Sample.media[k]),
+            ),
           ),
         ),
     ],

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -144,7 +145,7 @@ class IconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
+    final button = Pressable(
       semanticLabel: label,
       scale: 0.9,
       onTap: onTap,
@@ -157,5 +158,10 @@ class IconBtn extends StatelessWidget {
         child: Icon(icon, size: size, color: color ?? AppColors.text),
       ),
     );
+    // With a mouse, an icon alone doesn't say what it does: name it on
+    // hover (screen readers already have the label).
+    return kIsWeb
+        ? Tooltip(message: label, excludeFromSemantics: true, child: button)
+        : button;
   }
 }

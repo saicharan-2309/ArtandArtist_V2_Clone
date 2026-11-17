@@ -304,14 +304,17 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
         const SizedBox(height: 22),
         Row(
           children: [
-            GestureDetector(
-              onTap: () => setState(() => m.keys.forEach(_draft.remove)),
-              child: const Text(
-                'Clear all',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.underline,
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => setState(() => m.keys.forEach(_draft.remove)),
+                child: const Text(
+                  'Clear all',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ),
@@ -424,72 +427,77 @@ class _FilterChip extends StatelessWidget {
       selected: on,
       label: semanticLabel ?? label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              height: 36,
-              width: icon != null ? 44 : null,
-              padding: icon != null
-                  ? null
-                  : const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: on ? AppColors.actionTintStrong : AppColors.bg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: on
-                      ? AppColors.selected.withValues(alpha: 0.45)
-                      : AppColors.fillStrong,
-                  width: on ? 1.5 : 1,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                height: 36,
+                width: icon != null ? 44 : null,
+                padding: icon != null
+                    ? null
+                    : const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: on ? AppColors.actionTintStrong : AppColors.bg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: on
+                        ? AppColors.selected.withValues(alpha: 0.45)
+                        : AppColors.fillStrong,
+                    width: on ? 1.5 : 1,
+                  ),
                 ),
-              ),
-              alignment: Alignment.center,
-              child: icon != null
-                  ? Icon(icon, size: 17, color: color)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                            color: color,
+                alignment: Alignment.center,
+                child: icon != null
+                    ? Icon(icon, size: 17, color: color)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label!,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: on
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: color,
+                            ),
                           ),
-                        ),
-                        if (trailing != null) ...[
-                          const SizedBox(width: 6),
-                          Icon(trailing, size: 15, color: color),
+                          if (trailing != null) ...[
+                            const SizedBox(width: 6),
+                            Icon(trailing, size: 15, color: color),
+                          ],
                         ],
-                      ],
+                      ),
+              ),
+              if (badge > 0)
+                Positioned(
+                  top: -5,
+                  right: -5,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.action,
+                      borderRadius: BorderRadius.circular(9),
                     ),
-            ),
-            if (badge > 0)
-              Positioned(
-                top: -5,
-                right: -5,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.action,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$badge',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$badge',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

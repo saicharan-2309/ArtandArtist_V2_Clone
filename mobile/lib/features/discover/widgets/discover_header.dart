@@ -10,7 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_photo.dart';
 import '../discover_data.dart';
-import '../../../shell/desktop.dart' show MouseDrag;
+import '../../../shell/desktop.dart' show Desktop, MouseDrag;
 
 /// Sticky search field plus the object-chip row (`.search-wrap`), pinned
 /// under the large "Discover" title as the page scrolls.
@@ -99,6 +99,7 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
+                      focusNode: discoverSearchFocus,
                       onChanged: ref.read(discoverQueryProvider.notifier).set,
                       textInputAction: TextInputAction.search,
                       style: TextStyle(fontSize: 17, color: AppColors.text),
@@ -106,7 +107,10 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                       decoration: InputDecoration(
                         isCollapsed: true,
                         border: InputBorder.none,
-                        hintText: view.placeholder,
+                        // On a computer, the shortcut to get here.
+                        hintText: Desktop.of(context)
+                            ? '${view.placeholder}   ( / )'
+                            : view.placeholder,
                         // A placeholder clips at the edge; no ellipsis.
                         hintStyle: TextStyle(
                           fontSize: 17,
@@ -118,22 +122,25 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                     ),
                   ),
                   if (hasQuery)
-                    GestureDetector(
-                      onTap: () {
-                        _controller.clear();
-                        ref.read(discoverQueryProvider.notifier).set('');
-                      },
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: AppColors.fill,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 16,
-                          color: AppColors.text2,
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () {
+                          _controller.clear();
+                          ref.read(discoverQueryProvider.notifier).set('');
+                        },
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: AppColors.fill,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            LucideIcons.x,
+                            size: 16,
+                            color: AppColors.text2,
+                          ),
                         ),
                       ),
                     ),
@@ -145,17 +152,20 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
             button: true,
             label: 'Saved',
             excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.push(Paths.saved),
-              child: Padding(
-                padding: EdgeInsets.only(top: 5, right: AppSpace.gutter - 8),
-                child: SizedBox.square(
-                  dimension: 40,
-                  child: Icon(
-                    LucideIcons.bookmark,
-                    size: 22,
-                    color: AppColors.text,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push(Paths.saved),
+                child: Padding(
+                  padding: EdgeInsets.only(top: 5, right: AppSpace.gutter - 8),
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Icon(
+                      LucideIcons.bookmark,
+                      size: 22,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
               ),
@@ -220,94 +230,101 @@ class _ObjectChip extends StatelessWidget {
       selected: on,
       label: view.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        // As wide as its label needs (at least the object's 76), so long
-        // labels and large system text never run into the next chip.
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 76),
-          child: Column(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                width: 68,
-                height: 62,
-                transform: Matrix4.translationValues(0, on ? 2 : 0, 0),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.hairline),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: on
-                        ? [AppColors.tint, AppColors.sand]
-                        : [AppColors.surface, AppColors.tint],
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          // As wide as its label needs (at least the object's 76), so long
+          // labels and large system text never run into the next chip.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 76),
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 68,
+                  height: 62,
+                  transform: Matrix4.translationValues(0, on ? 2 : 0, 0),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.hairline),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: on
+                          ? [AppColors.tint, AppColors.sand]
+                          : [AppColors.surface, AppColors.tint],
+                    ),
+                    boxShadow: on
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x2906141B),
+                              offset: Offset(0, 3),
+                              spreadRadius: -1,
+                            ),
+                            BoxShadow(
+                              color: Color(0x4D06141B),
+                              offset: Offset(0, 8),
+                              blurRadius: 14,
+                              spreadRadius: -8,
+                            ),
+                          ],
                   ),
-                  boxShadow: on
-                      ? null
-                      : const [
-                          BoxShadow(
-                            color: Color(0x2906141B),
-                            offset: Offset(0, 3),
-                            spreadRadius: -1,
+                  // Pressed-in look: a soft shade along the top edge (`inset 0 2px 5px`).
+                  foregroundDecoration: on
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment(0, -0.6),
+                            colors: [Color(0x2606141B), Color(0x0006141B)],
                           ),
-                          BoxShadow(
-                            color: Color(0x4D06141B),
-                            offset: Offset(0, 8),
-                            blurRadius: 14,
-                            spreadRadius: -8,
+                        )
+                      : const BoxDecoration(
+                          borderRadius: BorderRadius.all(Radius.circular(18)),
+                          border: Border(
+                            top: BorderSide(color: Color(0xCCFFFFFF)),
                           ),
-                        ],
-                ),
-                // Pressed-in look: a soft shade along the top edge (`inset 0 2px 5px`).
-                foregroundDecoration: on
-                    ? BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment(0, -0.6),
-                          colors: [Color(0x2606141B), Color(0x0006141B)],
                         ),
-                      )
-                    : const BoxDecoration(
-                        borderRadius: BorderRadius.all(Radius.circular(18)),
-                        border: Border(
-                          top: BorderSide(color: Color(0xCCFFFFFF)),
-                        ),
-                      ),
-                alignment: Alignment.center,
-                child: Image.asset(
-                  Media.asset(view.icon),
-                  width: isCraft ? 52 : 44,
-                  height: isCraft ? 52 : 44,
+                  alignment: Alignment.center,
+                  child: Image.asset(
+                    Media.asset(view.icon),
+                    width: isCraft ? 52 : 44,
+                    height: isCraft ? 52 : 44,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                view.label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.2,
-                  fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                  color: on ? AppColors.text : AppColors.text2,
+                const SizedBox(height: 6),
+                Text(
+                  view.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                    color: on ? AppColors.text : AppColors.text2,
+                  ),
                 ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                margin: const EdgeInsets.only(top: 3),
-                width: on ? 18 : 0,
-                height: 2,
-                decoration: BoxDecoration(
-                  color: AppColors.selected,
-                  borderRadius: BorderRadius.circular(2),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  margin: const EdgeInsets.only(top: 3),
+                  width: on ? 18 : 0,
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: AppColors.selected,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+/// The Discover search field, so the web app's "/" shortcut can put the
+/// cursor in it.
+final discoverSearchFocus = FocusNode(debugLabel: 'Discover search');
