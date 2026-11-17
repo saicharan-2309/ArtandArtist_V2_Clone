@@ -19,11 +19,15 @@ class ArtonymApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
+    // The website on a computer has its own colours (white cards on a
+    // paper-grey page); the window's size decides, as for the layout.
+    final web = desktopLayout(MediaQuery.sizeOf(context));
+    AppColors.web = web;
     final app = MaterialApp.router(
       title: 'Art and Artist',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: web ? AppTheme.webLight : AppTheme.light,
+      darkTheme: web ? AppTheme.webDark : AppTheme.dark,
       themeMode: themeModeFor(appearance),
       scaffoldMessengerKey: AppSession.messenger,
       routerConfig: ref.watch(routerProvider),
@@ -130,11 +134,17 @@ class _Brightness extends StatefulWidget {
 }
 
 class _BrightnessState extends State<_Brightness> {
+  bool? _web;
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    if (AppColors.dark != dark) {
+    // The website's computer colours come and go as the window is resized.
+    final web = desktopLayout(MediaQuery.sizeOf(context));
+    AppColors.web = web;
+    if (AppColors.dark != dark || (_web != null && _web != web)) {
       AppColors.dark = dark;
+      _web = web;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         void visit(Element e) {
           e.markNeedsBuild();
@@ -144,6 +154,7 @@ class _BrightnessState extends State<_Brightness> {
         if (mounted) (context as Element).visitChildren(visit);
       });
     }
+    _web = web;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: widget.child,

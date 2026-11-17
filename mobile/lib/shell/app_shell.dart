@@ -101,6 +101,28 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  /// Starts what was picked from the Create menu (the phone's sheet or
+  /// the website's top bar).
+  void _pick(CreateAction a) {
+    final acting = ref.read(actingProvider);
+    if (acting != 'self') {
+      _houseCreate(a, acting);
+      return;
+    }
+    switch (a) {
+      case CreateAction.post:
+        context.push(Paths.composePost);
+      case CreateAction.lookingFor:
+        context.push(Paths.composeCollab('looking'));
+      case CreateAction.openToWork:
+        showAvailabilitySheet(context, fromCreate: true);
+      case CreateAction.event:
+        context.push(Paths.composeEvent());
+      case CreateAction.project:
+        showNewProjectSheet(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewer = ref.watch(catalogProvider).viewer;
@@ -108,8 +130,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     // On a desktop the sidebar replaces the tab bar, and asks for Create.
     final desktop = Desktop.of(context);
-    ref.listen(createRequestProvider, (_, _) {
-      if (mounted) setState(() => _createOpen = true);
+    ref.listen(createRequestProvider, (_, request) {
+      if (!mounted || request.action == null) return;
+      _pick(request.action!);
     });
 
     // Back: closes the Create menu; on Discover, Inbox or Profile goes to
@@ -126,6 +149,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         }
       },
       child: Scaffold(
+        // On a computer the page's cards sit on the site's canvas.
+        backgroundColor: desktop ? Colors.transparent : null,
         body: Stack(
           children: [
             Positioned.fill(child: widget.shell),
@@ -138,22 +163,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       : ref.read(catalogProvider).org(acting).name,
                   onPick: (a) {
                     setState(() => _createOpen = false);
-                    if (acting != 'self') {
-                      _houseCreate(a, acting);
-                      return;
-                    }
-                    switch (a) {
-                      case CreateAction.post:
-                        context.push(Paths.composePost);
-                      case CreateAction.lookingFor:
-                        context.push(Paths.composeCollab('looking'));
-                      case CreateAction.openToWork:
-                        showAvailabilitySheet(context, fromCreate: true);
-                      case CreateAction.event:
-                        context.push(Paths.composeEvent());
-                      case CreateAction.project:
-                        showNewProjectSheet(context);
-                    }
+                    _pick(a);
                   },
                 ),
               ),

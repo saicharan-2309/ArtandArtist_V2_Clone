@@ -129,6 +129,271 @@ class ProfileHero extends StatelessWidget {
   }
 }
 
+/// A profile's head on a computer, as on a professional network: a cover
+/// band, the photo overlapping it on the left, and the name, craft and
+/// buttons under it in dark text on white.
+class DeskProfileHeader extends StatelessWidget {
+  const DeskProfileHeader({
+    required this.avatar,
+    required this.name,
+    this.cover,
+    this.coverAlignment = Alignment.center,
+    this.verified = false,
+    this.onSwitch,
+    this.lines = const [],
+    this.stats,
+    this.pill,
+    this.actions,
+    this.topLeft,
+    this.topRight = const [],
+    super.key,
+  });
+
+  /// The band's photo; without one, the brand's colours.
+  final Media? cover;
+  final Alignment coverAlignment;
+
+  /// The photo or logo, about 150 across, overlapping the band.
+  final Widget avatar;
+  final String name;
+  final bool verified;
+  final VoidCallback? onSwitch;
+
+  /// The first is the craft (larger); the rest are small.
+  final List<String> lines;
+  final String? stats;
+  final Widget? pill;
+  final Widget? actions;
+  final Widget? topLeft;
+  final List<Widget> topRight;
+
+  static const _band = 190.0;
+  static const _avatar = 152.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = this.lines.where((l) => l.isNotEmpty).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _band + 64,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              SizedBox(
+                height: _band,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (cover != null)
+                      AppPhoto(cover, alignment: coverAlignment)
+                    else
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: AppColors.dark
+                                ? const [Color(0xFF2B3742), Color(0xFF5A2E24)]
+                                : const [Color(0xFF253745), Color(0xFFB5452F)],
+                          ),
+                        ),
+                      ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x40000000), Color(0x14000000)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 28,
+                top: _band - _avatar * 0.62,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.surface, width: 4),
+                  ),
+                  child: SizedBox.square(dimension: _avatar, child: avatar),
+                ),
+              ),
+              Positioned(
+                top: 14,
+                left: 14,
+                right: 14,
+                child: Row(children: [?topLeft, const Spacer(), ...topRight]),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 6, 28, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                        letterSpacing: -0.3,
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ),
+                  if (verified) ...[
+                    const SizedBox(width: 8),
+                    Semantics(
+                      label: 'Verified',
+                      child: Icon(
+                        LucideIcons.badgeCheck,
+                        size: 22,
+                        color: AppColors.verified,
+                      ),
+                    ),
+                  ],
+                  if (onSwitch != null)
+                    Semantics(
+                      button: true,
+                      label: 'Switch who you are acting as',
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: onSwitch,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 6, 0, 6),
+                            child: Icon(
+                              LucideIcons.chevronDown,
+                              size: 22,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              for (final (i, l) in lines.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 4 : 2),
+                  child: Text(
+                    l,
+                    style: i == 0
+                        ? TextStyle(
+                            fontSize: 17,
+                            height: 1.35,
+                            color: AppColors.text,
+                          )
+                        : TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: AppColors.text2,
+                          ),
+                  ),
+                ),
+              if (stats case final s? when s.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.circleCheck,
+                        size: 14,
+                        color: AppColors.text2,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          s,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.text2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (pill != null) ...[const SizedBox(height: 12), pill!],
+              if (actions != null) ...[const SizedBox(height: 16), actions!],
+            ],
+          ),
+        ),
+        Divider(height: 1, color: AppColors.line),
+      ],
+    );
+  }
+}
+
+/// "Open to work" on white (the website's profile head).
+class DeskAvailable extends StatelessWidget {
+  const DeskAvailable(this.text, {this.onEdit, this.off = false, super.key});
+
+  final String text;
+  final VoidCallback? onEdit;
+  final bool off;
+
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: off
+            ? AppColors.fill
+            : AppColors.available.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: off ? AppColors.text3 : AppColors.available,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: off ? AppColors.text2 : AppColors.available,
+            ),
+          ),
+          if (onEdit != null) ...[
+            const SizedBox(width: 7),
+            Icon(LucideIcons.pencil, size: 13, color: AppColors.text2),
+          ],
+        ],
+      ),
+    );
+    if (onEdit == null) return box;
+    return Semantics(
+      button: true,
+      label: 'Availability: $text. Edit',
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: onEdit, child: box),
+      ),
+    );
+  }
+}
+
 /// Name, role, place and stats over the hero photo (`.pid`).
 class HeroIdentity extends StatelessWidget {
   const HeroIdentity({

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../data/personal.dart';
 import '../../data/sync.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -293,7 +294,7 @@ class SettingsScreen extends ConsumerWidget {
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: () => _signOut(context, ref),
+            onTap: () => confirmSignOut(context, ref),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text('Sign out', style: TextStyle(fontSize: 17)),
@@ -302,47 +303,6 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     ];
-  }
-
-  void _signOut(BuildContext context, WidgetRef ref) {
-    showAppSheet<void>(
-      context,
-      title: 'Sign out?',
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            "You'll need to sign in again on this phone.",
-            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
-          ),
-          const SizedBox(height: 20),
-          AppButton(
-            'Sign out',
-            size: ButtonSize.l,
-            onTap: () async {
-              Navigator.pop(sheet);
-              if (!context.mounted) return;
-              // Back to the welcome screen (the intro was seen already).
-              final clerk = Env.clerkConfigured
-                  ? ClerkAuth.of(context, listen: false)
-                  : null;
-              context.go('/home');
-              ref.read(onboardedProvider.notifier).reset();
-              await Push.forget();
-              MessageKeys.signOut();
-              await clerk?.signOut();
-            },
-          ),
-          const SizedBox(height: 10),
-          AppButton(
-            'Cancel',
-            size: ButtonSize.l,
-            variant: ButtonVariant.secondary,
-            onTap: () => Navigator.pop(sheet),
-          ),
-        ],
-      ),
-    );
   }
 
   /// The house's page, people, credit authority and notifications (`eO`).
@@ -995,3 +955,47 @@ final appVersionProvider = FutureProvider<String>((ref) async {
   final info = await PackageInfo.fromPlatform();
   return '${info.version} (${info.buildNumber})';
 });
+
+/// Asks before signing out (Settings, and the website's "Me" menu).
+void confirmSignOut(BuildContext context, WidgetRef ref) {
+  showAppSheet<void>(
+    context,
+    title: 'Sign out?',
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          kIsWeb
+              ? "You'll need to sign in again in this browser."
+              : "You'll need to sign in again on this phone.",
+          style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text2),
+        ),
+        const SizedBox(height: 20),
+        AppButton(
+          'Sign out',
+          size: ButtonSize.l,
+          onTap: () async {
+            Navigator.pop(sheet);
+            if (!context.mounted) return;
+            // Back to the welcome screen (the intro was seen already).
+            final clerk = Env.clerkConfigured
+                ? ClerkAuth.of(context, listen: false)
+                : null;
+            context.go('/home');
+            ref.read(onboardedProvider.notifier).reset();
+            await Push.forget();
+            MessageKeys.signOut();
+            await clerk?.signOut();
+          },
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          'Cancel',
+          size: ButtonSize.l,
+          variant: ButtonVariant.secondary,
+          onTap: () => Navigator.pop(sheet),
+        ),
+      ],
+    ),
+  );
+}

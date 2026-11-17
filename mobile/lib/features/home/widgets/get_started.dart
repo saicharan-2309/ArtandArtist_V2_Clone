@@ -8,6 +8,7 @@ import '../../../core/widgets/pressable.dart';
 import '../../../data/catalog.dart';
 import '../../discover/discover_data.dart';
 import '../../profile/profile_data.dart';
+import '../../../shell/desktop.dart' show Desktop;
 
 /// The steps that make a new profile worth finding, with what's left to
 /// do: shown on Home until they're all done.
@@ -63,11 +64,20 @@ class GetStartedCard extends ConsumerWidget {
     if (done == steps.length) return const SizedBox.shrink();
 
     return Container(
+      // On a computer, the next card sits under it.
+      margin: Desktop.of(context) ? const EdgeInsets.only(bottom: 12) : null,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: BoxDecoration(
-        color: AppColors.fill,
-        borderRadius: BorderRadius.circular(AppRadii.m),
-      ),
+      // On a computer, one of the page's white cards.
+      decoration: Desktop.of(context)
+          ? BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.line),
+            )
+          : BoxDecoration(
+              color: AppColors.fill,
+              borderRadius: BorderRadius.circular(AppRadii.m),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

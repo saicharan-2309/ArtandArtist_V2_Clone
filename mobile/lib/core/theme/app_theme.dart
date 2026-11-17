@@ -80,4 +80,6 @@ abstract final class AppTheme {
 
   static final light = _from(AppColors.light, Brightness.light);
   static final dark = _from(AppColors.darkPalette, Brightness.dark);
+  static final webLight = _from(AppColors.webLight, Brightness.light);
+  static final webDark = _from(AppColors.webDark, Brightness.dark);
 }

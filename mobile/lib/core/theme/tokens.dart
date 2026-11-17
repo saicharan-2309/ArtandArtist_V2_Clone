@@ -102,11 +102,83 @@ abstract final class AppColors {
     glass: Color(0xC71C1C20),
   );
 
+  /// The website on a computer: white cards on a warm paper-grey canvas,
+  /// slate ink for actions and the logo's rust for the brand's own marks.
+  static const webLight = Palette(
+    bg: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFF4F3F0),
+    fill: Color(0xFFF1F0EC),
+    fillStrong: Color(0xFFE6E4DF),
+    line: Color(0xFFE5E2DC),
+    hairline: Color(0x17101820),
+    sand: Color(0xFFECEAE5),
+    tint: Color(0xFFF4F3F0),
+    btnEdge: Color(0x29101820),
+    actionTintStrong: Color(0x2E1F2B36),
+    photo: Color(0xFFECEAE5),
+    text: Color(0xFF161D24),
+    text2: Color(0xFF56606A),
+    text3: Color(0xFF6C757E),
+    navInk2: Color(0x9E161D24),
+    action: Color(0xFF1F2B36),
+    accent: Color(0xFF253745),
+    actionTint: Color(0x141F2B36),
+    verified: Color(0xFF1F5AF6),
+    available: Color(0xFF1E8E52),
+    danger: Color(0xFFB83127),
+    onText: Color(0xFFFFFFFF),
+    glass: Color(0xF2FFFFFF),
+  );
+
+  static const webDark = Palette(
+    bg: Color(0xFF171A1F),
+    surface: Color(0xFF171A1F),
+    surface2: Color(0xFF1E2228),
+    fill: Color(0xFF22272E),
+    fillStrong: Color(0xFF2C323A),
+    line: Color(0x1FFFFFFF),
+    hairline: Color(0x1AFFFFFF),
+    sand: Color(0xFF1C2025),
+    tint: Color(0xFF15181C),
+    btnEdge: Color(0x29FFFFFF),
+    actionTintStrong: Color(0x3DFFFFFF),
+    photo: Color(0xFF22272E),
+    text: Color(0xFFEDEFF2),
+    text2: Color(0xFFA7AEB6),
+    text3: Color(0xFF8A9199),
+    navInk2: Color(0x9EEDEFF2),
+    action: Color(0xFF3A424C),
+    accent: Color(0xFFEDEFF2),
+    actionTint: Color(0x24FFFFFF),
+    verified: Color(0xFF7FA6FF),
+    available: Color(0xFF34C27A),
+    danger: Color(0xFFD0503F),
+    onText: Color(0xFF0F1114),
+    glass: Color(0xF21E2228),
+  );
+
   /// Set by the app when the brightness changes; widgets read colours at
   /// build time, so the whole tree is rebuilt after a switch.
   static bool dark = false;
 
-  static Palette get p => dark ? darkPalette : light;
+  /// Set while the website shows its computer layout (see `desktopLayout`).
+  static bool web = false;
+
+  static Palette get p => web
+      ? (dark ? webDark : webLight)
+      : dark
+      ? darkPalette
+      : light;
+
+  /// The page behind the cards on the website.
+  static Color get canvas =>
+      dark ? const Color(0xFF0D0F12) : const Color(0xFFF3F1ED);
+
+  /// The logo's rust: the brand's own marks (the Create button, the line
+  /// under the open section).
+  static Color get brand =>
+      dark ? const Color(0xFFE07A5F) : const Color(0xFFB5452F);
 
   static Color get bg => p.bg;
   static Color get surface => p.surface;

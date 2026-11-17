@@ -33,7 +33,9 @@ import 'org_screen.dart';
 import 'profile_data.dart';
 import 'profile_sheets.dart';
 import 'widgets/profile_widgets.dart';
-import '../../shell/desktop.dart' show MouseDrag;
+import '../../shell/desktop.dart'
+    show Desktop, DeskLink, DeskPillButton, MouseDrag;
+import '../../core/widgets/app_photo.dart';
 
 /// The viewer's own profile (Profile tab).
 class MyProfileScreen extends ConsumerWidget {
@@ -144,6 +146,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         ),
       ],
     ];
+
+    // On a computer: a professional network's profile head, on white.
+    if (Desktop.of(context)) return _desktop(p, hero, trailing, blocked);
 
     double scrolled() =>
         _scroll.hasClients ? _scroll.offset.clamp(0.0, heroH) : 0.0;
@@ -365,6 +370,165 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 ),
               ],
             ),
+    );
+  }
+
+  Widget _desktop(
+    Person p,
+    (Media?, Alignment) hero,
+    List<Widget> trailing,
+    bool blocked,
+  ) {
+    final credits = ref.watch(profileCreditsProvider(p.id)).length;
+    final avail = ref.watch(availabilityProvider);
+    final following = ref.watch(followingProvider).contains(p.id);
+    String? availText;
+    if (_self) {
+      availText = avail.open
+          ? avail.from == null
+                ? 'Open to work'
+                : 'Open to work from ${Fmt.date(avail.from!)}'
+          : null;
+    } else if (p.isAvailable) {
+      availText = p.availableFrom == null || p.availableFrom == 'Now'
+          ? 'Open to work'
+          : 'Open to work from ${p.availableFrom}';
+    }
+    final hasHouse = _self && ref.watch(membershipsProvider).isNotEmpty;
+    // The band shows their work (the first piece); their portrait is
+    // already the round photo. No work yet: the brand's colours.
+    final work = ref.watch(portfolioProvider(p.id)).firstOrNull;
+    final n = ref.watch(networkProvider);
+    final loaded = ref.watch(followersProvider).hasValue;
+
+    Widget count(String label, int? value, NetworkTab tab) => DeskLink(
+      '${value ?? '–'} $label',
+      onTap: () => context.push(Paths.connections(tab.name)),
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverToBoxAdapter(
+            child: DeskProfileHeader(
+              cover: work?.media,
+              coverAlignment: work?.align ?? Alignment.center,
+              avatar: GestureDetector(
+                onTap: p.photo == null
+                    ? null
+                    : () => openMediaViewer(context, items: [p.photo!]),
+                child: Avatar(p.photo, size: 152, initials: p.initials),
+              ),
+              name: p.name,
+              verified: p.verified,
+              onSwitch: hasHouse ? () => showIdentitySheet(context) : null,
+              lines: [
+                p.role,
+                [
+                  p.city,
+                  if (p.languages.isNotEmpty) p.languages.join(', '),
+                ].where((s) => s.isNotEmpty).join(' · '),
+              ],
+              stats: [
+                if (credits > 0)
+                  '$credits verified credit${credits == 1 ? '' : 's'}',
+                if (p.years > 0) '${p.years} years active',
+              ].join(' · '),
+              pill: _self
+                  ? DeskAvailable(
+                      availText ?? 'Not taking work',
+                      off: availText == null,
+                      onEdit: () => showAvailabilitySheet(context),
+                    )
+                  : availText == null
+                  ? null
+                  : DeskAvailable(availText),
+              topLeft: widget.isTab
+                  ? null
+                  : FloatBtn(
+                      LucideIcons.chevronLeft,
+                      label: 'Back',
+                      onTap: () => context.pop(),
+                    ),
+              topRight: trailing,
+              actions: _self
+                  ? Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        DeskPillButton(
+                          'Edit profile',
+                          icon: LucideIcons.pencil,
+                          onTap: () => context.push(Paths.editProfile),
+                        ),
+                        DeskPillButton(
+                          'Add work',
+                          icon: LucideIcons.plus,
+                          outlined: true,
+                          onTap: () => openEditSection(context, 'portfolio'),
+                        ),
+                        const SizedBox(width: 6),
+                        count(
+                          'followers',
+                          loaded ? n.followers.length : null,
+                          NetworkTab.followers,
+                        ),
+                        count(
+                          'following',
+                          n.following.length,
+                          NetworkTab.following,
+                        ),
+                        count(
+                          'connections',
+                          loaded ? n.connections.length : null,
+                          NetworkTab.connections,
+                        ),
+                      ],
+                    )
+                  : Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        DeskPillButton(
+                          following ? 'Following' : 'Follow',
+                          icon: following
+                              ? LucideIcons.check
+                              : LucideIcons.plus,
+                          outlined: following,
+                          onTap: () =>
+                              ref.read(followingProvider.notifier).toggle(p.id),
+                        ),
+                        DeskPillButton(
+                          'Message',
+                          icon: LucideIcons.send,
+                          outlined: !following,
+                          onTap: () => _message(p),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.gutter + 8,
+                24,
+                AppSpace.gutter + 8,
+                48,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: blocked
+                    ? [_BlockedNotice(id: p.id, name: p.name)]
+                    : _sections(p),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

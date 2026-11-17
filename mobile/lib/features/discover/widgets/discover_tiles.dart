@@ -310,9 +310,15 @@ class PersonListRow extends ConsumerWidget {
                                   color: AppColors.text2,
                                 ),
                                 const SizedBox(width: 3),
-                                Text(
-                                  '$credits verified credit${credits == 1 ? '' : 's'}',
-                                  style: _meta,
+                                // A narrow column (the website's side
+                                // cards) cuts it short rather than spill.
+                                Flexible(
+                                  child: Text(
+                                    '$credits verified credit${credits == 1 ? '' : 's'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: _meta,
+                                  ),
                                 ),
                               ],
                             ),

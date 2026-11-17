@@ -16,7 +16,8 @@ import '../detail/project_screen.dart';
 import '../discover/discover_data.dart';
 import '../notifications/notifications_data.dart';
 import '../notifications/notifications_sheet.dart';
-import '../../shell/desktop.dart' show Desktop;
+import '../../shell/desktop.dart' show Desktop, DeskCard, contentWidth, deskGap;
+import 'desktop_home.dart';
 import '../discover/widgets/discover_tiles.dart' show PersonListRow;
 import 'home_feed.dart';
 import 'widgets/home_cards.dart';
@@ -40,6 +41,20 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Acting for a house, Home is the house's desk.
     final acting = ref.watch(actingProvider);
+    // On a computer: columns of cards (a house's desk in one card).
+    if (Desktop.of(context)) {
+      if (acting == 'self') return const DesktopHome();
+      final width = MediaQuery.sizeOf(context).width - deskGap * 2;
+      return Center(
+        child: SizedBox(
+          width: width < contentWidth ? width : contentWidth,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: deskGap),
+            child: DeskCard(clip: true, child: HouseHome(acting)),
+          ),
+        ),
+      );
+    }
     if (acting != 'self') return HouseHome(acting);
     final feed = ref.watch(homeFeedProvider);
     final catalog = ref.watch(catalogProvider);

@@ -27,7 +27,7 @@ import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
 import 'widgets/profile_widgets.dart';
-import '../../shell/desktop.dart' show MouseDrag;
+import '../../shell/desktop.dart' show Desktop, DeskPillButton, MouseDrag;
 
 /// A production house's page (`org`).
 class OrgScreen extends ConsumerStatefulWidget {
@@ -108,6 +108,263 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
     final blocked = ref.watch(blockedProvider).contains(org.id);
 
     void toggleFollow() => ref.read(followingProvider.notifier).toggle(org.id);
+
+    final panel = blocked
+        ? [
+            Text('You blocked ${org.name}', style: AppText.sectionTitle),
+            const SizedBox(height: 6),
+            Text(
+              'Unblock from More to see their work and roles again.',
+              style: AppText.meta,
+            ),
+            const SizedBox(height: 12),
+            AppButton(
+              'Unblock',
+              variant: ButtonVariant.outline,
+              onTap: () => ref.read(blockedProvider.notifier).unblock(org.id),
+            ),
+          ]
+        : [
+            if (widget.manage)
+              _ManagePanel(
+                orgId: org.id,
+                interested: interested,
+                pending: pending,
+              ),
+            if (projects.isEmpty) ...[
+              const Text('Nothing public yet', style: AppText.sectionTitle),
+              const SizedBox(height: 6),
+              Text(
+                widget.manage
+                    ? 'Projects appear here once you share them on Art and Artist.'
+                    : "${org.name} hasn't shared any projects yet.",
+                style: AppText.meta,
+              ),
+            ],
+            if (making.isNotEmpty)
+              PSection(
+                title: 'Now making',
+                child: Column(
+                  children: [
+                    for (final p in making)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _MakingCard(p, manage: widget.manage),
+                      ),
+                  ],
+                ),
+              ),
+            if (made.isNotEmpty)
+              PSection(
+                title: 'Made by us',
+                top: making.isEmpty ? 0 : 32,
+                child: SizedBox(
+                  height: 290 * textGrow(context),
+                  child: MouseDrag(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemCount: made.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => _MadePoster(
+                        made[i],
+                        line: made[i].orgIds.first != org.id
+                            ? '${made[i].format} · with ${c.org(made[i].orgIds.first).name}'
+                            : made[i].format,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (hiring.isNotEmpty)
+              KeyedSubtree(
+                key: _hiringKey,
+                child: PSection(
+                  title: 'Hiring · ${hiring.length}',
+                  child: Column(
+                    children: [
+                      for (final (i, o) in hiring.indexed) ...[
+                        if (i > 0) Divider(height: 1, color: AppColors.line),
+                        OpportunityListRow(
+                          opportunity: o,
+                          onTap: () => context.push(Paths.opportunity(o.id)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            if (workedIds.isNotEmpty)
+              PSection(
+                title: 'Worked with',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 112,
+                      child: MouseDrag(
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          itemCount: workedIds.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (_, i) {
+                            final id = workedIds[i];
+                            final n = worked[id]!.length;
+                            return _WorkedWith(
+                              personId: id,
+                              line: n > 1 ? '$n films' : worked[id]!.first.role,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          LucideIcons.circleCheck,
+                          size: 13,
+                          color: AppColors.verified,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${worked.length} people accepted credits on our work',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.text2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            if (events.isNotEmpty)
+              PSection(
+                title: 'Upcoming events',
+                child: Column(
+                  children: [
+                    for (final e in events)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: EventTicket(
+                          event: e,
+                          onTap: () => context.push(Paths.event(e.id)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ];
+
+    // On a computer: a professional network's page head, on white.
+    if (Desktop.of(context)) {
+      return Scaffold(
+        backgroundColor: AppColors.bg,
+        body: CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SliverToBoxAdapter(
+              child: DeskProfileHeader(
+                cover: (now ?? projects.firstOrNull)?.media,
+                avatar: org.logo != null
+                    ? ClipOval(child: AppPhoto(org.logo))
+                    : Container(
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: AppColors.ink,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          org.initials,
+                          style: const TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                name: org.name,
+                verified: org.verified && !pending,
+                onSwitch: widget.manage
+                    ? () => showIdentitySheet(context)
+                    : null,
+                lines: [
+                  if (about.isNotEmpty) about,
+                  'Production house · ${org.city}',
+                ],
+                stats: [
+                  '${projects.length} projects',
+                  '${worked.length} credited people',
+                  '${hiring.length} open role${hiring.length == 1 ? '' : 's'}',
+                ].join(' · '),
+                pill: now == null
+                    ? null
+                    : _NowPill(now, released: making.isEmpty),
+                topLeft: widget.manage
+                    ? null
+                    : FloatBtn(
+                        LucideIcons.chevronLeft,
+                        label: 'Back',
+                        onTap: () => context.pop(),
+                      ),
+                actions: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: widget.manage
+                      ? [
+                          DeskPillButton(
+                            'Open a role',
+                            icon: LucideIcons.plus,
+                            onTap: () => _openRole(making),
+                          ),
+                          DeskPillButton(
+                            'Edit page',
+                            icon: LucideIcons.pencil,
+                            outlined: true,
+                            onTap: () => showEditHouseSheet(context, org.id),
+                          ),
+                        ]
+                      : [
+                          DeskPillButton(
+                            following ? 'Following' : 'Follow',
+                            icon: following
+                                ? LucideIcons.check
+                                : LucideIcons.plus,
+                            outlined: following,
+                            onTap: toggleFollow,
+                          ),
+                          if (hiring.isNotEmpty)
+                            DeskPillButton(
+                              'Open roles',
+                              outlined: true,
+                              onTap: _toHiring,
+                            ),
+                        ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.gutter + 8,
+                  24,
+                  AppSpace.gutter + 8,
+                  48,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: panel,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     double scrolled() =>
         _scroll.hasClients ? _scroll.offset.clamp(0.0, heroH) : 0.0;
@@ -304,185 +561,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                         bottom: widget.manage
                             ? GlassTabBar.clearance + media.padding.bottom
                             : 40 + media.padding.bottom,
-                        children: blocked
-                            ? [
-                                Text(
-                                  'You blocked ${org.name}',
-                                  style: AppText.sectionTitle,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Unblock from More to see their work and roles again.',
-                                  style: AppText.meta,
-                                ),
-                                const SizedBox(height: 12),
-                                AppButton(
-                                  'Unblock',
-                                  variant: ButtonVariant.outline,
-                                  onTap: () => ref
-                                      .read(blockedProvider.notifier)
-                                      .unblock(org.id),
-                                ),
-                              ]
-                            : [
-                                if (widget.manage)
-                                  _ManagePanel(
-                                    orgId: org.id,
-                                    interested: interested,
-                                    pending: pending,
-                                  ),
-                                if (projects.isEmpty) ...[
-                                  const Text(
-                                    'Nothing public yet',
-                                    style: AppText.sectionTitle,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    widget.manage
-                                        ? 'Projects appear here once you share them on Art and Artist.'
-                                        : "${org.name} hasn't shared any projects yet.",
-                                    style: AppText.meta,
-                                  ),
-                                ],
-                                if (making.isNotEmpty)
-                                  PSection(
-                                    title: 'Now making',
-                                    child: Column(
-                                      children: [
-                                        for (final p in making)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              bottom: 12,
-                                            ),
-                                            child: _MakingCard(
-                                              p,
-                                              manage: widget.manage,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                if (made.isNotEmpty)
-                                  PSection(
-                                    title: 'Made by us',
-                                    top: making.isEmpty ? 0 : 32,
-                                    child: SizedBox(
-                                      height: 290 * textGrow(context),
-                                      child: MouseDrag(
-                                        child: ListView.separated(
-                                          scrollDirection: Axis.horizontal,
-                                          clipBehavior: Clip.none,
-                                          itemCount: made.length,
-                                          separatorBuilder: (_, _) =>
-                                              const SizedBox(width: 12),
-                                          itemBuilder: (_, i) => _MadePoster(
-                                            made[i],
-                                            line: made[i].orgIds.first != org.id
-                                                ? '${made[i].format} · with ${c.org(made[i].orgIds.first).name}'
-                                                : made[i].format,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                if (hiring.isNotEmpty)
-                                  KeyedSubtree(
-                                    key: _hiringKey,
-                                    child: PSection(
-                                      title: 'Hiring · ${hiring.length}',
-                                      child: Column(
-                                        children: [
-                                          for (final (i, o)
-                                              in hiring.indexed) ...[
-                                            if (i > 0)
-                                              Divider(
-                                                height: 1,
-                                                color: AppColors.line,
-                                              ),
-                                            OpportunityListRow(
-                                              opportunity: o,
-                                              onTap: () => context.push(
-                                                Paths.opportunity(o.id),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                if (workedIds.isNotEmpty)
-                                  PSection(
-                                    title: 'Worked with',
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(
-                                          height: 112,
-                                          child: MouseDrag(
-                                            child: ListView.separated(
-                                              scrollDirection: Axis.horizontal,
-                                              clipBehavior: Clip.none,
-                                              itemCount: workedIds.length,
-                                              separatorBuilder: (_, _) =>
-                                                  const SizedBox(width: 8),
-                                              itemBuilder: (_, i) {
-                                                final id = workedIds[i];
-                                                final n = worked[id]!.length;
-                                                return _WorkedWith(
-                                                  personId: id,
-                                                  line: n > 1
-                                                      ? '$n films'
-                                                      : worked[id]!.first.role,
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              LucideIcons.circleCheck,
-                                              size: 13,
-                                              color: AppColors.verified,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                '${worked.length} people accepted credits on our work',
-                                                style: TextStyle(
-                                                  fontSize: 15,
-                                                  color: AppColors.text2,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                if (events.isNotEmpty)
-                                  PSection(
-                                    title: 'Upcoming events',
-                                    child: Column(
-                                      children: [
-                                        for (final e in events)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              bottom: 10,
-                                            ),
-                                            child: EventTicket(
-                                              event: e,
-                                              onTap: () => context.push(
-                                                Paths.event(e.id),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
+                        children: panel,
                       ),
                     ),
                   ],

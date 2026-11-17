@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../core/theme/text_fit.dart';
 import 'dart:async';
 
@@ -7,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/world.dart';
 import '../../shell/glass_tab_bar.dart';
+import '../../core/widgets/app_photo.dart' show Media;
+import '../../shell/desktop.dart';
 import 'discover_data.dart';
 import 'widgets/discover_header.dart';
 import 'widgets/discover_views.dart';
@@ -119,6 +122,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       DiscoverView.reviews => const ReviewsView(),
     };
 
+    if (Desktop.of(context)) return _desktop(context, view, body);
+
     return ColoredBox(
       color: AppColors.bg,
       child: SafeArea(
@@ -167,6 +172,218 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
                       child: KeyedSubtree(key: ValueKey(view), child: body),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// On a computer: the kinds of thing to find down the left, the results
+  /// in a card (the search box is in the top bar).
+  Widget _desktop(BuildContext context, DiscoverView view, Widget body) {
+    final media = MediaQuery.of(context);
+    const navW = 232.0;
+    // The page spans the window (so a dialog dims all of it); the columns
+    // keep to the site's width in the middle.
+    final width = math.min(contentWidth, media.size.width - deskGap * 2);
+    final mainW = width - navW - deskGap;
+    final query = ref.watch(discoverQueryProvider);
+    final where = view == DiscoverView.all
+        ? 'everything'
+        : view.label.toLowerCase();
+    final title = query.isNotEmpty
+        ? 'Results for “$query”'
+        : view == DiscoverView.all
+        ? 'Discover'
+        : view.label;
+    return Center(
+      child: SizedBox(
+        width: width,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: navW,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: deskGap),
+                child: DeskCard(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final v in DiscoverView.values)
+                        _DeskViewItem(
+                          view: v,
+                          on: v == view,
+                          onTap: () =>
+                              ref.read(discoverViewProvider.notifier).set(v),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: deskGap),
+            SizedBox(
+              width: mainW,
+              child: MediaQuery(
+                data: media.copyWith(size: Size(mainW, media.size.height)),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: deskGap),
+                    child: DeskCard(
+                      clip: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpace.gutter,
+                              20,
+                              AppSpace.gutter,
+                              14,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.text,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        query.isNotEmpty
+                                            ? 'In $where'
+                                            : view.placeholder.replaceFirst(
+                                                'Search',
+                                                'Find',
+                                              ),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: AppColors.text2,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (query.isNotEmpty)
+                                  DeskPillButton(
+                                    'Clear search',
+                                    outlined: true,
+                                    onTap: () => ref
+                                        .read(discoverQueryProvider.notifier)
+                                        .set(''),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Divider(height: 1, color: AppColors.line),
+                          const SizedBox(height: 14),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            child: KeyedSubtree(
+                              key: ValueKey(view),
+                              child: body,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One kind of thing to find, down the left of Discover on a computer.
+class _DeskViewItem extends StatefulWidget {
+  const _DeskViewItem({
+    required this.view,
+    required this.on,
+    required this.onTap,
+  });
+
+  final DiscoverView view;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  State<_DeskViewItem> createState() => _DeskViewItemState();
+}
+
+class _DeskViewItemState extends State<_DeskViewItem> {
+  var _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.on;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: widget.view.label,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 100),
+            height: 48,
+            padding: const EdgeInsets.only(left: 13, right: 12),
+            decoration: BoxDecoration(
+              color: on
+                  ? AppColors.fill
+                  : _hover
+                  ? AppColors.surface2
+                  : Colors.transparent,
+              border: Border(
+                left: BorderSide(
+                  color: on ? AppColors.brand : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Image.asset(
+                  Media.asset(widget.view.icon),
+                  width: 28,
+                  height: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.view == DiscoverView.all
+                        ? 'Everything'
+                        : widget.view.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: AppColors.text,
                     ),
                   ),
                 ),
