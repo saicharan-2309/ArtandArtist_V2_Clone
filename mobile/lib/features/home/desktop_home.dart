@@ -250,103 +250,110 @@ class _DesktopHomeState extends ConsumerState<DesktopHome> {
     }
     stream.addAll(extras.skip(e));
 
-    Widget column(double w, List<Widget> children) => SizedBox(
-      width: w,
-      child: MediaQuery(
-        data: media.copyWith(size: Size(w, media.size.height)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    );
-
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: SingleChildScrollView(
+    // Each column scrolls on its own, under the pointer: the feed runs on
+    // while the side columns stop at their last card.
+    Widget column(double w, List<Widget> children, {bool side = true}) {
+      Widget list = ListView(
+        primary: false,
         padding: const EdgeInsets.symmetric(vertical: deskGap),
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (left) ...[
-                column(DesktopHome.leftW, const [
-                  _MeCard(),
-                  SizedBox(height: 12),
-                  _Shortcuts(),
-                ]),
-                const SizedBox(width: deskGap),
-              ],
-              column(centreW, [const _Composer(), ...stream]),
-              const SizedBox(width: deskGap),
-              column(DesktopHome.rightW, [
-                const _GetStarted(),
-                if (feed.opportunities.isNotEmpty) ...[
-                  DeskCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        DeskCardHead(
-                          'Roles for you',
-                          onAction: () => _discover(DiscoverView.opportunities),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: Column(
-                            children: [
-                              for (final o in feed.opportunities.take(4)) ...[
-                                OpportunityRow(
-                                  opportunity: o,
-                                  owner: catalog.ownerName(
-                                    o.orgId ?? o.authorId!,
-                                  ),
-                                  onTap: () =>
-                                      context.push(Paths.opportunity(o.id)),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (feed.peopleNear.isNotEmpty) ...[
-                  DeskCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        DeskCardHead(
-                          'People near you',
-                          subtitle: feed.city.isEmpty
-                              ? null
-                              : 'In ${feed.city}',
-                          onAction: () => _discover(DiscoverView.people),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                          child: Column(
-                            children: [
-                              for (final p in feed.peopleNear.take(5))
-                                DeskPersonRow(person: p),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                _Browse(onOpen: _discover),
-                const SizedBox(height: 16),
-                SiteFooter(router: GoRouter.of(context)),
-              ]),
-            ],
-          ),
+        children: children,
+      );
+      if (side) {
+        list = ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: list,
+        );
+      } else {
+        list = NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: list,
+        );
+      }
+      return SizedBox(
+        width: w,
+        child: MediaQuery(
+          data: media.copyWith(size: Size(w, media.size.height)),
+          child: list,
         ),
+      );
+    }
+
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (left) ...[
+            column(DesktopHome.leftW, const [
+              _MeCard(),
+              SizedBox(height: 12),
+              _Shortcuts(),
+            ]),
+            const SizedBox(width: deskGap),
+          ],
+          column(centreW, [const _Composer(), ...stream], side: false),
+          const SizedBox(width: deskGap),
+          column(DesktopHome.rightW, [
+            const _GetStarted(),
+            if (feed.opportunities.isNotEmpty) ...[
+              DeskCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DeskCardHead(
+                      'Roles for you',
+                      onAction: () => _discover(DiscoverView.opportunities),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Column(
+                        children: [
+                          for (final o in feed.opportunities.take(4)) ...[
+                            OpportunityRow(
+                              opportunity: o,
+                              owner: catalog.ownerName(o.orgId ?? o.authorId!),
+                              onTap: () =>
+                                  context.push(Paths.opportunity(o.id)),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (feed.peopleNear.isNotEmpty) ...[
+              DeskCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DeskCardHead(
+                      'People near you',
+                      subtitle: feed.city.isEmpty ? null : 'In ${feed.city}',
+                      onAction: () => _discover(DiscoverView.people),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Column(
+                        children: [
+                          for (final p in feed.peopleNear.take(5))
+                            DeskPersonRow(person: p),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            _Browse(onOpen: _discover),
+            const SizedBox(height: 16),
+            SiteFooter(router: GoRouter.of(context)),
+          ]),
+        ],
       ),
     );
   }
