@@ -161,19 +161,21 @@ class _Chips extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: SizedBox(
         height: 36,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-          itemCount: InboxFilter.values.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final f = InboxFilter.values[i];
-            return _PillChip(
-              label: f.label,
-              on: f == current,
-              onTap: () => ref.read(inboxFilterProvider.notifier).set(f),
-            );
-          },
+        child: MouseDrag(
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            itemCount: InboxFilter.values.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final f = InboxFilter.values[i];
+              return _PillChip(
+                label: f.label,
+                on: f == current,
+                onTap: () => ref.read(inboxFilterProvider.notifier).set(f),
+              );
+            },
+          ),
         ),
       ),
     );

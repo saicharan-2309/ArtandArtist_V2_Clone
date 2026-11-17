@@ -33,6 +33,7 @@ import 'org_screen.dart';
 import 'profile_data.dart';
 import 'profile_sheets.dart';
 import 'widgets/profile_widgets.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// The viewer's own profile (Profile tab).
 class MyProfileScreen extends ConsumerWidget {
@@ -581,14 +582,16 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 )
               : SizedBox(
                   height: 140 * textGrow(context),
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    itemCount: reviews.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) => ProfileReviewCard(
-                      projectId: reviews[i].$1,
-                      review: reviews[i].$2,
+                  child: MouseDrag(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemCount: reviews.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => ProfileReviewCard(
+                        projectId: reviews[i].$1,
+                        review: reviews[i].$2,
+                      ),
                     ),
                   ),
                 ),

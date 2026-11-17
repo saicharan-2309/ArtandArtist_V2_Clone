@@ -11,6 +11,7 @@ import '../../data/catalog.dart';
 import '../../data/saved.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../profile/widgets/profile_widgets.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 enum _Kind { all, people, opportunities, projects, events, posts }
 
@@ -114,26 +115,30 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           ),
           SizedBox(
             height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-              children: [
-                for (final (k, label) in [
-                  (_Kind.all, 'All'),
-                  (_Kind.people, 'People'),
-                  (_Kind.opportunities, 'Opportunities'),
-                  (_Kind.projects, 'Projects'),
-                  if (events.isNotEmpty) (_Kind.events, 'Events'),
-                  (_Kind.posts, 'Posts'),
-                ]) ...[
-                  PillChip(
-                    label: label,
-                    on: _k == k,
-                    onTap: () => setState(() => _k = k),
-                  ),
-                  const SizedBox(width: 8),
+            child: MouseDrag(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.gutter,
+                ),
+                children: [
+                  for (final (k, label) in [
+                    (_Kind.all, 'All'),
+                    (_Kind.people, 'People'),
+                    (_Kind.opportunities, 'Opportunities'),
+                    (_Kind.projects, 'Projects'),
+                    if (events.isNotEmpty) (_Kind.events, 'Events'),
+                    (_Kind.posts, 'Posts'),
+                  ]) ...[
+                    PillChip(
+                      label: label,
+                      on: _k == k,
+                      onTap: () => setState(() => _k = k),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           Padding(

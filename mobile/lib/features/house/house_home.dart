@@ -25,6 +25,7 @@ import '../notifications/notifications_data.dart';
 import '../notifications/notifications_sheet.dart';
 import 'house_routes.dart';
 import 'identity_sheet.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// Something waiting on the house (`b9`).
 class Decision {
@@ -595,23 +596,25 @@ class _Rail extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    physics: SnapPhysics(extent: item + gap),
-    padding: EdgeInsets.fromLTRB(
-      AppSpace.gutter,
-      0,
-      AppSpace.gutter + gap + tail,
-      8,
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, w) in children.indexed) ...[
-          if (i > 0) SizedBox(width: gap),
-          w,
+  Widget build(BuildContext context) => MouseDrag(
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: SnapPhysics(extent: item + gap),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        0,
+        AppSpace.gutter + gap + tail,
+        8,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, w) in children.indexed) ...[
+            if (i > 0) SizedBox(width: gap),
+            w,
+          ],
         ],
-      ],
+      ),
     ),
   );
 }

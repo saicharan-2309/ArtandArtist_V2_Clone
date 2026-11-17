@@ -884,22 +884,24 @@ class CreditShelf extends ConsumerWidget {
             // `(100% + gutter - 24px) / 2.4` of the section's width.
             final w = (box.maxWidth + AppSpace.gutter - 24) / 2.4;
             // As tall as the tallest card, so wrapped titles fit.
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.only(top: 2, bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, c) in credits.take(6).indexed) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    CreditPosterCard(
-                      credit: c,
-                      width: w,
-                      onTap: () => context.push(Paths.project(c.project.id)),
-                    ),
+            return MouseDrag(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, c) in credits.take(6).indexed) ...[
+                      if (i > 0) const SizedBox(width: 12),
+                      CreditPosterCard(
+                        credit: c,
+                        width: w,
+                        onTap: () => context.push(Paths.project(c.project.id)),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             );
           },

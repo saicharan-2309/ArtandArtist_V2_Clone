@@ -20,6 +20,7 @@ import '../../data/profiles.dart';
 import '../../data/user_content.dart';
 import '../profile/profile_data.dart';
 import 'compose_frame.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// Up to ten photos or videos in a post (`Bh`).
 const _maxMedia = 10;
@@ -274,47 +275,49 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
             if (_items.isNotEmpty) ...[
               SizedBox(
                 height: 120,
-                child: ReorderableListView(
-                  scrollDirection: Axis.horizontal,
-                  buildDefaultDragHandles: false,
-                  onReorderItem: (a, b) =>
-                      setState(() => _items.insert(b, _items.removeAt(a))),
-                  footer: _full
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Semantics(
-                            button: true,
-                            label: 'Add more photos or video',
-                            child: GestureDetector(
-                              onTap: _pickMedia,
-                              child: Container(
-                                width: 96,
-                                decoration: BoxDecoration(
-                                  color: AppColors.fill,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadii.m,
+                child: MouseDrag(
+                  child: ReorderableListView(
+                    scrollDirection: Axis.horizontal,
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (a, b) =>
+                        setState(() => _items.insert(b, _items.removeAt(a))),
+                    footer: _full
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Semantics(
+                              button: true,
+                              label: 'Add more photos or video',
+                              child: GestureDetector(
+                                onTap: _pickMedia,
+                                child: Container(
+                                  width: 96,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.fill,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadii.m,
+                                    ),
                                   ),
+                                  child: const Icon(LucideIcons.plus, size: 22),
                                 ),
-                                child: const Icon(LucideIcons.plus, size: 22),
                               ),
                             ),
                           ),
-                        ),
-                  children: [
-                    for (final (i, item) in _items.indexed)
-                      ReorderableDelayedDragStartListener(
-                        key: ObjectKey(item),
-                        index: i,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(
-                            onTap: () => _preview(i),
-                            child: _Tile(item),
+                    children: [
+                      for (final (i, item) in _items.indexed)
+                        ReorderableDelayedDragStartListener(
+                          key: ObjectKey(item),
+                          index: i,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => _preview(i),
+                              child: _Tile(item),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

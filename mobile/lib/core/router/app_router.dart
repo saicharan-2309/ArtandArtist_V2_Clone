@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../data/world.dart';
 import '../widgets/needs_loading.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -34,6 +36,7 @@ import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_route.dart';
 import '../../shell/app_shell.dart';
+import '../../shell/desktop.dart' show Desktop;
 
 GoRoute _page(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, builder: (_, s) => build(s));
@@ -47,22 +50,71 @@ GoRoute _loaded(
   Widget Function(String id) build,
 ) => _page(path, (s) => NeedsLoading(kind, _id(s), child: build(_id(s))));
 
-/// Composers rise from the bottom, like the prototype's sheets.
+/// Composers rise from the bottom, like the prototype's sheets; on a
+/// desktop they open as a dialog over the page.
 GoRoute _compose(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(
       path: path,
-      pageBuilder: (_, s) => CustomTransitionPage<void>(
-        key: s.pageKey,
-        child: build(s),
-        transitionDuration: const Duration(milliseconds: 320),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
-        transitionsBuilder: (_, a, _, child) => SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 1),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-          child: child,
-        ),
+      pageBuilder: (context, s) => Desktop.of(context)
+          ? _composeDialog(s, build(s))
+          : CustomTransitionPage<void>(
+              key: s.pageKey,
+              child: build(s),
+              transitionDuration: const Duration(milliseconds: 320),
+              reverseTransitionDuration: const Duration(milliseconds: 240),
+              transitionsBuilder: (_, a, _, child) => SlideTransition(
+                position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+                    .animate(
+                      CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
+                    ),
+                child: child,
+              ),
+            ),
+    );
+
+Page<void> _composeDialog(GoRouterState s, Widget child) =>
+    CustomTransitionPage<void>(
+      key: s.pageKey,
+      opaque: false,
+      // Closing asks first when something's been written, so a stray
+      // click outside doesn't throw it away.
+      barrierDismissible: false,
+      barrierColor: const Color(0x80000000),
+      transitionDuration: const Duration(milliseconds: 200),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      transitionsBuilder: (_, a, _, child) {
+        final curved = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.96, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+      child: Builder(
+        builder: (context) {
+          final media = MediaQuery.of(context);
+          final w = math.min(680.0, media.size.width - 48);
+          final h = math.min(860.0, media.size.height * 0.9);
+          return Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                width: w,
+                height: h,
+                child: MediaQuery(
+                  data: media.copyWith(
+                    size: Size(w, h),
+                    padding: EdgeInsets.zero,
+                    viewPadding: EdgeInsets.zero,
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
 

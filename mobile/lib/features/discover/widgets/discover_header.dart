@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_photo.dart';
 import '../discover_data.dart';
+import '../../../shell/desktop.dart' show MouseDrag;
 
 /// Sticky search field plus the object-chip row (`.search-wrap`), pinned
 /// under the large "Discover" title as the page scrolls.
@@ -174,24 +175,26 @@ class _Chips extends ConsumerWidget {
     final current = ref.watch(discoverViewProvider);
     return SizedBox(
       height: 107 * textGrow(context),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          4,
-          AppSpace.gutter,
-          14,
+      child: MouseDrag(
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            4,
+            AppSpace.gutter,
+            14,
+          ),
+          itemCount: DiscoverView.values.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (context, i) {
+            final v = DiscoverView.values[i];
+            return _ObjectChip(
+              view: v,
+              on: v == current,
+              onTap: () => ref.read(discoverViewProvider.notifier).set(v),
+            );
+          },
         ),
-        itemCount: DiscoverView.values.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final v = DiscoverView.values[i];
-          return _ObjectChip(
-            view: v,
-            on: v == current,
-            onTap: () => ref.read(discoverViewProvider.notifier).set(v),
-          );
-        },
       ),
     );
   }

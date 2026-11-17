@@ -16,6 +16,7 @@ import '../../data/models.dart';
 import '../../data/user_content.dart';
 import '../profile/profile_data.dart';
 import 'compose_frame.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// "Looking for someone": an independent collaboration post
 /// (`composeCollab`).
@@ -255,19 +256,21 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
               const SizedBox(height: 12),
               SizedBox(
                 height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final r in _roles) ...[
-                      PillChip(
-                        label: r,
-                        bold: true,
-                        on: _role.text == r,
-                        onTap: () => _role.text = r,
-                      ),
-                      const SizedBox(width: 8),
+                child: MouseDrag(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final r in _roles) ...[
+                        PillChip(
+                          label: r,
+                          bold: true,
+                          on: _role.text == r,
+                          onTap: () => _role.text = r,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

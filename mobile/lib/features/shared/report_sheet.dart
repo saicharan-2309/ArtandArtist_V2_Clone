@@ -19,6 +19,7 @@ import '../../core/widgets/form_bits.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../discover/discover_data.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// Reasons by what is reported (`UO`, `zO`, `OO`).
 const _reasons = [
@@ -367,49 +368,51 @@ Future<void> showShareSheet(
         const SizedBox(height: 14),
         SizedBox(
           height: 86,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-            itemCount: people.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 18),
-            itemBuilder: (_, i) {
-              final p = people[i];
-              return GestureDetector(
-                onTap: () {
-                  final convos = ref.read(conversationsProvider.notifier);
-                  final id = convos.start(
-                    p.id,
-                    const ThreadContext(
-                      ThreadKind.direct,
-                      'Direct',
-                      'Direct message',
-                      refId: 'direct',
-                    ),
-                  );
-                  convos.send(id, '$label · $url');
-                  Navigator.pop(sheet);
-                  showToast(context, 'Sent to ${p.name.split(' ').first}');
-                },
-                child: SizedBox(
-                  width: 62,
-                  child: Column(
-                    children: [
-                      Avatar(p.photo, size: 52, initials: p.initials),
-                      const SizedBox(height: 8),
-                      Text(
-                        p.name.split(' ').first,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
+          child: MouseDrag(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+              itemCount: people.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 18),
+              itemBuilder: (_, i) {
+                final p = people[i];
+                return GestureDetector(
+                  onTap: () {
+                    final convos = ref.read(conversationsProvider.notifier);
+                    final id = convos.start(
+                      p.id,
+                      const ThreadContext(
+                        ThreadKind.direct,
+                        'Direct',
+                        'Direct message',
+                        refId: 'direct',
                       ),
-                    ],
+                    );
+                    convos.send(id, '$label · $url');
+                    Navigator.pop(sheet);
+                    showToast(context, 'Sent to ${p.name.split(' ').first}');
+                  },
+                  child: SizedBox(
+                    width: 62,
+                    child: Column(
+                      children: [
+                        Avatar(p.photo, size: 52, initials: p.initials),
+                        const SizedBox(height: 8),
+                        Text(
+                          p.name.split(' ').first,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: 12),

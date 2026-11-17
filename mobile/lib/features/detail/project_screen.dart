@@ -26,6 +26,7 @@ import '../../data/sample_data.dart';
 import '../discover/widgets/discover_tiles.dart';
 import '../shared/report_sheet.dart';
 import '../create/independent_project_screen.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 const _amber = Color(0xFFA8620A);
 
@@ -447,19 +448,21 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               ),
                             ),
                             // As tall as the tallest card (`.wp-buzz`).
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              clipBehavior: Clip.none,
-                              child: IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (final (i, r) in buzz.indexed) ...[
-                                      if (i > 0) const SizedBox(width: 12),
-                                      _BuzzCard(r),
+                            MouseDrag(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                clipBehavior: Clip.none,
+                                child: IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final (i, r) in buzz.indexed) ...[
+                                        if (i > 0) const SizedBox(width: 12),
+                                        _BuzzCard(r),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),

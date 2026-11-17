@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,12 @@ const desktopPage = 760.0;
 const widePage = 1120.0;
 
 /// Whether the desktop layout is showing.
-bool desktopLayout(Size screen) => kIsWeb && screen.width >= desktopWidth;
+bool desktopLayout(Size screen) =>
+    (kIsWeb || debugDesktop) && screen.width >= desktopWidth;
+
+/// Lets tests (which don't run in a browser) see the desktop layout.
+@visibleForTesting
+bool debugDesktop = false;
 
 /// Marks everything inside the desktop frame, so a screen can lay itself
 /// out for it (the inbox shows the open chat beside the list, for one).
@@ -101,6 +107,8 @@ class DesktopFrame extends ConsumerWidget {
                   builder: (context, _) {
                     final path = _path(router);
                     final wide =
+                        path == '/home' ||
+                        path == '/discover' ||
                         path.startsWith('/inbox') ||
                         path.startsWith('/conversation') ||
                         path.startsWith('/settings');
@@ -146,13 +154,20 @@ class DesktopFrame extends ConsumerWidget {
   }
 }
 
-/// The address of the page on top (a pushed page's own, not the tab under it).
+/// The address of the page on top (a pushed page's own, not the tab under
+/// it). A composer is a dialog over a page, so it's the page's.
 String _path(GoRouter router) {
   final config = router.routerDelegate.currentConfiguration;
   final last = config.isEmpty ? null : config.last;
-  if (last is ImperativeRouteMatch) return last.matches.uri.path;
-  return config.uri.path;
+  final path = last is ImperativeRouteMatch
+      ? last.matches.uri.path
+      : config.uri.path;
+  if (path.startsWith('/compose')) return _under;
+  return _under = path;
 }
+
+/// The last page that wasn't a composer.
+String _under = '/home';
 
 class _Sidebar extends ConsumerWidget {
   const _Sidebar({required this.router});
@@ -399,4 +414,82 @@ class _InAppMarkerState extends ConsumerState<InAppMarker> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// How many columns a list gets on a desktop page: as many as fit at
+/// [minWidth] each (one on a phone).
+int desktopColumns(BuildContext context, {double minWidth = 340}) {
+  if (!Desktop.of(context)) return 1;
+  final inner = MediaQuery.sizeOf(context).width - AppSpace.gutter * 2;
+  return math.max(1, (inner / minWidth).floor());
+}
+
+/// [children] in rows of [columns], each the same width; with
+/// [divided], a hairline between rows (as the phone's lists have).
+class ColumnRows extends StatelessWidget {
+  const ColumnRows({
+    required this.columns,
+    required this.children,
+    this.gap = 24,
+    this.runGap = 0,
+    this.divided = false,
+    super.key,
+  });
+
+  final int columns;
+  final List<Widget> children;
+  final double gap;
+  final double runGap;
+  final bool divided;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [
+      for (var i = 0; i < children.length; i += columns)
+        children.skip(i).take(columns).toList(),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0 && divided)
+            Divider(height: 1, thickness: 1, color: AppColors.line),
+          if (i > 0 && runGap > 0) SizedBox(height: runGap),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var k = 0; k < columns; k++) ...[
+                if (k > 0) SizedBox(width: gap),
+                Expanded(child: k < row.length ? row[k] : const SizedBox()),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Lets a mouse drag sideways rails on the web (Flutter only drags with
+/// touch by default, and a mouse wheel scrolls up and down).
+class MouseDrag extends StatelessWidget {
+  const MouseDrag({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!kIsWeb) return child;
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.trackpad,
+          PointerDeviceKind.stylus,
+        },
+      ),
+      child: child,
+    );
+  }
 }

@@ -1,4 +1,6 @@
 import '../../../core/theme/text_fit.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,7 @@ import '../../home/widgets/home_cards.dart' show PersonCard, Rail;
 import '../discover_data.dart';
 import 'discover_tiles.dart';
 import 'filter_bar.dart';
+import '../../../shell/desktop.dart' show ColumnRows, Desktop, desktopColumns;
 
 const _sectionTitle = TextStyle(
   fontSize: 22,
@@ -80,16 +83,21 @@ class _Divided extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On a desktop, rows side by side.
+    final columns = desktopColumns(context, minWidth: 420);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
-            children[i],
-          ],
-        ],
-      ),
+      child: columns > 1
+          ? ColumnRows(columns: columns, divided: true, children: children)
+          : Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, thickness: 1, color: AppColors.line),
+                  children[i],
+                ],
+              ],
+            ),
     );
   }
 }
@@ -116,6 +124,30 @@ class _Empty extends StatelessWidget {
         ],
       ],
     ),
+  );
+}
+
+/// Event tickets, side by side on a desktop.
+Widget _tickets(BuildContext context, List<AppEvent> events) {
+  final columns = desktopColumns(context, minWidth: 440);
+  if (columns > 1) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ColumnRows(
+        columns: columns,
+        gap: 14,
+        runGap: 14,
+        children: [for (final e in events) EventTicket(event: e)],
+      ),
+    );
+  }
+  return Column(
+    children: [
+      for (final e in events) ...[
+        EventTicket(event: e),
+        const SizedBox(height: 10),
+      ],
+    ],
   );
 }
 
@@ -205,14 +237,7 @@ class AllView extends ConsumerWidget {
           onSeeAll: () => go(DiscoverView.events),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-            child: Column(
-              children: [
-                for (final e in events) ...[
-                  EventTicket(event: e),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
+            child: Column(children: [_tickets(context, events)]),
           ),
         ),
       if (opps.isNotEmpty)
@@ -241,7 +266,29 @@ class PostsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cols = ref.watch(discoverDataProvider).postColumns;
+    final two = ref.watch(discoverDataProvider).postColumns;
+    // On a desktop, the same order dealt across more columns.
+    final n = desktopColumns(context, minWidth: 240);
+    final cols = n <= 2
+        ? two
+        : () {
+            final order = [
+              for (
+                var i = 0;
+                i < two.map((c) => c.length).fold(0, math.max);
+                i++
+              )
+                for (final c in two)
+                  if (i < c.length) c[i],
+            ];
+            return [
+              for (var k = 0; k < n; k++)
+                [
+                  for (final (i, p) in order.indexed)
+                    if (i % n == k) p,
+                ],
+            ];
+          }();
     final craft = ref.watch(discoverFacetsProvider)['posts.craft'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -530,10 +577,9 @@ class ProjectsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projects = ref.watch(discoverDataProvider).projects;
-    final rows = [
-      for (var i = 0; i < projects.length; i += 2)
-        projects.skip(i).take(2).toList(),
-    ];
+    final perRow = Desktop.of(context)
+        ? desktopColumns(context, minWidth: 190)
+        : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -553,24 +599,14 @@ class ProjectsView extends ConsumerWidget {
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-            child: Column(
-              children: [
-                for (final row in rows) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: PosterItem(project: row[0])),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: row.length > 1
-                            ? PosterItem(project: row[1])
-                            : const SizedBox(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                ],
-              ],
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: ColumnRows(
+                columns: perRow,
+                gap: 14,
+                runGap: 24,
+                children: [for (final p in projects) PosterItem(project: p)],
+              ),
             ),
           ),
       ],
@@ -618,14 +654,7 @@ class EventsView extends ConsumerWidget {
               AppSpace.gutter,
               0,
             ),
-            child: Column(
-              children: [
-                for (final e in events) ...[
-                  EventTicket(event: e),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
+            child: Column(children: [_tickets(context, events)]),
           ),
       ],
     );
@@ -687,16 +716,17 @@ class ReviewsView extends ConsumerWidget {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-              child: Column(
+              child: ColumnRows(
+                columns: desktopColumns(context, minWidth: 420),
+                gap: 14,
+                runGap: 8,
                 children: [
-                  for (final (i, p) in top.indexed) ...[
+                  for (final (i, p) in top.indexed)
                     RankRow(rank: i + 1, project: p),
-                    const SizedBox(height: 8),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 14),
           ],
           if (recent.isNotEmpty) ...[
             const SizedBox(height: AppSpace.section),
@@ -704,30 +734,38 @@ class ReviewsView extends ConsumerWidget {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: ColumnRows(
+                columns: desktopColumns(context, minWidth: 420),
+                gap: 14,
                 children: [
-                  for (final (project, review) in recent) ...[
-                    SizedBox(
-                      height: 32,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          project.title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                  for (final (project, review) in recent)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 32,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              project.title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        ReviewCard(
+                          review: review,
+                          age: DiscoverData.reviewAge(
+                            review,
+                            project.releaseDate,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    ReviewCard(
-                      review: review,
-                      age: DiscoverData.reviewAge(review, project.releaseDate),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
                 ],
               ),
             ),

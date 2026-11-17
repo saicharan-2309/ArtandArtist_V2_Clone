@@ -16,6 +16,8 @@ import '../detail/project_screen.dart';
 import '../discover/discover_data.dart';
 import '../notifications/notifications_data.dart';
 import '../notifications/notifications_sheet.dart';
+import '../../shell/desktop.dart' show Desktop;
+import '../discover/widgets/discover_tiles.dart' show PersonListRow;
 import 'home_feed.dart';
 import 'widgets/home_cards.dart';
 import 'widgets/home_top.dart';
@@ -42,9 +44,15 @@ class HomeScreen extends ConsumerWidget {
     final catalog = ref.watch(catalogProvider);
     final myRatings = ref.watch(myRatingsProvider);
     final insets = MediaQuery.paddingOf(context);
+    // On a desktop the page is wide: the feed keeps a readable column and
+    // roles and people sit in a column on the right.
+    final desk = Desktop.of(context);
+    final pageW = MediaQuery.sizeOf(context).width;
+    const sideW = 380.0;
+    final mainW = desk ? pageW - sideW - 1 : pageW;
     // Rail cards are a share of the scroller's inner width, as in the
     // prototype's `flex: 0 0 min(88%, 340px)` and friends.
-    final inner = MediaQuery.sizeOf(context).width - AppSpace.gutter * 2;
+    final inner = mainW - AppSpace.gutter * 2;
     final netW = (inner * 0.88).clamp(0.0, 340.0);
     final soonW = (inner * 0.76).clamp(0.0, 300.0);
     final filmW = (inner * 0.88).clamp(0.0, 350.0);
@@ -116,14 +124,59 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                HomeHeader(
-                  city: feed.city,
-                  unread: ref.watch(unreadNotificationsProvider),
-                  onBell: () => showNotificationsSheet(context),
-                ),
+            _layout(
+              context,
+              desk: desk,
+              mainW: mainW,
+              sideW: sideW,
+              header: HomeHeader(
+                city: feed.city,
+                unread: ref.watch(unreadNotificationsProvider),
+                onBell: () => showNotificationsSheet(context),
+              ),
+              side: [
+                if (feed.opportunities.isNotEmpty)
+                  section(
+                    'Opportunities for you',
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.gutter,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final o in feed.opportunities) ...[
+                            OpportunityRow(
+                              opportunity: o,
+                              owner: catalog.ownerName(o.orgId ?? o.authorId!),
+                              onTap: () =>
+                                  context.push(Paths.opportunity(o.id)),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ],
+                      ),
+                    ),
+                    onSeeAll: () => discover(DiscoverView.opportunities),
+                    top: 18,
+                  ),
+                if (feed.peopleNear.isNotEmpty)
+                  section(
+                    'People near you',
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.gutter,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final p in feed.peopleNear.take(6))
+                            PersonListRow(person: p),
+                        ],
+                      ),
+                    ),
+                    onSeeAll: () => discover(DiscoverView.people),
+                  ),
+              ],
+              body: [
                 HomeTiles(
                   onOpen: (k) => discover(switch (k) {
                     'roles' => DiscoverView.opportunities,
@@ -140,7 +193,7 @@ class HomeScreen extends ConsumerWidget {
                   top: 18,
                   show: feed.week.isNotEmpty,
                 ),
-                if (feed.opportunities.isNotEmpty)
+                if (!desk && feed.opportunities.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpace.section),
                     child: Column(
@@ -303,7 +356,7 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                   onSeeAll: () => discover(DiscoverView.people),
-                  show: feed.peopleNear.isNotEmpty,
+                  show: !desk && feed.peopleNear.isNotEmpty,
                 ),
                 KeepExploring(
                   onOpen: (c) => discover(switch (c) {
@@ -318,6 +371,62 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// The header, then the feed; on a desktop the feed and the side column
+  /// side by side, each told its own width.
+  static Widget _layout(
+    BuildContext context, {
+    required bool desk,
+    required double mainW,
+    required double sideW,
+    required Widget header,
+    required List<Widget> body,
+    required List<Widget> side,
+  }) {
+    if (!desk) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [header, ...body],
+      );
+    }
+    final media = MediaQuery.of(context);
+    Widget sized(double w, Widget child) => SizedBox(
+      width: w,
+      child: MediaQuery(
+        data: media.copyWith(size: Size(w, media.size.height)),
+        child: child,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            sized(
+              mainW,
+              // Rails scroll past their edge; not into the side column.
+              ClipRect(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: body,
+                ),
+              ),
+            ),
+            const SizedBox(width: 1),
+            sized(
+              sideW,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: side,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

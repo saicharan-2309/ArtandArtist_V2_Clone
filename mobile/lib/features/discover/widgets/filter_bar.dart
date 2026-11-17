@@ -8,6 +8,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/form_bits.dart';
 import '../../../core/widgets/pressable.dart';
 import '../discover_data.dart';
+import '../../../shell/desktop.dart' show MouseDrag;
 
 /// A facet that picks one value from a list ("Any craft ▾").
 class Facet {
@@ -116,16 +117,18 @@ class FilterBar extends ConsumerWidget {
     return SizedBox(
       height: 36,
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: constraints.maxWidth - AppSpace.gutter * 2,
-            ),
-            child: IntrinsicWidth(
-              child: Row(
-                children: _chips(context, ref, selected, notifier, moreOn),
+        builder: (context, constraints) => MouseDrag(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.maxWidth - AppSpace.gutter * 2,
+              ),
+              child: IntrinsicWidth(
+                child: Row(
+                  children: _chips(context, ref, selected, notifier, moreOn),
+                ),
               ),
             ),
           ),

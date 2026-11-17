@@ -13,6 +13,7 @@ import '../../data/house.dart';
 import '../house/house_routes.dart';
 import '../inbox/inbox_sheets.dart';
 import 'notifications_data.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// New, earlier and network activity in one tall sheet (`notifications`).
 Future<void> showNotificationsSheet(BuildContext context) => showAppSheet<void>(
@@ -130,20 +131,22 @@ class _BodyState extends ConsumerState<_Body> {
         if (whos.length > 1) ...[
           SizedBox(
             height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final w in [...whos, 'all']) ...[
-                  PillChip(
-                    label: newFor(w) > 0 && w != _who
-                        ? '${label(w)} · ${newFor(w)}'
-                        : label(w),
-                    on: _who == w,
-                    onTap: () => setState(() => _who = w),
-                  ),
-                  const SizedBox(width: 8),
+            child: MouseDrag(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final w in [...whos, 'all']) ...[
+                    PillChip(
+                      label: newFor(w) > 0 && w != _who
+                          ? '${label(w)} · ${newFor(w)}'
+                          : label(w),
+                      on: _who == w,
+                      onTap: () => setState(() => _who = w),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),

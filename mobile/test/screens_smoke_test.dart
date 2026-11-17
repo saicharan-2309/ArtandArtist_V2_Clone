@@ -11,6 +11,7 @@ import 'package:artonym/core/theme/appearance.dart';
 import 'package:artonym/core/theme/tokens.dart';
 import 'package:artonym/data/house.dart';
 import 'package:artonym/data/sample_data.dart';
+import 'package:artonym/shell/desktop.dart' show debugDesktop;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show DiagnosticsDebugCreator;
 import 'package:flutter/services.dart';
@@ -138,15 +139,6 @@ void main() {
     }
     expect(container.read(appearanceProvider), appearance);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const ArtonymApp(),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    final router = container.read(routerProvider);
-
     // Collect every problem so one run lists them all.
     final problems = <String>[];
     final previous = FlutterError.onError;
@@ -171,6 +163,15 @@ void main() {
           .join(' ');
       problems.add('$summary $where $creator');
     };
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const ArtonymApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final router = container.read(routerProvider);
+
     for (final p in [...paths, ...extra]) {
       final before = problems.length;
       router.go(p);
@@ -307,6 +308,58 @@ void main() {
         following: const {},
       ),
       personal: personal('kiran'),
+    );
+  });
+
+  // The web app on a computer: sidebar, wide pages, composers as dialogs.
+  testWidgets('every screen builds on a desktop browser (1440 × 900)', (
+    tester,
+  ) async {
+    debugDesktop = true;
+    addTearDown(() => debugDesktop = false);
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      size: const Size(1440, 900),
+      ratio: 1,
+      extra: [
+        for (final v in [
+          'posts',
+          'people',
+          'opportunities',
+          'projects',
+          'events',
+          'reviews',
+          'all',
+        ])
+          '/discover?view=$v',
+      ],
+    );
+  });
+
+  // The narrowest desktop window: Home's two columns at their tightest.
+  testWidgets('every screen builds on a desktop browser (1024 × 768)', (
+    tester,
+  ) async {
+    debugDesktop = true;
+    addTearDown(() => debugDesktop = false);
+    await visitAll(
+      tester,
+      appearance: 'Light',
+      size: const Size(1024, 768),
+      ratio: 1,
+      extra: [
+        for (final v in [
+          'posts',
+          'people',
+          'opportunities',
+          'projects',
+          'events',
+          'reviews',
+          'all',
+        ])
+          '/discover?view=$v',
+      ],
     );
   });
 

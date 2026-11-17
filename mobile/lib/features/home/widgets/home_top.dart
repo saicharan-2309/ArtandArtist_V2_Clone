@@ -13,6 +13,7 @@ import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/save_button.dart';
 import '../../../core/widgets/snap_physics.dart';
 import '../home_feed.dart';
+import '../../../shell/desktop.dart' show MouseDrag;
 
 /// Location + notifications bell (`.dh-head`).
 class HomeHeader extends StatelessWidget {
@@ -211,11 +212,16 @@ class _WeekCarouselState extends State<WeekCarousel> {
   final _controller = ScrollController();
   int _page = 0;
 
+  /// A phone's width of card; on a wide desktop column, no bigger than on
+  /// a large phone (several then show side by side).
+  static double _cardW(double width) =>
+      (width - AppSpace.gutter - _trailing).clamp(0.0, 380.0);
+
   @override
   void initState() {
     super.initState();
     _controller.addListener(() {
-      final w = context.size!.width - AppSpace.gutter - _trailing + _gap;
+      final w = _cardW(context.size!.width) + _gap;
       final p = (_controller.offset / w).round().clamp(
         0,
         widget.cards.length - 1,
@@ -234,29 +240,31 @@ class _WeekCarouselState extends State<WeekCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardW = constraints.maxWidth - AppSpace.gutter - _trailing;
+        final cardW = _cardW(constraints.maxWidth);
         final cardH = cardW * 4.7 / 4;
         return Column(
           children: [
             SizedBox(
               height: cardH + 6,
-              child: ListView.separated(
-                controller: _controller,
-                scrollDirection: Axis.horizontal,
-                physics: SnapPhysics(extent: cardW + _gap),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.gutter,
-                  2,
-                  _trailing,
-                  4,
-                ),
-                itemCount: widget.cards.length,
-                separatorBuilder: (_, _) => const SizedBox(width: _gap),
-                itemBuilder: (context, i) => SizedBox(
-                  width: cardW,
-                  child: _WeekCardView(
-                    card: widget.cards[i],
-                    onTap: () => widget.onOpen(widget.cards[i]),
+              child: MouseDrag(
+                child: ListView.separated(
+                  controller: _controller,
+                  scrollDirection: Axis.horizontal,
+                  physics: SnapPhysics(extent: cardW + _gap),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.gutter,
+                    2,
+                    _trailing,
+                    4,
+                  ),
+                  itemCount: widget.cards.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: _gap),
+                  itemBuilder: (context, i) => SizedBox(
+                    width: cardW,
+                    child: _WeekCardView(
+                      card: widget.cards[i],
+                      onTap: () => widget.onOpen(widget.cards[i]),
+                    ),
                   ),
                 ),
               ),
@@ -458,47 +466,49 @@ class ContinueStrip extends ConsumerWidget {
       label: 'Continue where you left off',
       child: SizedBox(
         height: 44,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.gutter,
-            0,
-            AppSpace.gutter,
-            4,
-          ),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final (path, lead, label) = items[i];
-            return Pressable(
-              scale: 0.97,
-              semanticLabel: 'Continue: $label',
-              onTap: () => context.push(path),
-              child: Container(
-                height: 40,
-                padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                  border: Border.all(color: AppColors.hairline),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    lead,
-                    const SizedBox(width: 8),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+        child: MouseDrag(
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              0,
+              AppSpace.gutter,
+              4,
+            ),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final (path, lead, label) = items[i];
+              return Pressable(
+                scale: 0.97,
+                semanticLabel: 'Continue: $label',
+                onTap: () => context.push(path),
+                child: Container(
+                  height: 40,
+                  padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      lead,
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

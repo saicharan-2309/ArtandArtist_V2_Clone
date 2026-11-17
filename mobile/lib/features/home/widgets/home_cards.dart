@@ -13,6 +13,7 @@ import '../../../core/widgets/save_button.dart';
 import '../../../core/widgets/snap_physics.dart';
 import '../../../core/widgets/stars.dart';
 import '../../../data/models.dart';
+import '../../../shell/desktop.dart' show MouseDrag;
 import '../home_feed.dart';
 
 /// Horizontal rail with gutter padding and snapping (`.ccards`, `.csoon` …).
@@ -41,14 +42,16 @@ class Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height + padding.vertical,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        physics: SnapPhysics(extent: itemWidth + gap),
-        padding: padding,
-        itemCount: children.length,
-        separatorBuilder: (_, _) => SizedBox(width: gap),
-        itemBuilder: (_, i) => SizedBox(width: itemWidth, child: children[i]),
+      child: MouseDrag(
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          physics: SnapPhysics(extent: itemWidth + gap),
+          padding: padding,
+          itemCount: children.length,
+          separatorBuilder: (_, _) => SizedBox(width: gap),
+          itemBuilder: (_, i) => SizedBox(width: itemWidth, child: children[i]),
+        ),
       ),
     );
   }
@@ -112,26 +115,28 @@ class _CentredRailState extends State<CentredRail> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: widget.height + 8,
-      child: ListView.separated(
-        controller: _scroll,
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        physics: SnapPhysics(extent: widget.itemWidth + widget.gap),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          2,
-          AppSpace.gutter,
-          6,
-        ),
-        itemCount: widget.count,
-        separatorBuilder: (_, _) => SizedBox(width: widget.gap),
-        itemBuilder: (context, i) => SizedBox(
-          width: widget.itemWidth,
-          child: AnimatedScale(
-            scale: i == _centred ? 1 : 0.94,
-            duration: const Duration(milliseconds: 300),
-            curve: const Cubic(0.22, 1, 0.36, 1),
-            child: widget.itemBuilder(context, i),
+      child: MouseDrag(
+        child: ListView.separated(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          physics: SnapPhysics(extent: widget.itemWidth + widget.gap),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            2,
+            AppSpace.gutter,
+            6,
+          ),
+          itemCount: widget.count,
+          separatorBuilder: (_, _) => SizedBox(width: widget.gap),
+          itemBuilder: (context, i) => SizedBox(
+            width: widget.itemWidth,
+            child: AnimatedScale(
+              scale: i == _centred ? 1 : 0.94,
+              duration: const Duration(milliseconds: 300),
+              curve: const Cubic(0.22, 1, 0.36, 1),
+              child: widget.itemBuilder(context, i),
+            ),
           ),
         ),
       ),

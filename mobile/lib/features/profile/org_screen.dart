@@ -27,6 +27,7 @@ import '../discover/widgets/discover_tiles.dart';
 import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
 import 'widgets/profile_widgets.dart';
+import '../../shell/desktop.dart' show MouseDrag;
 
 /// A production house's page (`org`).
 class OrgScreen extends ConsumerStatefulWidget {
@@ -364,17 +365,19 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                     top: making.isEmpty ? 0 : 32,
                                     child: SizedBox(
                                       height: 290 * textGrow(context),
-                                      child: ListView.separated(
-                                        scrollDirection: Axis.horizontal,
-                                        clipBehavior: Clip.none,
-                                        itemCount: made.length,
-                                        separatorBuilder: (_, _) =>
-                                            const SizedBox(width: 12),
-                                        itemBuilder: (_, i) => _MadePoster(
-                                          made[i],
-                                          line: made[i].orgIds.first != org.id
-                                              ? '${made[i].format} · with ${c.org(made[i].orgIds.first).name}'
-                                              : made[i].format,
+                                      child: MouseDrag(
+                                        child: ListView.separated(
+                                          scrollDirection: Axis.horizontal,
+                                          clipBehavior: Clip.none,
+                                          itemCount: made.length,
+                                          separatorBuilder: (_, _) =>
+                                              const SizedBox(width: 12),
+                                          itemBuilder: (_, i) => _MadePoster(
+                                            made[i],
+                                            line: made[i].orgIds.first != org.id
+                                                ? '${made[i].format} · with ${c.org(made[i].orgIds.first).name}'
+                                                : made[i].format,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -413,22 +416,24 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                       children: [
                                         SizedBox(
                                           height: 112,
-                                          child: ListView.separated(
-                                            scrollDirection: Axis.horizontal,
-                                            clipBehavior: Clip.none,
-                                            itemCount: workedIds.length,
-                                            separatorBuilder: (_, _) =>
-                                                const SizedBox(width: 8),
-                                            itemBuilder: (_, i) {
-                                              final id = workedIds[i];
-                                              final n = worked[id]!.length;
-                                              return _WorkedWith(
-                                                personId: id,
-                                                line: n > 1
-                                                    ? '$n films'
-                                                    : worked[id]!.first.role,
-                                              );
-                                            },
+                                          child: MouseDrag(
+                                            child: ListView.separated(
+                                              scrollDirection: Axis.horizontal,
+                                              clipBehavior: Clip.none,
+                                              itemCount: workedIds.length,
+                                              separatorBuilder: (_, _) =>
+                                                  const SizedBox(width: 8),
+                                              itemBuilder: (_, i) {
+                                                final id = workedIds[i];
+                                                final n = worked[id]!.length;
+                                                return _WorkedWith(
+                                                  personId: id,
+                                                  line: n > 1
+                                                      ? '$n films'
+                                                      : worked[id]!.first.role,
+                                                );
+                                              },
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(height: 12),
