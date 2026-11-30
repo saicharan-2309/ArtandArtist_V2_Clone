@@ -3,7 +3,7 @@
 
 part of 'legal.dart';
 
-const legalVersion = '1.1';
+const legalVersion = '1.2';
 
 const _docs = <LegalDoc, _Doc>{
   LegalDoc.privacy: _Doc(
@@ -13,16 +13,17 @@ const _docs = <LegalDoc, _Doc>{
       'Messages are encrypted when they travel and when they are stored, only the people in a chat can read it in the app, and they open on every phone you sign in to. We don’t read your chats; we see a message only if you include it in a report.',
       'Your phone number is used to verify you and link invitations from productions. It is never shown on your profile.',
       'You choose who sees each professional detail, and you can download your data or delete your account at any time.',
+      'Outside Art and Artist, anyone can see only a basic card for your profile (name, photo, craft, city and a short summary), and you can turn it off. Everything else needs signing in.',
       'We never sell your personal data and there is no advertising or tracking.',
     ],
     [
       (
         'Who we are',
-        'Art and Artist is run by Artonym Private Limited, Plot No. 1774, Floor II, Venkata Ramana Colony, Gokul Plots, Kukatpally, Hyderabad 500075, Telangana, India ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. This policy covers the Art and Artist apps for iPhone and Android and the web version at app.artonym.in. Questions about this policy: support@artonym.in.',
+        'Art and Artist is run by Artonym Private Limited, Plot No. 1774, Floor II, Venkata Ramana Colony, Gokul Plots, Kukatpally, Hyderabad 500075, Telangana, India ("we", "us"). We decide how and why your personal data is used, and we are responsible for it. This policy covers the Art and Artist apps for iPhone and Android and the website at www.artandartist.co.in. Questions about this policy: support@artonym.in.',
       ),
       (
         'What we collect',
-        'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details.',
+        'Account: your name, email address and how you sign in (email code, Google or Apple). If you verify a mobile number, that number.\n\nProfile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\nProfessional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\nActivity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\nMessages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nProductions: for a production house, its details and the document or listing it sends for verification.\n\nTechnical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details. On the website, your browser keeps your sign-in in its local storage; we use no cookies for advertising or tracking.',
       ),
       (
         'Why we use it',
@@ -30,7 +31,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Who can see what',
-        'Only people signed in to Art and Artist can see profiles, work, roles and projects. Your public profile is visible to members unless you make it private. Professional details marked "Productions" are visible only to people acting for verified production houses, and those marked "Only you" to no one else.\n\nYour phone number and email are never shown on your profile. Private project information stays with the production and the people it involves until the production shares it. Messages are visible only to the people in the chat. A credit becomes public only after you accept it.',
+        'Outside Art and Artist, anyone (including search engines such as Google, and the previews apps like WhatsApp show for a shared link) can see a basic card for a profile: name, photo, craft or headline, city and the first lines of the bio. You can turn this off in Settings, Privacy and safety ("Show my profile outside Art and Artist"); a private profile never has one. Production houses, open roles and shared projects have a similar card (name or title, city, and for roles the project and who posted it).\n\nEverything else (work, credits, posts, contacts, messages and the rest of a profile) can be seen only by people signed in to Art and Artist. Your profile is visible to members unless you make it private. Professional details marked "Productions" are visible only to people acting for verified production houses, and those marked "Only you" to no one else.\n\nYour phone number and email are never shown on your profile. Private project information stays with the production and the people it involves until the production shares it. Messages are visible only to the people in the chat. A credit becomes public only after you accept it.',
       ),
       (
         'Phone numbers and invitations',
@@ -38,7 +39,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Who we share it with',
-        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details, stored in the United States.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
+        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nVercel, which hosts the website and its sign-in relay, and keeps standard server logs (such as IP addresses) for a short time.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details, stored in the United States.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
       ),
       (
         'How long we keep it',
