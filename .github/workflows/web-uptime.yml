@@ -1,0 +1,28 @@
+name: Website up
+
+# Checks www.artandartist.co.in every 30 minutes. A failed run means the
+# site, its sign-in relay or its public pages are down; GitHub emails the
+# person who last changed this schedule (see docs/web/RELEASE.md).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Home page
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 -o page.html https://www.artandartist.co.in/
+          grep -q flutter_bootstrap.js page.html
+      - name: Sign-in relay reaches Clerk
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 "https://www.artandartist.co.in/api/clerk/v1/environment?_is_native=true" | grep -q auth_config
+      - name: Sitemap (public pages and the database)
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 https://www.artandartist.co.in/sitemap.xml | grep -q "<urlset"
+      - name: Privacy policy (linked from the app stores)
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 https://www.artandartist.co.in/privacy | grep -q "Privacy Policy"

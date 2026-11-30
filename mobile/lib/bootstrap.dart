@@ -5,6 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+// Sentry's direct sender isn't exported; the website needs it (below).
+// ignore: implementation_imports
+import 'package:sentry/src/transport/http_transport.dart';
+// ignore: implementation_imports
+import 'package:sentry/src/transport/rate_limiter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
@@ -59,8 +64,19 @@ Future<void> bootstrap() async {
     options.tracesSampleRate = Env.isProd ? 0.2 : 1.0;
     options.sendDefaultPii = false;
     // In a browser Sentry would load its JavaScript SDK from Sentry's own
-    // servers. The site allows no outside scripts (it keeps the sign-in in
-    // the browser), so crashes are reported from Dart alone.
-    if (kIsWeb) options.autoInitializeNativeSdk = false;
+    // servers and hand every report to it. The site allows no outside
+    // scripts (it keeps the sign-in in the browser), so the JavaScript SDK
+    // never runs: reports go straight to Sentry from Dart instead (the
+    // site's Content-Security-Policy allows Sentry's address).
+    if (kIsWeb) {
+      options.autoInitializeNativeSdk = false;
+      options.transport = HttpTransport(options, RateLimiter(options));
+    }
   }, appRunner: () => runApp(SentryWidget(child: app)));
+  // A build made with --dart-define=SENTRY_SELFTEST=true sends one message
+  // on start, to prove crash reports reach Sentry (docs/web/QA.md).
+  // Releases never set it.
+  if (const bool.fromEnvironment('SENTRY_SELFTEST')) {
+    await Sentry.captureMessage('Self-test from ${Env.appEnv} build');
+  }
 }

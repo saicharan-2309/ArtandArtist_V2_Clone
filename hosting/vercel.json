@@ -117,7 +117,7 @@
       ]
     },
     {
-      "source": "/(index.html|boot.js|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "source": "/(index.html|boot.js|release.txt|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",

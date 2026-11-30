@@ -1,6 +1,6 @@
 // Tests for the public-page and sitemap functions (hosting/api), run
 // without a network: the database and index.html are stand-ins.
-//   node --test qa/web/checks/
+//   node --test "qa/web/checks/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -54,7 +54,14 @@ test('text people write cannot inject markup or scripts', async () => {
   JSON.parse(ld);
   // Only the app's own scripts and the data block remain.
   const scripts = [...html.matchAll(/<script([^>]*)>/g)].map((m) => m[1].trim());
-  assert.deepEqual(scripts.sort(), ['src="boot.js"', 'src="flutter_bootstrap.js" async', 'src="passkey_stub.js"', 'type="application/ld+json"'].sort());
+  assert.deepEqual(scripts.sort(), [
+    'src="/_vercel/insights/script.js" defer',
+    'src="/_vercel/speed-insights/script.js" defer',
+    'src="boot.js"',
+    'src="flutter_bootstrap.js" async',
+    'src="passkey_stub.js"',
+    'type="application/ld+json"',
+  ].sort());
 });
 
 test('a role, a house and a project read well', async () => {

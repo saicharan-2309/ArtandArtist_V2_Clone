@@ -59,7 +59,7 @@ DOCS = {
              'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\n'
              'Clerk, for sign-in (account name, email, phone number).\n'
              'Supabase, for our database and file storage, hosted in Mumbai, India.\n'
-             'Vercel, which hosts the website and its sign-in relay, and keeps standard server logs (such as IP addresses) for a short time.\n'
+             'Vercel, which hosts the website and its sign-in relay, keeps standard server logs (such as IP addresses) for a short time, and counts visits and measures page speed without cookies or anything that identifies you.\n'
              'Google Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\n'
              'Sentry, for crash reports without your name or contact details, stored in the United States.\n\n'
              'Signing in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.'),

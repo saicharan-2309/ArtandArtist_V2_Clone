@@ -1,0 +1,42 @@
+name: Web CI
+
+# The website: its functions (hosting/api), its start page and the app's
+# web build. Runs on pull requests and on main.
+on:
+  pull_request:
+    paths: ["mobile/**", "hosting/**", "qa/web/**", "docs/site/**", ".github/workflows/web-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", "hosting/**", "qa/web/**", "docs/site/**", ".github/workflows/web-ci.yml"]
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Website function tests
+        run: node --test "qa/web/checks/*.test.mjs"
+      - name: vercel.json is valid
+        run: node -e "JSON.parse(require('fs').readFileSync('hosting/vercel.json','utf8'))"
+
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Sample-mode build: compiles everything the website ships, no keys.
+      - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run

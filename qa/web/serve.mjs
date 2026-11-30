@@ -93,6 +93,12 @@ https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, a
   }
   target ??= url.pathname;
 
+  // Vercel's analytics scripts exist only on Vercel: empty stand-ins here.
+  if (url.pathname.startsWith('/_vercel/')) {
+    res.writeHead(200, { ...headers, 'Content-Type': 'text/javascript' });
+    res.end('');
+    return;
+  }
   const fn = target.match(/^\/api\/(\w+)$/)?.[1];
   if (fn && fns[fn]) {
     const chunks = [];
