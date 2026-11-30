@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/web/platform.dart';
 import '../core/router/routes.dart';
 import '../core/theme/tokens.dart';
 import '../core/widgets/outer_shadow.dart';
@@ -44,6 +45,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final link = AppShell.pendingLink;
       AppShell.pendingLink = null;
+      webSaveLink(null);
       if (link != null && mounted) context.push(link);
     });
   }

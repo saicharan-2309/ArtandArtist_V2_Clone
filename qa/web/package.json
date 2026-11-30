@@ -1,0 +1,9 @@
+{
+  "name": "art-and-artist-web-qa",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks for the web app (see docs/web/QA.md).",
+  "dependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

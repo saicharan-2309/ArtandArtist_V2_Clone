@@ -30,3 +30,7 @@ firebase-service-account*.json
 # iPhone signing key for Codemagic (paste into Codemagic, never commit)
 *.pem
 *.p8
+
+# Web QA tools
+qa/web/node_modules/
+qa/web/**/out/

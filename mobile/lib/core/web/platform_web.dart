@@ -30,6 +30,30 @@ Uri? takeWebSsoReturn() {
   return here;
 }
 
+/// A link opened before signing in, kept for the tab while Google or Apple
+/// sign-in takes the browser away (the page loads again on return).
+const _linkKey = 'aa_link';
+
+String? webSavedLink() {
+  try {
+    return web.window.sessionStorage.getItem(_linkKey);
+  } catch (_) {
+    return null;
+  }
+}
+
+void webSaveLink(String? link) {
+  try {
+    if (link == null) {
+      web.window.sessionStorage.removeItem(_linkKey);
+    } else {
+      web.window.sessionStorage.setItem(_linkKey, link);
+    }
+  } catch (_) {
+    // Storage blocked: after Google or Apple the person lands on Home.
+  }
+}
+
 /// Where the sign-in that went to Google or Apple is remembered while the
 /// browser is away (see [webSsoFinish]).
 const _ssoPendingKey = 'aa_sso_sign_in';

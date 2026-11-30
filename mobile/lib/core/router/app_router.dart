@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../data/world.dart';
+import '../web/platform.dart';
 import '../widgets/needs_loading.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -132,20 +133,26 @@ final routerProvider = Provider<GoRouter>(
     // in.artonym.artonym://sso-callback) stay where the person is.
     redirect: (context, state) {
       final path = state.uri.path;
-      if (state.uri.host == 'sso-callback' ||
+      const tabs = ['/home', '/discover', '/inbox', '/profile'];
+      final start =
+          state.uri.host == 'sso-callback' ||
           path == '/sso-callback' ||
           path.isEmpty ||
-          path == '/') {
-        return '/home';
+          path == '/';
+      if (kIsWeb && !AppShell.ready) {
+        if (!start && !tabs.contains(path)) {
+          // A link opened straight in the browser (a shared profile, say)
+          // goes through sign-in and loading first; the app then opens it.
+          // It's kept for the tab too: Google and Apple sign-in load the
+          // page again.
+          AppShell.pendingLink = state.uri.toString();
+          webSaveLink(AppShell.pendingLink);
+          return '/home';
+        }
+        // Back from Google or Apple (the router starts at /home then).
+        AppShell.pendingLink ??= webSavedLink();
       }
-      // A link opened straight in the browser (a shared profile, say) goes
-      // through sign-in and loading first; the app then opens it.
-      const tabs = ['/home', '/discover', '/inbox', '/profile'];
-      if (kIsWeb && !AppShell.ready && !tabs.contains(path)) {
-        AppShell.pendingLink ??= state.uri.toString();
-        return '/home';
-      }
-      return null;
+      return start ? '/home' : null;
     },
     observers: [SentryNavigatorObserver()],
     routes: [

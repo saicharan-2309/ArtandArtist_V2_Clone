@@ -42,6 +42,7 @@ class Prefs {
       'n-interest': true,
       'n-matches': false,
       'p-search': true,
+      'p-web': true,
       'p-available': true,
       'twoStep': true,
     },
@@ -74,6 +75,7 @@ class _PrefsNotifier extends Notifier<Prefs> {
     'n-interest': 'notify_interest',
     'n-matches': 'notify_matches',
     'p-search': 'show_in_search',
+    'p-web': 'search_engines',
     'p-available': 'show_availability',
     'twoStep': 'two_step',
   };
@@ -789,6 +791,11 @@ class SettingsScreen extends ConsumerWidget {
             'p-search',
             'Show me in search',
             'People and productions can find your profile',
+          ),
+          sw(
+            'p-web',
+            'Show my profile outside Art and Artist',
+            'Your name, photo, craft and city on Google and in shared links',
           ),
           sw(
             'p-available',

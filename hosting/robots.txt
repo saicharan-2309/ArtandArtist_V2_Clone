@@ -1,0 +1,15 @@
+# Public pages (profiles, houses, open roles, shared projects) may be listed;
+# everything a member sees after signing in is not reachable anyway.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /settings
+Disallow: /conversation/
+Disallow: /inbox
+Disallow: /compose/
+Disallow: /edit-profile
+Disallow: /saved
+Disallow: /network
+Disallow: /connections/
+
+Sitemap: https://www.artandartist.co.in/sitemap.xml

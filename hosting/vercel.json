@@ -74,6 +74,14 @@
       "destination": "/legal/delete-account.html"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/:kind(person|org|opportunity|project)/:id",
+      "destination": "/api/page?kind=:kind&id=:id"
+    },
+    {
       "source": "/((?!api/|legal/).*)",
       "destination": "/index.html"
     }
@@ -109,7 +117,7 @@
       ]
     },
     {
-      "source": "/(index.html|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "source": "/(index.html|boot.js|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",

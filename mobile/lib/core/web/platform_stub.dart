@@ -26,3 +26,7 @@ bool? webOnline() => null;
 
 String webKeepBytes(Uint8List bytes, String name) =>
     throw UnsupportedError('web only');
+
+String? webSavedLink() => null;
+
+void webSaveLink(String? link) {}

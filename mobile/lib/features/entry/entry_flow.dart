@@ -1,3 +1,4 @@
+import 'shared_link.dart';
 import '../../core/storage/local_cache.dart';
 import '../../data/media_upload.dart';
 import 'dart:async';
@@ -718,10 +719,44 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         ),
       ),
     );
-    if (!desktop) return page;
+    // A shared link opened before signing in: its public card on top.
+    final shared = switch (_stage) {
+      _Stage.intro ||
+      _Stage.welcome ||
+      _Stage.email ||
+      _Stage.code ||
+      _Stage.signin => SharedLink.pending,
+      _ => null,
+    };
+    final withCard = shared == null
+        ? page
+        : Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    desktop ? 24 : 12,
+                    16,
+                    desktop ? 4 : 8,
+                  ),
+                  child: SharedLinkCard(shared, compact: !desktop),
+                ),
+              ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: page,
+                ),
+              ),
+            ],
+          );
+    if (!desktop) return withCard;
     return DesktopEntry(
       art: [for (final s in _slides) (_img(s.$1), s.$2, s.$3)],
-      child: page,
+      child: withCard,
     );
   }
 

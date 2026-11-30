@@ -103,6 +103,14 @@ class _DesktopEntryState extends State<DesktopEntry> {
                           const Spacer(),
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 500),
+                            // The old message fades out before the new one
+                            // fades in, both on the same baseline.
+                            switchInCurve: const Interval(0.5, 1),
+                            switchOutCurve: const Interval(0.5, 1),
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.bottomLeft,
+                              children: [...previous, ?current],
+                            ),
                             child: Column(
                               key: ValueKey(title),
                               crossAxisAlignment: CrossAxisAlignment.start,
