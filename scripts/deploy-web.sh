@@ -23,6 +23,7 @@ build() {
   rm -rf build/web build/deploy
   flutter build web --release --no-web-resources-cdn \
     --dart-define-from-file=env/prod.json --no-wasm-dry-run
+  node "$root/scripts/trim-web-fonts.mjs"
   mkdir -p build/deploy/legal
   cp -r build/web/. build/deploy/
   cp -r "$root/hosting/." build/deploy/
