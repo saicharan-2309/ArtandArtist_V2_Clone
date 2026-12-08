@@ -1,6 +1,6 @@
 # Art and Artist: Tech stack
 
-What the app is built with, and what each part does. Current release: version 0.1.0, build 31.
+What the app is built with, and what each part does. Current release: version 0.1.0, build 33.
 
 ## How it fits together
 
@@ -88,17 +88,10 @@ What the app is built with, and what each part does. Current release: version 0.
 | **Python scripts** | Making the app icons from the 4K logo (`mobile/tool/make_icons.py`) and building the legal pages (`docs/legal`) |
 | **Android emulator** (on a second PC, connected over the local network) | Testing the app |
 
-## Built but not used by the app yet
+## Removed
 
-These are in the repository for later: payments and ID verification. The current app doesn't call them.
-
-| Technology | Intended for |
-|---|---|
-| **FastAPI** (Python 3.12) + **Uvicorn** | A separate server for payments and verification (`backend/`) |
-| **Celery + Redis** | Background jobs for that server |
-| **Docker / docker-compose** | Running that server locally |
-| **Google Cloud Run** | Hosting for that server (deploy workflow ready) |
-| **Razorpay** | Payments |
-| **DigiLocker** | ID verification |
-| **Svix** | Checking Clerk webhooks |
-| **Postman / Newman** | Testing that server's API |
+A separate server for payments and ID verification (FastAPI, Celery, Redis,
+Docker, Google Cloud Run, Razorpay, DigiLocker, Postman) was built early on but
+never used by the app. It was removed on 7 December 2026 so nobody deploys or
+audits dead code; it's in git history before commit `d39d142` if it's ever
+needed.

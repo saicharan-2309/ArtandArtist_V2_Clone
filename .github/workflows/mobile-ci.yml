@@ -48,13 +48,12 @@ jobs:
           cache: true
       - name: Write build config
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_MOBILE }}
         run: |
-          jq -n '{APP_ENV:"prod", API_BASE_URL:env.API_BASE_URL, SUPABASE_URL:env.SUPABASE_URL,
+          jq -n '{APP_ENV:"prod", SUPABASE_URL:env.SUPABASE_URL,
                   SUPABASE_PUBLISHABLE_KEY:env.SUPABASE_PUBLISHABLE_KEY, CLERK_PUBLISHABLE_KEY:env.CLERK_PUBLISHABLE_KEY,
                   SENTRY_DSN:env.SENTRY_DSN}' > env/ci.json
       - run: flutter build appbundle --release --dart-define-from-file=env/ci.json
@@ -74,13 +73,12 @@ jobs:
           cache: true
       - name: Write build config
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_MOBILE }}
         run: |
-          jq -n '{APP_ENV:"prod", API_BASE_URL:env.API_BASE_URL, SUPABASE_URL:env.SUPABASE_URL,
+          jq -n '{APP_ENV:"prod", SUPABASE_URL:env.SUPABASE_URL,
                   SUPABASE_PUBLISHABLE_KEY:env.SUPABASE_PUBLISHABLE_KEY, CLERK_PUBLISHABLE_KEY:env.CLERK_PUBLISHABLE_KEY,
                   SENTRY_DSN:env.SENTRY_DSN}' > env/ci.json
       # Unsigned build to catch compile errors; add signing (e.g. fastlane match) for TestFlight.

@@ -25,9 +25,10 @@ dependencies:
   # Networking & backend services
   supabase_flutter: ^2.9.0
 
-  # Auth (Clerk's Flutter SDK is still pre-1.0; check pub.dev for the latest release)
-  clerk_flutter: ^0.0.10-beta
-  clerk_auth: ^0.0.10-beta
+  # Pinned: a beta SDK, upgraded only on purpose (Dependabot proposes new
+  # versions; test sign-in on phone and web before merging).
+  clerk_flutter: 0.0.18-beta
+  clerk_auth: 0.0.18-beta
 
   # Offline cache (hive_ce is the maintained community fork of Hive)
   hive_ce: ^2.11.0

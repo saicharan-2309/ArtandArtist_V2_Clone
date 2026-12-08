@@ -8,7 +8,7 @@
 #   bash scripts/deploy-web.sh upload     # publish the existing build live
 #   bash scripts/deploy-web.sh preview    # build, then a private preview only
 #   bash scripts/deploy-web.sh rollback   # put the previous live version back
-# Needs VERCEL_TOKEN in backend/.env (a Full Account token); it's never printed.
+# Needs VERCEL_TOKEN in ops/secrets.env (a Full Account token); it's never printed.
 #
 # What goes up: the Flutter web build, hosting/ (the functions in api/ and
 # vercel.json, robots.txt), and the legal pages from docs/site as plain
@@ -35,7 +35,7 @@ build() {
 
 vercel() {
   local token
-  token="$(grep -E '^VERCEL_TOKEN=' "$root/backend/.env" | cut -d= -f2- | tr -d '\r ')"
+  token="$(grep -E '^VERCEL_TOKEN=' "$root/ops/secrets.env" | cut -d= -f2- | tr -d '\r ')"
   cd "$root/mobile/build/deploy"
   VERCEL_ORG_ID=team_bNPPavdMTh0k7jAxNz03Nq4P \
   VERCEL_PROJECT_ID=prj_tFLUSbIm7yFgkqeLPmStADbh38N8 \

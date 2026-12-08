@@ -1,0 +1,22 @@
+# Proposes library updates as pull requests, so each is reviewed and tested
+# (CI runs on them) before it reaches users. The sign-in SDK (clerk_flutter,
+# clerk_auth) is a beta pinned to an exact version: test sign-in on a phone
+# and on the website before merging its update.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /mobile
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      sign-in:
+        patterns: ["clerk_*"]
+  - package-ecosystem: npm
+    directory: /qa/web
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

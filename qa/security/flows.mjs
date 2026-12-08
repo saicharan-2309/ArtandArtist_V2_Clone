@@ -4,7 +4,7 @@
 //   node qa/security/flows.mjs          (from the repo root)
 import fs from 'node:fs';
 
-const env = Object.fromEntries(fs.readFileSync('backend/.env', 'utf8').split(/\r?\n/)
+const env = Object.fromEntries(fs.readFileSync('ops/secrets.env', 'utf8').split(/\r?\n/)
   .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const app = JSON.parse(fs.readFileSync('mobile/env/prod.json', 'utf8'));
 const URL_ = app.SUPABASE_URL;

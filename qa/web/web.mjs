@@ -148,7 +148,7 @@ for (let i = 0; i < args.length; i++) {
     // Signs a production test person in (webtest-…@artonym.in), the way the
     // site does after an emailed code. The person is made once per profile;
     // delete it afterwards with tools/testuser.mjs delete.
-    const env = Object.fromEntries(fs.readFileSync(`${ROOT}backend/.env`, 'utf8').split(/\r?\n/)
+    const env = Object.fromEntries(fs.readFileSync(`${ROOT}ops/secrets.env`, 'utf8').split(/\r?\n/)
       .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
     const H = { Authorization: `Bearer ${env.CLERK_SECRET_KEY}`, 'Content-Type': 'application/json', 'User-Agent': 'art-and-artist-check/1.0' };
     const idFile = `${OUT}testuser.txt`;

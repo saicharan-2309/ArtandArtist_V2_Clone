@@ -34,3 +34,6 @@ firebase-service-account*.json
 # Web QA tools
 qa/web/node_modules/
 qa/web/**/out/
+
+# Server secrets for deploy scripts and checks (never commit)
+ops/

@@ -69,22 +69,12 @@ try {
   flutter pub get
 } finally { Pop-Location }
 
-# --- Backend ----------------------------------------------------------------
-Push-Location "$root\backend"
-try {
-  if (-not (Test-Path ".venv")) { py -3.12 -m venv .venv }
-  & .\.venv\Scripts\python.exe -m pip install --upgrade pip
-  & .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-  if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
-} finally { Pop-Location }
-
 # --- Git --------------------------------------------------------------------
 if (-not (Test-Path "$root\.git")) { git -C $root init -b main }
 
 Write-Host ""
 Write-Host "Done. Next steps:"
 Write-Host "  1. flutter doctor            (accept Android licenses: flutter doctor --android-licenses)"
-Write-Host "  2. Fill in backend\.env and mobile\env\dev.json"
+Write-Host "  2. Fill in mobile\env\dev.json (and ops\secrets.env for the release and check scripts)"
 Write-Host "  3. npx supabase start; npx supabase db reset   (local Postgres + seed)"
-Write-Host "  4. docker compose up          (API on :8000, worker, Redis)"
-Write-Host "  5. cd mobile; flutter run --dart-define-from-file=env/dev.json"
+Write-Host "  4. cd mobile; flutter run --dart-define-from-file=env/dev.json"

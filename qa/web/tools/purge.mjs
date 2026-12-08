@@ -5,7 +5,7 @@
 //   node qa/web/tools/purge.mjs user_abc [user_def …] [--yes]
 import fs from 'node:fs';
 
-const env = Object.fromEntries(fs.readFileSync('backend/.env', 'utf8').split(/\r?\n/)
+const env = Object.fromEntries(fs.readFileSync('ops/secrets.env', 'utf8').split(/\r?\n/)
   .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const app = JSON.parse(fs.readFileSync('mobile/env/prod.json', 'utf8'));
 const svc = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' };

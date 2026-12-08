@@ -2,11 +2,6 @@
 /// `flutter run --dart-define-from-file=env/dev.json`.
 abstract final class Env {
   static const appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'dev');
-  // 10.0.2.2 is the host machine from the Android emulator.
-  static const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000',
-  );
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
