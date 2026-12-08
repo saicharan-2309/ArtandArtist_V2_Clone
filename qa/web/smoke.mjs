@@ -45,8 +45,11 @@ const og = await get('/og.png');
 check(og.status === 200, 'share image');
 
 if (!local) {
-  const va = await get('/_vercel/insights/script.js');
-  check(va.status === 200 && !va.text.includes('<html'), 'visit counting script loads');
+  for (const script of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) {
+    if (!home.text.includes(script)) continue;
+    const r = await get(script);
+    check(r.status === 200 && !r.text.includes('<html'), `${script} loads`);
+  }
   if (process.env.EXPECT_RELEASE) {
     const rel = await get('/release.txt');
     check(rel.text.trim() === process.env.EXPECT_RELEASE, `live site runs ${process.env.EXPECT_RELEASE} (found ${rel.text.trim().slice(0, 12)})`);

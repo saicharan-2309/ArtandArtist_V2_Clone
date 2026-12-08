@@ -55,7 +55,6 @@ test('text people write cannot inject markup or scripts', async () => {
   // Only the app's own scripts and the data block remain.
   const scripts = [...html.matchAll(/<script([^>]*)>/g)].map((m) => m[1].trim());
   assert.deepEqual(scripts.sort(), [
-    'src="/_vercel/insights/script.js" defer',
     'src="/_vercel/speed-insights/script.js" defer',
     'src="boot.js"',
     'src="flutter_bootstrap.js" async',

@@ -7,7 +7,8 @@
 #   bash scripts/deploy-web.sh build      # build into mobile/build/deploy only
 #   bash scripts/deploy-web.sh upload     # publish the existing build live
 #   bash scripts/deploy-web.sh preview    # build, then a private preview only
-#   bash scripts/deploy-web.sh rollback   # put the previous live version back
+#   bash scripts/deploy-web.sh rollback [id]  # put the previous live version back
+#   bash scripts/deploy-web.sh promote <id>   # make a version live (after a rollback)
 # Needs VERCEL_TOKEN in ops/secrets.env (a Full Account token); it's never printed.
 #
 # What goes up: the Flutter web build, hosting/ (the functions in api/ and
@@ -48,8 +49,24 @@ case "$mode" in
   upload) vercel deploy --prod --yes --archive=tgz ;;
   preview) build && vercel deploy --yes --archive=tgz ;;
   rollback)
+    # To the version named (a deployment id), or the live version before
+    # the current one.
     mkdir -p "$root/mobile/build/deploy"
-    vercel rollback --yes ;;
+    to="${2:-$(node "$root/scripts/vercel-live.mjs" previous)}"
+    echo "Rolling back to $to"
+    vercel rollback "$to" --yes
+    now="$(node "$root/scripts/vercel-live.mjs" current)"
+    if [ "$now" != "$to" ]; then
+      echo "Rollback did not take: live is $now" >&2
+      exit 1
+    fi
+    echo "Live is $now" ;;
+  promote)
+    # Makes the version named (a deployment id) live again, and turns
+    # automatic go-live back on for new releases (a rollback turns it off).
+    mkdir -p "$root/mobile/build/deploy"
+    vercel promote "${2:?which deployment id}" --yes
+    echo "Live is $(node "$root/scripts/vercel-live.mjs" current)" ;;
   live) build && vercel deploy --prod --yes --archive=tgz ;;
   *) echo "unknown mode: $mode" >&2; exit 2 ;;
 esac

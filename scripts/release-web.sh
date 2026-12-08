@@ -42,13 +42,23 @@ kill $server 2>/dev/null || true
 trap - EXIT
 
 step "4/5 Publish"
-bash scripts/deploy-web.sh upload
+before="$(node scripts/vercel-live.mjs current)"
+echo "Live before this release: $before"
+url="$(bash scripts/deploy-web.sh upload | tail -1)"
+echo "Published $url"
+# After a rollback Vercel stops making new releases live by itself: make
+# sure this one is (promote it if it isn't).
+new_id="$(node scripts/vercel-live.mjs current)"
+if [ "$new_id" = "$before" ]; then
+  echo "Not live by itself (an earlier rollback): promoting it."
+  bash scripts/deploy-web.sh promote "$url"
+fi
 
 step "5/5 Smoke test on the live site"
 sleep 10
 if ! (cd qa/web && EXPECT_RELEASE="$(git rev-parse --short HEAD)" node smoke.mjs https://www.artandartist.co.in); then
   echo "Live checks failed: putting the previous version back." >&2
-  bash scripts/deploy-web.sh rollback
+  bash scripts/deploy-web.sh rollback "$before"
   exit 1
 fi
 echo "Released $(git rev-parse --short HEAD) to www.artandartist.co.in"
