@@ -10,6 +10,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/form_bits.dart';
 import '../../data/catalog.dart';
 import '../../data/house.dart';
+import '../house/house_invite_sheet.dart';
 import '../house/house_routes.dart';
 import '../inbox/inbox_sheets.dart';
 import 'notifications_data.dart';
@@ -88,6 +89,13 @@ class _BodyState extends ConsumerState<_Body> {
           outer.push(Paths.person(n.targetId!));
         case NoteTarget.houseProject:
           outer.push(HousePaths.project(n.targetId!));
+        case NoteTarget.houseInvite:
+          showHouseInviteSheet(
+            outer,
+            inviteId: n.targetId!,
+            houseId: n.actorId,
+            houseName: n.actor,
+          );
       }
     }
 

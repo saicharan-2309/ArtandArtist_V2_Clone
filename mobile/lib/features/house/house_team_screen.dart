@@ -16,8 +16,8 @@ import '../../data/house.dart';
 import '../../data/world.dart';
 import '../inbox/inbox_sheets.dart' show SearchField;
 
-/// The people at a house (`houseList`): the owner adds and removes them;
-/// anyone else can leave.
+/// The people at a house (`houseList`): the owner invites and removes
+/// them; anyone else can leave.
 class HouseMembersScreen extends ConsumerWidget {
   const HouseMembersScreen(this.orgId, {super.key});
 
@@ -33,6 +33,8 @@ class HouseMembersScreen extends ConsumerWidget {
         .firstOrNull;
     final team = ref.watch(houseTeamProvider(orgId));
     final members = team.value ?? const <TeamMember>[];
+    final invited =
+        ref.watch(houseInvitesProvider(orgId)).value ?? const <TeamMember>[];
     final owner =
         me?.owner == true ||
         members.any((t) => t.owner && t.personId == c.viewer.id);
@@ -67,7 +69,8 @@ class HouseMembersScreen extends ConsumerWidget {
               note:
                   'Everyone here can act for ${house.name}. Only people marked '
                   '"Can issue credits" can credit others. Only the owner adds '
-                  'or removes people.',
+                  'or removes people; people join when they accept the '
+                  'invitation.',
               children: [
                 for (final t in members)
                   GroupRow(
@@ -87,22 +90,52 @@ class HouseMembersScreen extends ConsumerWidget {
                   ),
               ],
             ),
+          if (invited.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Group(
+              title: 'Invited',
+              note: "They'll join when they accept.",
+              children: [
+                for (final t in invited)
+                  GroupRow(
+                    leading: PartyAvatar(t.personId, size: 36),
+                    label: c.person(t.personId).name,
+                    detail: [
+                      'Invited',
+                      if (t.title.isNotEmpty) t.title,
+                    ].join(' · '),
+                    chevron: owner,
+                    onTap: owner
+                        ? () => _confirmRemove(
+                            context,
+                            ref,
+                            t,
+                            house.name,
+                            invite: true,
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           if (owner)
             AppButton(
-              'Add someone',
+              'Invite someone',
               icon: LucideIcons.userPlus,
               variant: ButtonVariant.outline,
               onTap: () => showAppSheet<void>(
                 context,
-                title: 'Add to ${house.name}',
+                title: 'Invite to ${house.name}',
                 tall: true,
                 scrolls: false,
                 padding: EdgeInsets.zero,
                 builder: (_) => _AddMember(
                   orgId: orgId,
                   outer: context,
-                  already: {for (final t in members) t.personId},
+                  already: {
+                    for (final t in [...members, ...invited]) t.personId,
+                  },
                 ),
               ),
             ),
@@ -133,30 +166,40 @@ class HouseMembersScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     TeamMember t,
-    String house,
-  ) {
+    String house, {
+    bool invite = false,
+  }) {
     final name = ref.read(catalogProvider).person(t.personId).name;
     showAppSheet<void>(
       context,
-      title: 'Remove $name from $house?',
+      title: invite
+          ? 'Withdraw the invitation to $name?'
+          : 'Remove $name from $house?',
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            "They'll no longer act for $house. What they did for the house "
-            'stays with it.',
+            invite
+                ? "They won't be able to join $house with it."
+                : "They'll no longer act for $house. What they did for the "
+                      'house stays with it.',
             style: AppText.meta,
           ),
           const SizedBox(height: 16),
           AppButton(
-            'Remove',
+            invite ? 'Withdraw' : 'Remove',
             size: ButtonSize.l,
             variant: ButtonVariant.danger,
             onTap: () async {
               Navigator.pop(sheet);
               try {
                 await changeTeam(ref, orgId, t.personId, add: false);
-                if (context.mounted) showToast(context, '$name removed');
+                if (context.mounted) {
+                  showToast(
+                    context,
+                    invite ? 'Invitation withdrawn' : '$name removed',
+                  );
+                }
               } catch (_) {
                 if (context.mounted) {
                   showToast(context, "Couldn't remove $name. Try again.");
@@ -175,7 +218,7 @@ class HouseMembersScreen extends ConsumerWidget {
   }
 }
 
-/// Find someone on Art and Artist and add them to the team.
+/// Find someone on Art and Artist and invite them to the team.
 class _AddMember extends ConsumerStatefulWidget {
   const _AddMember({
     required this.orgId,
@@ -225,13 +268,16 @@ class _AddMemberState extends ConsumerState<_AddMember> {
       if (!mounted) return;
       Navigator.pop(context);
       if (widget.outer.mounted) {
-        showToast(widget.outer, "$name added. They've been told.");
+        showToast(
+          widget.outer,
+          'Invitation sent. $name joins when they accept.',
+        );
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
       if (widget.outer.mounted) {
-        showToast(widget.outer, "Couldn't add $name. Try again.");
+        showToast(widget.outer, "Couldn't invite $name. Try again.");
       }
     }
   }
@@ -281,13 +327,13 @@ class _AddMemberState extends ConsumerState<_AddMember> {
           ),
           const SizedBox(height: 10),
           Text(
-            "They can act for the house as soon as they're added, and "
-            "they're told.",
+            'They get an invitation, and can act for the house once they '
+            'accept it.',
             style: AppText.small,
           ),
           const SizedBox(height: 24),
           AppButton(
-            'Add to team',
+            'Send invitation',
             size: ButtonSize.l,
             expand: true,
             onTap: _busy || _title.text.trim().isEmpty ? null : _add,

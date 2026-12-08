@@ -485,6 +485,7 @@ class PersonalRepository {
       'project' => NoteTarget.project,
       'person' => NoteTarget.person,
       'house_project' => NoteTarget.houseProject,
+      'house_invite' => NoteTarget.houseInvite,
       _ => NoteTarget.profile,
     },
     targetId: n['target_id'] as String?,

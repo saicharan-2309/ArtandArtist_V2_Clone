@@ -48,6 +48,29 @@ try {
   const edit = await call(A, 'PATCH', `/rest/v1/houses?id=eq.${hid}`, { about: 'Edited' });
   works(edit.ok && (await admin(`houses?select=about&id=eq.${hid}`))[0]?.about === 'Edited', 'edit the house');
 
+  // Team invitations: B is invited, isn't on the team until B accepts.
+  const inv = await call(A, 'POST', '/rest/v1/rpc/add_house_member', { house: hid, person: B.pid, member_title: 'Line Producer', can_issue: false });
+  const onTeamEarly = (await admin(`house_members?select=person_id&house_id=eq.${hid}&person_id=eq.${B.pid}`)).length;
+  works(inv.ok && onTeamEarly === 0, 'invite someone to the team (not on it yet)', `${inv.status} early=${onTeamEarly}`);
+  const pending = await call(A, 'POST', '/rest/v1/rpc/house_team_invites', { house: hid });
+  works(pending.ok && pending.data.some((r) => r.person_id === B.pid), 'owner sees the invitation as pending');
+  const mineInv = await (await fetch(`${URL_}/rest/v1/house_invites?select=id,status&person_id=eq.${B.pid}`, { headers: B.h })).json();
+  const note = await (await fetch(`${URL_}/rest/v1/notifications?select=target_type,target_id&person_id=eq.${B.pid}`, { headers: B.h })).json();
+  works(mineInv.length === 1 && note.some((n) => n.target_type === 'house_invite' && n.target_id === mineInv[0].id), 'the person gets the invitation');
+  const acc = await call(B, 'POST', '/rest/v1/rpc/accept_house_invite', { invite: mineInv[0]?.id });
+  const onTeam = (await admin(`house_members?select=title&house_id=eq.${hid}&person_id=eq.${B.pid}`))[0];
+  works(acc.ok && onTeam?.title === 'Line Producer', 'accept and join the team', `${acc.status} ${JSON.stringify(acc.data).slice(0, 100)}`);
+  const rem = await call(A, 'POST', '/rest/v1/rpc/remove_house_member', { house: hid, person: B.pid });
+  works(rem.ok && (await admin(`house_members?select=person_id&house_id=eq.${hid}&person_id=eq.${B.pid}`)).length === 0, 'owner removes a team member');
+  await call(A, 'POST', '/rest/v1/rpc/add_house_member', { house: hid, person: B.pid, member_title: 'Editor', can_issue: false });
+  const second = await (await fetch(`${URL_}/rest/v1/house_invites?select=id&person_id=eq.${B.pid}&status=eq.pending`, { headers: B.h })).json();
+  const dec = await call(B, 'POST', '/rest/v1/rpc/decline_house_invite', { invite: second[0]?.id });
+  works(dec.ok && (await admin(`house_members?select=person_id&house_id=eq.${hid}&person_id=eq.${B.pid}`)).length === 0, 'decline an invitation');
+  await call(A, 'POST', '/rest/v1/rpc/add_house_member', { house: hid, person: B.pid, member_title: 'Editor', can_issue: false });
+  await call(A, 'POST', '/rest/v1/rpc/remove_house_member', { house: hid, person: B.pid });
+  const third = await admin(`house_invites?select=status&house_id=eq.${hid}&person_id=eq.${B.pid}&order=created_at.desc&limit=1`);
+  works(third[0]?.status === 'withdrawn', 'owner withdraws an invitation');
+
   // A house project, the way the app makes one (sync.dart createProject).
   const pid = newId();
   const p1 = await call(A, 'POST', '/rest/v1/projects', { id: pid, title: 'Flow test project (deleted)', owner_id: A.pid, shared: false });

@@ -135,7 +135,28 @@ final houseTeamProvider = FutureProvider.family<List<TeamMember>, String>((
   ];
 });
 
-/// Adds someone to a house's team, or takes them off it (owner only).
+/// People invited to a house's team who haven't answered yet (team only).
+final houseInvitesProvider = FutureProvider.family<List<TeamMember>, String>((
+  ref,
+  orgId,
+) async {
+  if (ref.watch(personalProvider) == null) return const [];
+  final rows = await Supabase.instance.client.rpc<List<dynamic>>(
+    'house_team_invites',
+    params: {'house': orgId},
+  );
+  return [
+    for (final r in rows)
+      TeamMember(
+        r['person_id'] as String,
+        title: r['title'] as String? ?? '',
+        canIssueCredits: r['can_issue_credits'] as bool? ?? false,
+      ),
+  ];
+});
+
+/// Invites someone to a house's team (they join when they accept), or
+/// takes them off it or withdraws their invitation (owner only).
 Future<void> changeTeam(
   WidgetRef ref,
   String orgId,
@@ -164,6 +185,7 @@ Future<void> changeTeam(
     }
   }
   ref.invalidate(houseTeamProvider(orgId));
+  ref.invalidate(houseInvitesProvider(orgId));
 }
 
 enum CreditState { none, proposed, accepted, correction }

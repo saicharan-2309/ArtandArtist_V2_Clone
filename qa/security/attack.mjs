@@ -86,6 +86,14 @@ try {
   await call(A, 'PATCH', `/rest/v1/houses?id=eq.${hid}`, { verification: 'verified' });
   expect((await asAdmin(`houses?select=verification&id=eq.${hid}`))[0]?.verification !== 'verified', 'A verifies its own house');
   expect(none(await call(A, 'POST', '/rest/v1/house_members', { house_id: hid, person_id: B.pid, role: 'owner' })), "A makes B an owner directly");
+  // Invitations: only the invited person can answer, nobody writes them directly.
+  await call(A, 'POST', '/rest/v1/rpc/add_house_member', { house: hid, person: B.pid, member_title: 'x', can_issue: true });
+  const invB = (await asAdmin(`house_invites?select=id&house_id=eq.${hid}&person_id=eq.${B.pid}&status=eq.pending`))[0]?.id;
+  expect((await call(A, 'POST', '/rest/v1/rpc/accept_house_invite', { invite: invB })).status >= 400, "A accepts B's invitation for B");
+  expect(none(await call(B, 'POST', '/rest/v1/house_invites', { house_id: hid, person_id: B.pid, status: 'accepted' })), 'B writes itself an accepted invitation');
+  expect(none(await call(B, 'PATCH', `/rest/v1/house_invites?id=eq.${invB}`, { can_issue_credits: true, title: 'Owner' })), 'B edits its invitation');
+  expect((await asAdmin(`house_members?select=person_id&house_id=eq.${hid}&person_id=eq.${B.pid}`)).length === 0, 'B is on the team without accepting');
+  expect((await call(B, 'POST', '/rest/v1/rpc/add_house_member', { house: hid, person: B.pid, member_title: 'x', can_issue: true })).status >= 400, "B invites itself to A's house");
   expect(none(await call(A, 'POST', '/rest/v1/payments', { profile_id: A.uid, amount_paise: 1, status: 'paid', purpose: 'x' })), 'A records a payment');
   expect(none(await call(A, 'POST', '/rest/v1/verifications', { profile_id: A.uid, provider: 'digilocker', status: 'verified' })), 'A records an ID check');
   expect((await call(A, 'POST', '/rest/v1/rpc/purge_account', { account: B.uid })).status >= 400, "A deletes B's account");
