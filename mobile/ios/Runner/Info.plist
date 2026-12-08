@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose photos for your portfolio, posts and covers.</string>
+	<string>Choose photos and videos for your portfolio, posts and covers.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo for your portfolio or a post.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -40,6 +40,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

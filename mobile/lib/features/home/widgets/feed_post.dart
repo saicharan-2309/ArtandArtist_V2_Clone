@@ -14,6 +14,7 @@ import '../../../data/saved.dart';
 import '../../../shell/desktop.dart' show DeskCard;
 import '../../detail/posts_screen.dart' show likedProvider;
 import '../../discover/discover_data.dart';
+import '../../shared/report_sheet.dart' show showShareSheet;
 import '../../../core/widgets/key_tap.dart';
 
 /// A post in the website's Home feed: who posted it, what they said, the
@@ -211,7 +212,7 @@ class FeedPostCard extends ConsumerWidget {
               ),
             ),
           // Counts, then what you can do.
-          if (likes > 0 || post.comments > 0)
+          if (likes > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Row(
@@ -224,14 +225,6 @@ class FeedPostCard extends ConsumerWidget {
                       style: TextStyle(fontSize: 13, color: AppColors.text2),
                     ),
                   ],
-                  const Spacer(),
-                  if (post.comments > 0)
-                    Text(
-                      post.comments == 1
-                          ? '1 comment'
-                          : '${post.comments} comments',
-                      style: TextStyle(fontSize: 13, color: AppColors.text2),
-                    ),
                 ],
               ),
             ),
@@ -257,9 +250,14 @@ class FeedPostCard extends ConsumerWidget {
                     ),
                     Expanded(
                       child: _Action(
-                        icon: LucideIcons.messageSquare,
-                        label: 'Comment',
-                        onTap: open,
+                        icon: LucideIcons.share,
+                        label: 'Share',
+                        onTap: () => showShareSheet(
+                          context,
+                          ref,
+                          label: 'this post',
+                          path: Paths.post(post.id),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -280,7 +278,7 @@ class FeedPostCard extends ConsumerWidget {
   }
 }
 
-/// Like, Comment, Save: an icon and a word, shaded while pointed at.
+/// Like, Share, Save: an icon and a word, shaded while pointed at.
 class _Action extends StatefulWidget {
   const _Action({
     required this.icon,

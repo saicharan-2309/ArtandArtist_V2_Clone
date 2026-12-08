@@ -43,7 +43,16 @@ class DbSync {
 
   /// What to tell the person when a save fails.
   static String failure(Object e) =>
-      _limited(e) ?? "Couldn't save that. Check your connection and try again.";
+      _limited(e) ??
+      _notAllowed(e) ??
+      "Couldn't save that. Check your connection and try again.";
+
+  /// The database's word filter (the content filter migration).
+  static String? _notAllowed(Object e) =>
+      e is PostgrestException && e.message.startsWith('not_allowed')
+      ? "That wasn't saved: it has language that isn't allowed on Art and "
+            'Artist. Edit it and try again.'
+      : null;
 
   /// The database refuses bursts (see the lockdown migration).
   static String? _limited(Object e) =>

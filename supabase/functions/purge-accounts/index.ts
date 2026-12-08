@@ -45,6 +45,68 @@ async function removeFolder(bucket: string, account: string) {
   }
 }
 
+/// Sign in with Apple: Apple asks apps to revoke the person's Apple tokens
+/// when their account is deleted (App Store guideline 5.1.1(v)). Runs only
+/// once the Sign in with Apple key is set as secrets (APPLE_TEAM_ID,
+/// APPLE_KEY_ID, APPLE_SERVICES_ID: the Services ID Clerk uses, and
+/// APPLE_PRIVATE_KEY: the .p8 contents). Best effort: a refusal is logged
+/// and the deletion goes ahead.
+async function revokeApple(account: string) {
+  const team = Deno.env.get("APPLE_TEAM_ID");
+  const keyId = Deno.env.get("APPLE_KEY_ID");
+  const clientId = Deno.env.get("APPLE_SERVICES_ID");
+  const pem = Deno.env.get("APPLE_PRIVATE_KEY");
+  if (!team || !keyId || !clientId || !pem) return;
+  const tokens = await fetch(
+    `https://api.clerk.com/v1/users/${account}/oauth_access_tokens/oauth_apple`,
+    {
+      headers: {
+        Authorization: `Bearer ${clerkKey}`,
+        "User-Agent": "artonym-purge/1.0",
+      },
+    },
+  );
+  if (!tokens.ok) return; // no Apple sign-in on this account
+  const list = (await tokens.json()) as { token?: string }[];
+  const token = list.find((t) => t.token)?.token;
+  if (!token) return;
+
+  // Apple's client secret: a short-lived ES256 token signed with the key.
+  const b64url = (b: Uint8Array | string) =>
+    btoa(typeof b === "string" ? b : String.fromCharCode(...b))
+      .replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const der = Uint8Array.from(
+    atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")),
+    (c) => c.charCodeAt(0),
+  );
+  const signingKey = await crypto.subtle.importKey(
+    "pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "ES256", kid: keyId }));
+  const body = b64url(JSON.stringify({
+    iss: team, iat: now, exp: now + 300,
+    aud: "https://appleid.apple.com", sub: clientId,
+  }));
+  const sig = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, signingKey,
+    new TextEncoder().encode(`${head}.${body}`),
+  ));
+  const secret = `${head}.${body}.${b64url(sig)}`;
+
+  const res = await fetch("https://appleid.apple.com/auth/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: secret,
+      token,
+      token_type_hint: "access_token",
+    }),
+  });
+  if (!res.ok) console.log(`Apple revoke refused: ${res.status}`);
+}
+
 async function deleteSignIn(account: string) {
   const res = await fetch(`https://api.clerk.com/v1/users/${account}`, {
     method: "DELETE",
@@ -68,6 +130,9 @@ Deno.serve(async (req) => {
   const failed: string[] = [];
   for (const account of due) {
     try {
+      await revokeApple(account).catch((e) =>
+        console.log(`Apple revoke failed: ${e}`)
+      );
       await deleteSignIn(account);
       await removeFolder("media", account);
       await removeFolder("documents", account);

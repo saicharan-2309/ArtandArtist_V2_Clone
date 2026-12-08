@@ -64,6 +64,11 @@ try {
   expect(none(await call(A, 'GET', `/rest/v1/people?id=eq.${B.pid}`)), "A sees B's unfinished profile");
   expect(none(await call(A, 'GET', `/rest/v1/projects?id=eq.${bProject}`)), "A reads B's unshared project");
 
+  // The word filter (App Store 1.2 / Play UGC): a slur can't be posted or sent.
+  expect(none(await call(A, 'POST', '/rest/v1/posts', { author_id: A.pid, body: 'you are a chutiya' })), 'A posts a slur');
+  const chat = await call(A, 'POST', '/rest/v1/rpc/start_conversation', { with_person: B.pid, with_house: null, as_house: null, kind: 'direct', label: '', detail: '', ref_id: null, media_path: null });
+  expect(none(await call(A, 'POST', '/rest/v1/messages', { id: crypto.randomUUID().replace(/-/g, ''), conversation_id: chat.data, sender_id: A.pid, body: 'LANJA' })), 'A messages B a slur');
+
   // Changing what belongs to B.
   await call(A, 'PATCH', `/rest/v1/people?id=eq.${B.pid}`, { name: 'Hacked' });
   expect((await asAdmin(`people?select=name&id=eq.${B.pid}`))[0].name !== 'Hacked', "A renames B");
@@ -118,6 +123,9 @@ try {
     await fetch(`${URL_}/storage/v1/object/media`, { method: 'DELETE', headers: svc, body: JSON.stringify({ prefixes: [`${who.uid}/x.png`, `${who.uid}/x.svg`] }) });
     await fetch(`${URL_}/rest/v1/projects?owner_id=eq.${who.pid}`, { method: 'DELETE', headers: svc });
     await fetch(`${URL_}/rest/v1/houses?created_by=eq.${who.pid}`, { method: 'DELETE', headers: svc });
+    for (const c of await (await fetch(`${URL_}/rest/v1/conversation_parties?select=conversation_id&person_id=eq.${who.pid}`, { headers: svc })).json()) {
+      await fetch(`${URL_}/rest/v1/conversations?id=eq.${c.conversation_id}`, { method: 'DELETE', headers: svc });
+    }
     await fetch(`${URL_}/rest/v1/data_requests`, { method: 'POST', headers: { ...svc, Prefer: 'return=minimal' },
       body: JSON.stringify({ profile_id: who.uid, kind: 'delete', status: 'pending', scheduled_for: new Date(Date.now() - 10 * 60 * 1000).toISOString() /* due by the database's clock too */ }) });
     const p = await fetch(`${URL_}/rest/v1/rpc/purge_account`, { method: 'POST', headers: svc, body: JSON.stringify({ account: who.uid }) });
