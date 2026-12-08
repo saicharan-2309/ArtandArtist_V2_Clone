@@ -72,6 +72,7 @@ abstract final class Push {
       'person' => Paths.person(id),
       'event' => Paths.event(id),
       'role' => Paths.opportunity(id),
+      'report' => Paths.moderation,
       _ => null,
     };
   }

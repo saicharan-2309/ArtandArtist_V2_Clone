@@ -56,6 +56,8 @@ Future<void> showReportSheet(
   ReportKind kind = ReportKind.other,
   String? partyId,
   String? conversationId,
+  String? itemType,
+  String? itemId,
 }) => showAppSheet<void>(
   context,
   title: 'Report',
@@ -64,6 +66,8 @@ Future<void> showReportSheet(
     kind: kind,
     partyId: partyId,
     conversationId: conversationId,
+    itemType: itemType,
+    itemId: itemId,
     outer: context,
   ),
 );
@@ -75,7 +79,15 @@ class _ReportBody extends ConsumerStatefulWidget {
     required this.partyId,
     required this.outer,
     this.conversationId,
+    this.itemType,
+    this.itemId,
   });
+
+  /// The exact thing reported ('post', 'review', 'role', 'event',
+  /// 'project' and its id; a review's id is its film's), so moderators see
+  /// it and can remove it.
+  final String? itemType;
+  final String? itemId;
 
   /// A chat being reported: the reporter may share its recent messages,
   /// which Art and Artist can't otherwise read.
@@ -127,6 +139,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               ReportKind.other => 'other',
             },
             targetId: chat ?? party,
+            itemType: widget.itemType,
+            itemId: widget.itemId,
             reason: _reason!,
             details: details,
           );

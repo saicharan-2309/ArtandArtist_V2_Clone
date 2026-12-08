@@ -269,6 +269,8 @@ class PostItem extends ConsumerWidget {
                                 context,
                                 subject: 'this post',
                                 partyId: p.authorId,
+                                itemType: 'post',
+                                itemId: p.id,
                               );
                             },
                           ),

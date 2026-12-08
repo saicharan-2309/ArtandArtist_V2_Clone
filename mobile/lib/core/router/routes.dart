@@ -27,6 +27,9 @@ abstract final class Paths {
   static String settings([String? page]) =>
       page == null ? '/settings' : '/settings/$page';
   static const saved = '/saved';
+
+  /// Reports, for moderators.
+  static const moderation = '/moderation';
   static const network = '/network';
 
   /// The viewer's followers, following or connections (`tab`).

@@ -456,6 +456,8 @@ class OpportunityScreen extends ConsumerWidget {
                                 context,
                                 subject: '${o.role} · ${o.project}',
                                 partyId: ownerId,
+                                itemType: 'role',
+                                itemId: o.id,
                               ),
                             ),
                           ],

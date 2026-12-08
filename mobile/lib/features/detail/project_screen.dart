@@ -531,8 +531,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           MouseRegion(
                             cursor: SystemMouseCursors.click,
                             child: TapDetector(
-                              onTap: () =>
-                                  showReportSheet(context, subject: p.title),
+                              onTap: () => showReportSheet(
+                                context,
+                                subject: p.title,
+                                itemType: 'project',
+                                itemId: p.id,
+                              ),
                               child: Text(
                                 'Report this project',
                                 style: TextStyle(

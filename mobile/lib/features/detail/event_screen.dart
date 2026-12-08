@@ -435,6 +435,8 @@ class EventScreen extends ConsumerWidget {
                         subject: e.title,
                         kind: ReportKind.event,
                         partyId: e.hostId,
+                        itemType: 'event',
+                        itemId: e.id,
                       ),
                     ),
                   ),

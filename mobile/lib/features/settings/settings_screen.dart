@@ -29,6 +29,7 @@ import '../inbox/inbox_data.dart';
 import '../profile/profile_data.dart';
 import '../house/identity_sheet.dart';
 import 'account_live.dart';
+import 'moderation_screen.dart';
 import 'legal.dart';
 import 'settings_account.dart';
 import '../../core/widgets/key_tap.dart';
@@ -908,6 +909,27 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   List<Widget> _help(BuildContext context) => [
+    // Moderators (see private.moderators) also get the Reports screen.
+    Consumer(
+      builder: (context, ref, _) => ref.watch(amModeratorProvider).value == true
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Group(
+                  title: 'Moderation',
+                  children: [
+                    GroupRow(
+                      label: 'Reports',
+                      detail: 'What members reported, and your decisions',
+                      onTap: () => context.push(Paths.moderation),
+                    ),
+                  ],
+                ),
+                _gap(),
+              ],
+            )
+          : const SizedBox.shrink(),
+    ),
     Group(
       children: [
         GroupRow(

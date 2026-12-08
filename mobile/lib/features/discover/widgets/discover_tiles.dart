@@ -1043,6 +1043,8 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                               subject: "${who.name}'s review",
                               kind: ReportKind.review,
                               partyId: who.id,
+                              itemType: 'review',
+                              itemId: widget.projectId,
                             ),
                       child: SizedBox.square(
                         dimension: 40,

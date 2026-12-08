@@ -634,6 +634,8 @@ class DbSync {
     required String subject,
     required String targetType,
     String? targetId,
+    String? itemType,
+    String? itemId,
     required String reason,
     String details = '',
   }) async {
@@ -646,6 +648,8 @@ class DbSync {
       'target_id': targetId,
       'reason': reason,
       'details': details,
+      'item_type': ?itemType,
+      'item_id': itemId == null ? null : await _real(itemId),
     });
   }
 

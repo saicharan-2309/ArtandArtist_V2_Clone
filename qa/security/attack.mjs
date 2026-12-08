@@ -69,6 +69,12 @@ try {
   const chat = await call(A, 'POST', '/rest/v1/rpc/start_conversation', { with_person: B.pid, with_house: null, as_house: null, kind: 'direct', label: '', detail: '', ref_id: null, media_path: null });
   expect(none(await call(A, 'POST', '/rest/v1/messages', { id: crypto.randomUUID().replace(/-/g, ''), conversation_id: chat.data, sender_id: A.pid, body: 'LANJA' })), 'A messages B a slur');
 
+  // Moderation is for moderators only.
+  const mod = await call(A, 'POST', '/rest/v1/rpc/moderation_reports', { open_only: false });
+  expect(mod.status >= 400, "A reads everyone's reports", String(mod.status));
+  expect((await call(A, 'POST', '/rest/v1/rpc/resolve_report', { report: 'x', decision: 'removed' })).status >= 400, 'A acts on a report');
+  expect((await call(A, 'POST', '/rest/v1/rpc/am_moderator', {})).data === false, 'A is told it is a moderator');
+
   // Changing what belongs to B.
   await call(A, 'PATCH', `/rest/v1/people?id=eq.${B.pid}`, { name: 'Hacked' });
   expect((await asAdmin(`people?select=name&id=eq.${B.pid}`))[0].name !== 'Hacked', "A renames B");

@@ -35,6 +35,7 @@ import '../../features/profile/association_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/settings/moderation_screen.dart';
 import '../../features/settings/settings_route.dart';
 import '../../features/shared/not_found_screen.dart';
 import '../../shell/app_shell.dart';
@@ -221,6 +222,7 @@ final routerProvider = Provider<GoRouter>(
       ),
       _page('/edit-profile', (_) => const EditProfileScreen()),
       _page('/saved', (_) => const SavedScreen()),
+      _page('/moderation', (_) => const ModerationScreen()),
       _page('/network', (_) => const NetworkScreen()),
       _loaded(
         '/my-project/:id',
