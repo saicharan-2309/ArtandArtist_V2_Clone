@@ -7,6 +7,7 @@ import '../core/theme/tokens.dart';
 import '../core/widgets/party.dart';
 import '../core/widgets/app_photo.dart';
 import 'tab_glyphs.dart';
+import '../core/widgets/key_tap.dart';
 
 /// The floating "glass" tab bar (`.phone[data-nav=glass] .tabbar-pill`):
 /// Home · Discover · (+) · Inbox · Profile, with a lens that slides behind
@@ -245,7 +246,7 @@ class _TabItem extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: SizedBox(
@@ -288,7 +289,7 @@ class _CreateButton extends StatelessWidget {
       label: 'Create',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),

@@ -21,6 +21,7 @@ import '../../../data/profiles.dart';
 import '../../../data/sample_data.dart';
 import '../../discover/discover_data.dart';
 import '../profile_data.dart';
+import '../../../core/widgets/key_tap.dart';
 
 /// Full-bleed hero photo with a dark fade and the identity block at the
 /// bottom (`.phero`).
@@ -269,7 +270,7 @@ class DeskProfileHeader extends StatelessWidget {
                       label: 'Switch who you are acting as',
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
+                        child: TapDetector(
                           onTap: onSwitch,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(6, 6, 0, 6),
@@ -388,7 +389,7 @@ class DeskAvailable extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: onEdit, child: box),
+        child: TapDetector(onTap: onEdit, child: box),
       ),
     );
   }
@@ -495,7 +496,7 @@ class HeroIdentity extends StatelessWidget {
                 label: 'Switch who you are acting as',
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     onTap: onSwitch,
                     child: const Padding(
                       padding: EdgeInsets.fromLTRB(6, 6, 0, 6),
@@ -790,7 +791,7 @@ class PSection extends StatelessWidget {
                 Expanded(child: Text(title, style: AppText.sectionTitle)),
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: action!.$2,
                     child: Padding(
@@ -1151,7 +1152,7 @@ class CreditShelf extends ConsumerWidget {
       children: [
         MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
+          child: TapDetector(
             onTap: () => showCreditsHelp(context),
             child: const Padding(
               padding: EdgeInsets.only(bottom: 14),
@@ -1373,7 +1374,7 @@ class _AboutTextState extends State<AboutText> {
             if (long)
               MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   onTap: () => setState(() => _open = !_open),
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -1566,7 +1567,7 @@ class LinksBlock extends StatelessWidget {
         for (final l in links)
           MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               onTap: open,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),

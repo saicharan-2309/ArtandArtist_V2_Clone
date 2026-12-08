@@ -16,6 +16,7 @@ import '../../../data/sample_data.dart';
 import '../../detail/project_screen.dart';
 import '../../shared/report_sheet.dart';
 import '../discover_data.dart';
+import '../../../core/widgets/key_tap.dart';
 
 TextStyle get _meta =>
     TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2);
@@ -362,7 +363,7 @@ class FollowButton extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
@@ -1033,7 +1034,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                       : "More options for ${who.name}'s review",
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => own
                           ? showRateSheet(context, widget.projectId!)
@@ -1068,7 +1069,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
           if (hidden)
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: () => setState(() => _showSpoiler = true),
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),

@@ -17,6 +17,7 @@ import '../discover_data.dart';
 import 'discover_tiles.dart';
 import 'filter_bar.dart';
 import '../../../shell/desktop.dart' show ColumnRows, Desktop, desktopColumns;
+import '../../../core/widgets/key_tap.dart';
 
 const _sectionTitle = TextStyle(
   fontSize: 22,
@@ -49,7 +50,7 @@ class _Section extends StatelessWidget {
                   if (onSeeAll != null)
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
+                      child: TapDetector(
                         onTap: onSeeAll,
                         behavior: HitTestBehavior.opaque,
                         child: Semantics(
@@ -437,7 +438,7 @@ class PeopleView extends ConsumerWidget {
               ),
               MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => ref
                       .read(discoverFacetsProvider.notifier)

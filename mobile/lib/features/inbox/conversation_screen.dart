@@ -24,6 +24,7 @@ import '../house/identity_sheet.dart';
 import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'shared_card.dart';
+import '../../core/widgets/key_tap.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen(this.id, {super.key});
@@ -663,7 +664,7 @@ class _Bubble extends StatelessWidget {
         ? null
         : MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               onTap: onQuoteTap,
               child: _QuoteBlock(quote!, onMine: m.fromMe && shared == null),
             ),
@@ -895,7 +896,7 @@ class _Composer extends StatelessWidget {
             label: 'Send message',
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: onSend,
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 150),

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import 'app_photo.dart';
+import 'key_tap.dart';
 
 /// Public sample clip played for reels and video posts in sample mode
 /// (Flutter's own documentation asset).
@@ -102,7 +103,7 @@ class _VideoScreenState extends State<_VideoScreen> {
       backgroundColor: Colors.black,
       body: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _chrome = !_chrome),
           child: Stack(

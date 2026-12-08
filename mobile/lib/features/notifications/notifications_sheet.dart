@@ -15,6 +15,7 @@ import '../house/house_routes.dart';
 import '../inbox/inbox_sheets.dart';
 import 'notifications_data.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// New, earlier and network activity in one tall sheet (`notifications`).
 Future<void> showNotificationsSheet(BuildContext context) => showAppSheet<void>(
@@ -164,7 +165,7 @@ class _BodyState extends ConsumerState<_Body> {
             'New',
             trailing: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: () {
                   for (final n in fresh) {
                     ref.read(unreadIdsProvider.notifier).read(n.id);
@@ -203,7 +204,7 @@ class _BodyState extends ConsumerState<_Body> {
                   const SizedBox(height: 10),
                   MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: () => setState(() => _who = elsewhere),
                       child: Text(
                         '${label(elsewhere)} has ${newFor(elsewhere)} new',

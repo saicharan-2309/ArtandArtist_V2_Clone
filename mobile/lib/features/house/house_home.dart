@@ -26,6 +26,7 @@ import '../notifications/notifications_sheet.dart';
 import 'house_routes.dart';
 import 'identity_sheet.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// Something waiting on the house (`b9`).
 class Decision {
@@ -236,7 +237,7 @@ class HouseHome extends ConsumerWidget {
                       excludeSemantics: true,
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
+                        child: TapDetector(
                           onTap: () => showIdentitySheet(context),
                           child: Row(
                             children: [
@@ -295,7 +296,7 @@ class HouseHome extends ConsumerWidget {
                     label: 'Notifications',
                     child: MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
+                      child: TapDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => showNotificationsSheet(context),
                         child: SizedBox.square(

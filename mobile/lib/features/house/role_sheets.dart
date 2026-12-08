@@ -18,6 +18,7 @@ import '../../data/user_content.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 import 'project_sheets.dart' show formatName, untitledFor;
+import '../../core/widgets/key_tap.dart';
 
 /// View, review interest, edit, change visibility or close a house role.
 Future<void> showRoleMenu(
@@ -241,7 +242,7 @@ class _RolePrivacyNoteState extends ConsumerState<RolePrivacyNote> {
           ),
           MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => _open = !_open),
               child: Row(

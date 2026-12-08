@@ -27,6 +27,7 @@ import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 import '../shared/report_sheet.dart';
 import 'detail_widgets.dart';
+import '../../core/widgets/key_tap.dart';
 
 String kindLabel(OpportunityKind k) => switch (k) {
   OpportunityKind.crew => 'Crew job',
@@ -289,7 +290,7 @@ class OpportunityScreen extends ConsumerWidget {
                                 children: [
                                   MouseRegion(
                                     cursor: SystemMouseCursors.click,
-                                    child: GestureDetector(
+                                    child: TapDetector(
                                       onTap: () => showEditRoleSheet(
                                         context,
                                         ref,
@@ -309,7 +310,7 @@ class OpportunityScreen extends ConsumerWidget {
                                   const SizedBox(width: 18),
                                   MouseRegion(
                                     cursor: SystemMouseCursors.click,
-                                    child: GestureDetector(
+                                    child: TapDetector(
                                       onTap: () => showCloseRoleSheet(
                                         context,
                                         ref,
@@ -591,7 +592,7 @@ class _InterestBodyState extends ConsumerState<_InterestBody> {
                 const SizedBox(height: 8),
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _how = !_how),
                     child: Row(

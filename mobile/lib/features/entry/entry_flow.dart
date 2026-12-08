@@ -39,6 +39,7 @@ import '../settings/legal.dart';
 import '../../shell/desktop.dart';
 import 'desktop_entry.dart';
 import 'entry_state.dart';
+import '../../core/widgets/key_tap.dart';
 
 enum _Stage {
   intro,
@@ -912,7 +913,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (var i = 0; i < _slides.length; i++)
-                        GestureDetector(
+                        TapDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => setState(() => _slide = i),
                           child: SizedBox.square(
@@ -1094,7 +1095,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                   Center(
                     child: MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
+                      child: TapDetector(
                         onTap: () {
                           _signingIn = true;
                           _go(_Stage.signin);
@@ -1133,7 +1134,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
                           ),
                         MouseRegion(
                           cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
+                          child: TapDetector(
                             onTap: () => openLegal(context, d),
                             child: Text(
                               switch (d) {
@@ -1390,7 +1391,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           else
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: () {
                   _startResend();
                   _code.clear();
@@ -1412,7 +1413,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
           Text(' · ', style: TextStyle(fontSize: 15, color: AppColors.text2)),
           MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               onTap: () => _go(_signingIn ? _Stage.signin : _Stage.email),
               child: const Text(
                 'Change email',
@@ -1684,7 +1685,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     Widget check(bool value, ValueChanged<bool> onChanged, Widget label) =>
         MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
+          child: TapDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(!value),
             child: ConstrainedBox(
@@ -2180,7 +2181,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             const SizedBox(width: 16),
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
                   final m = await pickProfilePhoto(context);
@@ -2295,7 +2296,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
               excludeSemantics: true,
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   behavior: HitTestBehavior.opaque,
                   // "Just exploring" stands alone (`s_`).
                   onTap: () => setState(() {
@@ -2674,7 +2675,7 @@ class _Tile extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),

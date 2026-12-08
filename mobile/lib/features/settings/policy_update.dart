@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
 import 'legal.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// The Terms changed since the person last agreed (`policyUpdate`).
 class PolicyUpdate extends Notifier<bool> {
@@ -131,7 +132,7 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                   alignment: Alignment.centerLeft,
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: _read,
                       child: const Padding(
                         padding: EdgeInsets.symmetric(vertical: 6),
@@ -162,7 +163,7 @@ class _OverlayState extends ConsumerState<PolicyUpdateOverlay> {
                 Center(
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: () {
                         ref
                             .read(policyUpdateProvider.notifier)

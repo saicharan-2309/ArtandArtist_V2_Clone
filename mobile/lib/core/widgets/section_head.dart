@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/tokens.dart';
+import 'key_tap.dart';
 
 /// Section title with an optional "See all" action (`.section-head`).
 class SectionHead extends StatelessWidget {
@@ -32,7 +33,7 @@ class SectionHead extends StatelessWidget {
                 label: 'See all: $title',
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onSeeAll,
                     child: const Padding(

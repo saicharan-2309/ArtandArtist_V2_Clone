@@ -21,6 +21,7 @@ import '../../data/user_content.dart';
 import '../profile/profile_data.dart';
 import 'compose_frame.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// Up to ten photos or videos in a post (`Bh`).
 const _maxMedia = 10;
@@ -290,7 +291,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                               label: 'Add more photos or video',
                               child: MouseRegion(
                                 cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
+                                child: TapDetector(
                                   onTap: _pickMedia,
                                   child: Container(
                                     width: 96,
@@ -318,7 +319,7 @@ class _ComposePostState extends ConsumerState<ComposePostScreen> {
                             padding: const EdgeInsets.only(right: 8),
                             child: MouseRegion(
                               cursor: SystemMouseCursors.click,
-                              child: GestureDetector(
+                              child: TapDetector(
                                 onTap: () => _preview(i),
                                 child: _Tile(item),
                               ),

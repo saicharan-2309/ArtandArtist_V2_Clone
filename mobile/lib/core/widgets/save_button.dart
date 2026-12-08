@@ -10,6 +10,7 @@ import '../../data/saved.dart';
 import '../router/routes.dart';
 import 'nav_bar.dart';
 import '../theme/tokens.dart';
+import 'key_tap.dart';
 
 /// Saves or unsaves [id] and says so the way the prototype does:
 /// the first save points to Saved, the first event explains reminders,
@@ -120,7 +121,7 @@ class SaveButton extends ConsumerWidget {
       label: saved ? 'Saved: $label' : 'Save $label',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => toggleSaved(context, ref, id),
           child: Container(

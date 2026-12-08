@@ -17,6 +17,7 @@ import '../../data/user_content.dart';
 import '../profile/profile_data.dart';
 import 'compose_frame.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// "Looking for someone": an independent collaboration post
 /// (`composeCollab`).
@@ -423,7 +424,7 @@ class _MiniPick extends StatelessWidget {
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: TapDetector(
         onTap: onTap,
         child: Row(
           children: [

@@ -21,6 +21,7 @@ import 'widgets/feed_post.dart';
 import 'widgets/get_started.dart';
 import 'widgets/home_cards.dart';
 import 'widgets/home_top.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Home on a computer: you on the left; in the middle, a box to post and
 /// the feed, with this week's projects, events and films between posts;
@@ -296,11 +297,14 @@ class _DesktopHomeState extends ConsumerState<DesktopHome> {
           child: list,
         );
       }
-      return SizedBox(
-        width: w,
-        child: MediaQuery(
-          data: media.copyWith(size: Size(w, media.size.height)),
-          child: list,
+      // Tab goes through one column before the next, not across them.
+      return FocusTraversalGroup(
+        child: SizedBox(
+          width: w,
+          child: MediaQuery(
+            data: media.copyWith(size: Size(w, media.size.height)),
+            child: list,
+          ),
         ),
       );
     }
@@ -897,7 +901,7 @@ class _RowState extends State<_Row> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: TapDetector(
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,
           child: child,

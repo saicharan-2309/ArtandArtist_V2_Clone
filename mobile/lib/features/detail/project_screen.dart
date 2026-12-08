@@ -27,6 +27,7 @@ import '../discover/widgets/discover_tiles.dart';
 import '../shared/report_sheet.dart';
 import '../create/independent_project_screen.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 const _amber = Color(0xFFA8620A);
 
@@ -254,7 +255,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           const SizedBox(height: 6),
                           MouseRegion(
                             cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
+                            child: TapDetector(
                               onTap: () => context.openParty(ref, ownerId),
                               child: Text.rich(
                                 TextSpan(
@@ -529,7 +530,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                           const SizedBox(height: 24),
                           MouseRegion(
                             cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
+                            child: TapDetector(
                               onTap: () =>
                                   showReportSheet(context, subject: p.title),
                               child: Text(
@@ -662,7 +663,7 @@ class _H2 extends StatelessWidget {
           if (action != null)
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: action!.$2,
                 child: Text(
                   action!.$1,
@@ -942,7 +943,7 @@ class _RateBodyState extends ConsumerState<_RateBody> {
                 selected: i <= _stars,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     onTap: () => setState(() => _stars = i),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),

@@ -10,6 +10,7 @@ import '../../core/widgets/media_pick.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/nav_bar.dart' show showToast;
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Full-screen composer: close on the left, title, publish on the right.
 class ComposeFrame extends StatelessWidget {
@@ -108,7 +109,7 @@ class ComposeFrame extends StatelessWidget {
             label: publishLabel,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: canPublish ? () => _publish(context) : null,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),

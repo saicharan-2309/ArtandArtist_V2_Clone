@@ -15,6 +15,7 @@ import '../../data/world.dart';
 import '../discover/discover_data.dart';
 import '../discover/widgets/discover_tiles.dart' show FollowButton;
 import '../inbox/inbox_data.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// The people who follow the viewer, newest first. Read from the server
 /// each time the profile or the list opens; sample mode makes some up.
@@ -260,7 +261,7 @@ class _MessageButton extends ConsumerWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: () {
             final id = ref
                 .read(conversationsProvider.notifier)

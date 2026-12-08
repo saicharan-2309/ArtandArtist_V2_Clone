@@ -12,6 +12,7 @@ import '../core/router/app_router.dart';
 import '../core/router/routes.dart';
 import '../core/theme/appearance.dart';
 import '../core/theme/tokens.dart';
+import '../core/widgets/key_tap.dart';
 import '../core/widgets/app_photo.dart';
 import '../core/widgets/links.dart';
 import '../data/catalog.dart';
@@ -224,28 +225,31 @@ class _DeskLinkState extends State<DeskLink> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.small ? 0 : 8,
-              vertical: 4,
-            ),
-            child: Text(
-              widget.label,
-              style: TextStyle(
-                fontSize: widget.small ? 12 : 14,
-                fontWeight: widget.small ? FontWeight.w500 : FontWeight.w600,
-                color: widget.small ? AppColors.text3 : AppColors.text2,
-                decoration: _hover ? TextDecoration.underline : null,
-                decorationColor: AppColors.text2,
+    return KeyTap(
+      onTap: widget.onTap,
+      child: Semantics(
+        button: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.small ? 0 : 8,
+                vertical: 4,
+              ),
+              child: Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: widget.small ? 12 : 14,
+                  fontWeight: widget.small ? FontWeight.w500 : FontWeight.w600,
+                  color: widget.small ? AppColors.text3 : AppColors.text2,
+                  decoration: _hover ? TextDecoration.underline : null,
+                  decorationColor: AppColors.text2,
+                ),
               ),
             ),
           ),
@@ -673,32 +677,35 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Art and Artist, home',
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Row(
-            children: [
-              Image.asset(
-                'assets/images/brand/logo.png',
-                height: 30,
-                color: AppColors.dark ? AppColors.text : null,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Art and Artist',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: AppColors.text,
+    return KeyTap(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: 'Art and Artist, home',
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Row(
+              children: [
+                Image.asset(
+                  'assets/images/brand/logo.png',
+                  height: 30,
+                  color: AppColors.dark ? AppColors.text : null,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Text(
+                  'Art and Artist',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                    color: AppColors.text,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -719,22 +726,25 @@ class _TinyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: AppColors.fillStrong,
-              shape: BoxShape.circle,
+    return KeyTap(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: AppColors.fillStrong,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 14, color: AppColors.text2),
             ),
-            child: Icon(icon, size: 14, color: AppColors.text2),
           ),
         ),
       ),
@@ -783,85 +793,88 @@ class _NavItemState extends State<_NavItem> {
     final on = widget.active;
     final ink = on || _hover ? AppColors.text : AppColors.text2;
     final badge = widget.badge;
-    Widget item = Semantics(
-      button: true,
-      selected: on,
-      label: badge > 0 ? '${widget.label}, $badge new' : widget.label,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 72),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: on ? AppColors.text : Colors.transparent,
-                  width: 2,
+    Widget item = KeyTap(
+      onTap: widget.onTap,
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: badge > 0 ? '${widget.label}, $badge new' : widget.label,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 72),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: on ? AppColors.text : Colors.transparent,
+                    width: 2,
+                  ),
                 ),
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(height: 2),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    widget.leading ?? Icon(widget.icon, size: 22, color: ink),
-                    if (badge > 0)
-                      Positioned(
-                        top: -5,
-                        left: 13,
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 18),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.danger,
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: AppColors.surface,
-                              width: 1.5,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 2),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      widget.leading ?? Icon(widget.icon, size: 22, color: ink),
+                      if (badge > 0)
+                        Positioned(
+                          top: -5,
+                          left: 13,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 18),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
                             ),
-                          ),
-                          child: Text(
-                            badge > 99 ? '99+' : '$badge',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              height: 1.3,
+                            decoration: BoxDecoration(
+                              color: AppColors.danger,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: AppColors.surface,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              badge > 99 ? '99+' : '$badge',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.3,
+                              ),
                             ),
                           ),
                         ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                          color: ink,
+                        ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                        color: ink,
-                      ),
-                    ),
-                    ?widget.trailing,
-                  ],
-                ),
-              ],
+                      ?widget.trailing,
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1262,49 +1275,52 @@ class _DeskPillButtonState extends State<DeskPillButton> {
         : widget.brand
         ? Colors.white
         : AppColors.onText;
-    return Semantics(
-      button: true,
-      label: widget.label,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: outlined
-                  ? (_hover ? AppColors.fill : Colors.transparent)
-                  : _hover
-                  ? Color.lerp(fill, Colors.black, 0.12)
-                  : fill,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: outlined
-                  ? Border.all(color: AppColors.text, width: 1.2)
-                  : null,
-            ),
-            // As wide as its label (stretched, the label stays centred).
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon case final icon?) ...[
-                  Icon(icon, size: 17, color: ink),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  widget.label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: ink,
+    return KeyTap(
+      onTap: widget.onTap,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: outlined
+                    ? (_hover ? AppColors.fill : Colors.transparent)
+                    : _hover
+                    ? Color.lerp(fill, Colors.black, 0.12)
+                    : fill,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                border: outlined
+                    ? Border.all(color: AppColors.text, width: 1.2)
+                    : null,
+              ),
+              // As wide as its label (stretched, the label stays centred).
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.icon case final icon?) ...[
+                    Icon(icon, size: 17, color: ink),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1413,58 +1429,61 @@ class DeskPersonRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Semantics(
-              button: true,
-              label: p.name,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => GoRouter.of(context).push(Paths.person(p.id)),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Avatar(p.photo, size: 44, initials: p.initials),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.text,
-                              ),
-                            ),
-                            Text(
-                              [
-                                p.role,
-                                p.city,
-                              ].where((s) => s.isNotEmpty).join(' · '),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.3,
-                                color: AppColors.text2,
-                              ),
-                            ),
-                            if (p.isAvailable)
+            child: KeyTap(
+              onTap: () => GoRouter.of(context).push(Paths.person(p.id)),
+              child: Semantics(
+                button: true,
+                label: p.name,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => GoRouter.of(context).push(Paths.person(p.id)),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Avatar(p.photo, size: 44, initials: p.initials),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                'Open to work',
+                                p.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.available,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.text,
                                 ),
                               ),
-                          ],
+                              Text(
+                                [
+                                  p.role,
+                                  p.city,
+                                ].where((s) => s.isNotEmpty).join(' · '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.3,
+                                  color: AppColors.text2,
+                                ),
+                              ),
+                              if (p.isAvailable)
+                                Text(
+                                  'Open to work',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.available,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1504,45 +1523,48 @@ class _SmallFollowState extends State<_SmallFollow> {
   @override
   Widget build(BuildContext context) {
     final on = widget.following;
-    return Semantics(
-      button: true,
-      label: on ? 'Following ${widget.name}' : 'Follow ${widget.name}',
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 100),
-            height: 30,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: _hover ? AppColors.fill : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: Border.all(
-                color: on ? AppColors.fillStrong : AppColors.text2,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  on ? LucideIcons.check : LucideIcons.plus,
-                  size: 14,
-                  color: on ? AppColors.text2 : AppColors.text,
+    return KeyTap(
+      onTap: widget.onTap,
+      child: Semantics(
+        button: true,
+        label: on ? 'Following ${widget.name}' : 'Follow ${widget.name}',
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 100),
+              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: _hover ? AppColors.fill : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                border: Border.all(
+                  color: on ? AppColors.fillStrong : AppColors.text2,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  on ? 'Following' : 'Follow',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    on ? LucideIcons.check : LucideIcons.plus,
+                    size: 14,
                     color: on ? AppColors.text2 : AppColors.text,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Text(
+                    on ? 'Following' : 'Follow',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: on ? AppColors.text2 : AppColors.text,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -36,6 +36,7 @@ import 'widgets/profile_widgets.dart';
 import '../../shell/desktop.dart'
     show Desktop, DeskLink, DeskPillButton, MouseDrag;
 import '../../core/widgets/app_photo.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// The viewer's own profile (Profile tab).
 class MyProfileScreen extends ConsumerWidget {
@@ -415,7 +416,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             child: DeskProfileHeader(
               cover: work?.media,
               coverAlignment: work?.align ?? Alignment.center,
-              avatar: GestureDetector(
+              avatar: TapDetector(
                 onTap: p.photo == null
                     ? null
                     : () => openMediaViewer(context, items: [p.photo!]),
@@ -816,7 +817,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 for (final x in unshared)
                   MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => context.push(Paths.myProject(x.id)),
                       child: Padding(

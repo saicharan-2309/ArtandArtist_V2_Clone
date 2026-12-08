@@ -20,6 +20,7 @@ import 'inbox_data.dart';
 import 'inbox_sheets.dart';
 import 'inbox_split.dart';
 import '../../shell/desktop.dart';
+import '../../core/widgets/key_tap.dart';
 
 class InboxScreen extends ConsumerWidget {
   const InboxScreen({this.pane = false, super.key});
@@ -199,7 +200,7 @@ class _PillChip extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
@@ -626,7 +627,7 @@ class _WhoSwitch extends ConsumerWidget {
                   label: id == 'self' ? 'You' : label,
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: () => ref.read(inboxWhoProvider.notifier).set(id),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),

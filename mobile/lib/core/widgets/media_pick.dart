@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import 'app_photo.dart';
 import 'app_sheet.dart';
 import 'group_list.dart';
+import 'key_tap.dart';
 
 /// Stills people can use while trying the app without their own photos.
 const sampleStills = [
@@ -128,7 +129,7 @@ Future<Media?> _pickSample(BuildContext context) => showAppSheet<Media>(
       for (final k in sampleStills)
         MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
+          child: TapDetector(
             onTap: () => Navigator.pop(sheet, Sample.media[k]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadii.s),

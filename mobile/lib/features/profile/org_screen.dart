@@ -28,6 +28,7 @@ import '../inbox/inbox_data.dart';
 import '../shared/report_sheet.dart';
 import 'widgets/profile_widgets.dart';
 import '../../shell/desktop.dart' show Desktop, DeskPillButton, MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// A production house's page (`org`).
 class OrgScreen extends ConsumerStatefulWidget {
@@ -520,7 +521,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                               const SizedBox(height: 2),
                               MouseRegion(
                                 cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
+                                child: TapDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () => _scroll.animateTo(
                                     heroH - 80,

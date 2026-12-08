@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'house_look.dart';
+import 'key_tap.dart';
 
 /// Pill chip (`.chip`): solid ink when on, outlined when off.
 class PillChip extends StatelessWidget {
@@ -31,7 +32,7 @@ class PillChip extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
@@ -306,7 +307,7 @@ class TestCodeNote extends StatelessWidget {
             excludeSemantics: true,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: onUse,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 48),
@@ -449,7 +450,7 @@ class AppToggle extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onChanged == null ? null : () => onChanged!(!value),
           child: Padding(
@@ -522,7 +523,7 @@ class SegControl<T> extends StatelessWidget {
                 button: true,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onChanged(k),
                     child: AnimatedContainer(

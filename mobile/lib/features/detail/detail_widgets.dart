@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Rows of icon + primary text (+ secondary, + action), hairlines between
 /// (`.info-group`).
@@ -80,7 +81,7 @@ class InfoRow extends StatelessWidget {
                 if (action != null)
                   MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: onAction,
                       // `.info-action`: 4 above, 32 tall.
                       child: Container(
@@ -418,7 +419,7 @@ class TrustNote extends StatelessWidget {
               baseline: TextBaseline.alphabetic,
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   onTap: onReport,
                   child: Text(
                     'Report',

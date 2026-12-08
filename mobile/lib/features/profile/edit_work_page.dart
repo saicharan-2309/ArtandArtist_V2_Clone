@@ -17,6 +17,7 @@ import 'edit_profile_screen.dart';
 import 'profile_data.dart';
 import 'profile_fields.dart';
 import 'widgets/profile_widgets.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// The cover a person chose, resolved to an image and framing.
 (Media?, Alignment) resolveCover(
@@ -195,7 +196,7 @@ class _EditWorkPageState extends ConsumerState<EditWorkPage> {
                     label: 'Add portfolio images',
                     child: MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
+                      child: TapDetector(
                         onTap: () async {
                           final picked = await pickPhotos(context);
                           if (picked.isNotEmpty) {
@@ -467,7 +468,7 @@ class _OptionalState extends State<_Optional> {
         children: [
           MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => _open = !_open),
               child: SizedBox(
@@ -521,7 +522,7 @@ class _ImageTile extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.m),

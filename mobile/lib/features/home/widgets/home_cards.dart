@@ -15,6 +15,7 @@ import '../../../core/widgets/stars.dart';
 import '../../../data/models.dart';
 import '../../../shell/desktop.dart' show MouseDrag;
 import '../home_feed.dart';
+import '../../../core/widgets/key_tap.dart';
 
 /// Horizontal rail with gutter padding and snapping (`.ccards`, `.csoon` …).
 class Rail extends StatelessWidget {
@@ -365,7 +366,7 @@ class NetworkCardView extends StatelessWidget {
               const SizedBox(width: 10),
               MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   onTap: onOpen,
                   child: SizedBox.square(
                     dimension: 32,
@@ -892,36 +893,40 @@ class PersonCard extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                onTap: onTap,
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AppColors.fillStrong,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.hairline),
-                  ),
-                  alignment: Alignment.center,
+            // The photo opens the same profile as the card, which screen
+            // readers already announce ("name, craft"): one stop, not two.
+            child: ExcludeSemantics(
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: onTap,
                   child: Container(
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
+                      color: AppColors.fillStrong,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: AppColors.surface, spreadRadius: 3),
-                        BoxShadow(
-                          color: Color(0x4D06141B),
-                          offset: Offset(0, 6),
-                          blurRadius: 14,
-                          spreadRadius: -6,
-                        ),
-                      ],
+                      border: Border.all(color: AppColors.hairline),
                     ),
-                    child: Avatar(
-                      person.photo,
-                      size: 80,
-                      initials: person.initials,
+                    alignment: Alignment.center,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: AppColors.surface, spreadRadius: 3),
+                          BoxShadow(
+                            color: Color(0x4D06141B),
+                            offset: Offset(0, 6),
+                            blurRadius: 14,
+                            spreadRadius: -6,
+                          ),
+                        ],
+                      ),
+                      child: Avatar(
+                        person.photo,
+                        size: 80,
+                        initials: person.initials,
+                      ),
                     ),
                   ),
                 ),

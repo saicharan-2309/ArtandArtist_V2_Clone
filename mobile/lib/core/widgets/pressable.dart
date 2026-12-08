@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
+import 'key_tap.dart';
+
 /// Scales its child down slightly while pressed, like the prototype's
 /// `.pressable` cards (`scale: .96–.985`). With a mouse (the web app) it
 /// shows the hand cursor and dims a touch under the pointer, so what can
-/// be clicked is plain to see.
+/// be clicked is plain to see; the keyboard reaches it too ([KeyTap]).
 class Pressable extends StatefulWidget {
   const Pressable({
     required this.child,
@@ -47,26 +49,30 @@ class _PressableState extends State<Pressable> {
       child: Semantics(
         button: widget.onTap != null,
         label: widget.semanticLabel,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        // Tab reaches it and Enter or Space presses it (the website).
+        child: KeyTap(
           onTap: widget.onTap,
-          onLongPress: widget.onLongPress,
-          // With a mouse, right-click opens what a long press does.
-          onSecondaryTap: kIsWeb ? widget.onLongPress : null,
-          onTapDown: (_) => _set(true),
-          onTapUp: (_) => _set(false),
-          onTapCancel: () => _set(false),
-          child: AnimatedScale(
-            scale: _down ? widget.scale : 1,
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
-            child: kIsWeb
-                ? AnimatedOpacity(
-                    opacity: _hover && !_down ? 0.82 : 1,
-                    duration: const Duration(milliseconds: 120),
-                    child: widget.child,
-                  )
-                : widget.child,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            onLongPress: widget.onLongPress,
+            // With a mouse, right-click opens what a long press does.
+            onSecondaryTap: kIsWeb ? widget.onLongPress : null,
+            onTapDown: (_) => _set(true),
+            onTapUp: (_) => _set(false),
+            onTapCancel: () => _set(false),
+            child: AnimatedScale(
+              scale: _down ? widget.scale : 1,
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOut,
+              child: kIsWeb
+                  ? AnimatedOpacity(
+                      opacity: _hover && !_down ? 0.82 : 1,
+                      duration: const Duration(milliseconds: 120),
+                      child: widget.child,
+                    )
+                  : widget.child,
+            ),
           ),
         ),
       ),

@@ -27,6 +27,7 @@ import 'edit_work_page.dart';
 import 'profile_data.dart';
 import 'profile_fields.dart';
 import 'profile_sheets.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Craft labels in the order onboarding offers them.
 final crafts = [for (final c in craftCatalog) c.label];
@@ -717,7 +718,7 @@ class _DetailsPageState extends ConsumerState<_DetailsPage> {
     final v = _vis[f.id] ?? f.visibility;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: TapDetector(
         onTap: () => showAppSheet<void>(
           context,
           title: 'Who sees your ${f.label.toLowerCase()}',

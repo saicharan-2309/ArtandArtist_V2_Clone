@@ -20,6 +20,7 @@ import '../house/identity_sheet.dart';
 import '../shared/report_sheet.dart';
 import 'association_screen.dart';
 import 'profile_data.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Open to work, from when, and where (`availability`).
 /// [fromCreate]: opened from Create, so saving offers "Share as a post".
@@ -104,7 +105,7 @@ class _AvailabilityBodyState extends ConsumerState<_AvailabilityBody> {
             const SizedBox(height: 16),
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: _pickDate,
                 child: Container(
                   height: 50,
@@ -249,7 +250,7 @@ class PendingCreditCard extends ConsumerWidget {
                             const SizedBox(height: 2),
                             MouseRegion(
                               cursor: SystemMouseCursors.click,
-                              child: GestureDetector(
+                              child: TapDetector(
                                 onTap: () =>
                                     context.push(Paths.association(p.id)),
                                 child: Text(
@@ -345,7 +346,7 @@ class _SignatureButton extends StatelessWidget {
       label: label,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: Container(
             height: 34,
@@ -450,7 +451,7 @@ Future<void> showReportCreditSheet(
                   baseline: TextBaseline.alphabetic,
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
+                    child: TapDetector(
                       onTap: () {
                         Navigator.pop(sheet);
                         showReportSheet(context, subject: 'Credit on $title');
@@ -488,7 +489,7 @@ class PrivateProjectRow extends ConsumerWidget {
     final asked = ref.watch(creditCorrectionsProvider).containsKey(p.id);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: TapDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.push(Paths.association(p.id)),
         child: Padding(

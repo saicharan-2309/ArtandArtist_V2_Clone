@@ -31,6 +31,7 @@ import '../house/identity_sheet.dart';
 import 'account_live.dart';
 import 'legal.dart';
 import 'settings_account.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// The person's settings. Signed in, they're loaded from and saved to the
 /// database (person_settings, and house_member_settings per house).
@@ -293,7 +294,7 @@ class SettingsScreen extends ConsumerWidget {
         alignment: Alignment.centerLeft,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
+          child: TapDetector(
             onTap: () => confirmSignOut(context, ref),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),

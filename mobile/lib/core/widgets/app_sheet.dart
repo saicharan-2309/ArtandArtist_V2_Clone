@@ -8,6 +8,7 @@ import '../../shell/desktop.dart';
 import '../theme/tokens.dart';
 import '../../data/house.dart';
 import 'house_look.dart';
+import 'key_tap.dart';
 
 /// Opens a bottom sheet in the prototype's style (`.sheet`): 32px top
 /// corners, grabber, centred title and a close button. [tall] sheets fill
@@ -211,7 +212,7 @@ class _Head extends StatelessWidget {
               label: 'Close',
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: GestureDetector(
+                child: TapDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => Navigator.of(context).maybePop(),
                   child: SizedBox.square(

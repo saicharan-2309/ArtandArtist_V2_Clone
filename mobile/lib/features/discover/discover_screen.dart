@@ -13,6 +13,7 @@ import '../../shell/desktop.dart';
 import 'discover_data.dart';
 import 'widgets/discover_header.dart';
 import 'widgets/discover_views.dart';
+import '../../core/widgets/key_tap.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({this.view, super.key});
@@ -207,103 +208,107 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: navW,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: deskGap),
-                child: DeskCard(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final v in DiscoverView.values)
-                        _DeskViewItem(
-                          view: v,
-                          on: v == view,
-                          onTap: () =>
-                              ref.read(discoverViewProvider.notifier).set(v),
-                        ),
-                    ],
+            FocusTraversalGroup(
+              child: SizedBox(
+                width: navW,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: deskGap),
+                  child: DeskCard(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final v in DiscoverView.values)
+                          _DeskViewItem(
+                            view: v,
+                            on: v == view,
+                            onTap: () =>
+                                ref.read(discoverViewProvider.notifier).set(v),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
             const SizedBox(width: deskGap),
-            SizedBox(
-              width: mainW,
-              child: MediaQuery(
-                data: media.copyWith(size: Size(mainW, media.size.height)),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(vertical: deskGap),
-                    child: DeskCard(
-                      clip: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpace.gutter,
-                              20,
-                              AppSpace.gutter,
-                              14,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.text,
+            FocusTraversalGroup(
+              child: SizedBox(
+                width: mainW,
+                child: MediaQuery(
+                  data: media.copyWith(size: Size(mainW, media.size.height)),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(vertical: deskGap),
+                      child: DeskCard(
+                        clip: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpace.gutter,
+                                20,
+                                AppSpace.gutter,
+                                14,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.text,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        query.isNotEmpty
-                                            ? 'In $where'
-                                            : view.placeholder.replaceFirst(
-                                                'Search',
-                                                'Find',
-                                              ),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.text2,
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          query.isNotEmpty
+                                              ? 'In $where'
+                                              : view.placeholder.replaceFirst(
+                                                  'Search',
+                                                  'Find',
+                                                ),
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: AppColors.text2,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                if (query.isNotEmpty)
-                                  DeskPillButton(
-                                    'Clear search',
-                                    outlined: true,
-                                    onTap: () => ref
-                                        .read(discoverQueryProvider.notifier)
-                                        .set(''),
-                                  ),
-                              ],
+                                  if (query.isNotEmpty)
+                                    DeskPillButton(
+                                      'Clear search',
+                                      outlined: true,
+                                      onTap: () => ref
+                                          .read(discoverQueryProvider.notifier)
+                                          .set(''),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Divider(height: 1, color: AppColors.line),
-                          const SizedBox(height: 14),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 180),
-                            child: KeyedSubtree(
-                              key: ValueKey(view),
-                              child: body,
+                            Divider(height: 1, color: AppColors.line),
+                            const SizedBox(height: 14),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: KeyedSubtree(
+                                key: ValueKey(view),
+                                child: body,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
+                            const SizedBox(height: 24),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -348,7 +353,7 @@ class _DeskViewItemState extends State<_DeskViewItem> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: TapDetector(
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 100),

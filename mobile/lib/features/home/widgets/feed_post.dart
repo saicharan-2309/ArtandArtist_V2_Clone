@@ -14,6 +14,7 @@ import '../../../data/saved.dart';
 import '../../../shell/desktop.dart' show DeskCard;
 import '../../detail/posts_screen.dart' show likedProvider;
 import '../../discover/discover_data.dart';
+import '../../../core/widgets/key_tap.dart';
 
 /// A post in the website's Home feed: who posted it, what they said, the
 /// picture, and like, comment and save.
@@ -312,7 +313,7 @@ class _ActionState extends State<_Action> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: TapDetector(
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 100),
@@ -439,7 +440,7 @@ class _HoverState extends State<_Hover> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: TapDetector(
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,
           child: child,

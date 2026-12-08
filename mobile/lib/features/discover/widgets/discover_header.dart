@@ -11,6 +11,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_photo.dart';
 import '../discover_data.dart';
 import '../../../shell/desktop.dart' show Desktop, MouseDrag;
+import '../../../core/widgets/key_tap.dart';
 
 /// Sticky search field plus the object-chip row (`.search-wrap`), pinned
 /// under the large "Discover" title as the page scrolls.
@@ -124,7 +125,7 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                   if (hasQuery)
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
+                      child: TapDetector(
                         onTap: () {
                           _controller.clear();
                           ref.read(discoverQueryProvider.notifier).set('');
@@ -154,7 +155,7 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
             excludeSemantics: true,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => context.push(Paths.saved),
                 child: Padding(
@@ -232,7 +233,7 @@ class _ObjectChip extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           // As wide as its label needs (at least the object's 76), so long
           // labels and large system text never run into the next chip.

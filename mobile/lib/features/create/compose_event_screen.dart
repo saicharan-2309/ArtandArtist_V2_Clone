@@ -18,6 +18,7 @@ import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/user_content.dart';
 import 'compose_frame.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Crafts an event can be for (`sn`), shown in "Who this is for".
 const eventCrafts = [
@@ -686,7 +687,7 @@ class _Disclosure extends StatelessWidget {
           expanded: open,
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onToggle,
               child: SizedBox(

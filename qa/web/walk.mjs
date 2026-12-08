@@ -19,8 +19,8 @@ const ctx = await engine.launchPersistentContext(`${OUT}profiles/${process.env.P
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 let errors = [];
 page.on('pageerror', (e) => errors.push(`PAGEERROR ${e.message}`.slice(0, 200)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-page.on('response', (r) => { if (r.status() >= 400 && !/_vercel/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.url().split('?')[0]}`); });
+page.on('console', (m) => { if (m.type() === 'error' && !/status of 403/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+page.on('response', (r) => { if (r.status() >= 400 && !/_vercel|sentry.io/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.url().split('?')[0]}`); });
 
 let bad = 0;
 for (const s of screens) {

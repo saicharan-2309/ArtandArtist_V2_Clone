@@ -9,6 +9,7 @@ import '../../../core/widgets/form_bits.dart';
 import '../../../core/widgets/pressable.dart';
 import '../discover_data.dart';
 import '../../../shell/desktop.dart' show MouseDrag;
+import '../../../core/widgets/key_tap.dart';
 
 /// A facet that picks one value from a list ("Any craft ▾").
 class Facet {
@@ -306,7 +307,7 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
           children: [
             MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: () => setState(() => m.keys.forEach(_draft.remove)),
                 child: const Text(
                   'Clear all',
@@ -429,7 +430,7 @@ class _FilterChip extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: TapDetector(
           onTap: onTap,
           child: Stack(
             clipBehavior: Clip.none,

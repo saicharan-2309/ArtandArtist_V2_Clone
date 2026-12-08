@@ -14,6 +14,7 @@ import '../../../core/widgets/save_button.dart';
 import '../../../core/widgets/snap_physics.dart';
 import '../home_feed.dart';
 import '../../../shell/desktop.dart' show MouseDrag;
+import '../../../core/widgets/key_tap.dart';
 
 /// Location + notifications bell (`.dh-head`).
 class HomeHeader extends StatelessWidget {
@@ -56,7 +57,7 @@ class HomeHeader extends StatelessWidget {
             excludeSemantics: true,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: onBell,
                 behavior: HitTestBehavior.opaque,
                 child: SizedBox.square(

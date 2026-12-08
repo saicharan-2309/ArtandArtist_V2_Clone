@@ -20,6 +20,7 @@ import '../../data/house.dart';
 import '../../data/models.dart';
 import '../discover/discover_data.dart';
 import '../../shell/desktop.dart' show MouseDrag;
+import '../../core/widgets/key_tap.dart';
 
 /// Reasons by what is reported (`UO`, `zO`, `OO`).
 const _reasons = [
@@ -378,7 +379,7 @@ Future<void> showShareSheet(
                 final p = people[i];
                 return MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: TapDetector(
                     onTap: () {
                       final convos = ref.read(conversationsProvider.notifier);
                       final id = convos.start(

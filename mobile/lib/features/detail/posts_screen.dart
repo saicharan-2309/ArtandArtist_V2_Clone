@@ -24,6 +24,7 @@ import '../../data/world.dart';
 import '../../data/models.dart';
 import '../../data/saved.dart';
 import '../shared/report_sheet.dart';
+import '../../core/widgets/key_tap.dart';
 
 /// Posts the viewer has liked.
 class _Liked extends Notifier<Set<String>> {
@@ -336,7 +337,7 @@ class _ProjectLink extends ConsumerWidget {
     if (match == null) return text;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: TapDetector(
         onTap: () => context.push(Paths.project(match.id)),
         child: text,
       ),
@@ -390,7 +391,7 @@ class _MediaState extends State<_Media> {
             onPageChanged: (i) => setState(() => _i = i),
             itemBuilder: (_, i) => MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+              child: TapDetector(
                 onTap: () => p.isVideo
                     ? openVideo(context, title: p.text, poster: p.media.first)
                     : openMediaViewer(context, items: p.media, index: i),

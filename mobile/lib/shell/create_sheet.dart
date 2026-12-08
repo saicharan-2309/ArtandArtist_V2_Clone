@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme/tokens.dart';
 import 'glass_tab_bar.dart';
+import '../core/widgets/key_tap.dart';
 
 /// The "Create" menu that rises above the tab bar (`.create-surface`).
 class CreateSheet extends StatelessWidget {
@@ -27,7 +28,7 @@ class CreateSheet extends StatelessWidget {
         Positioned.fill(
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               onTap: onClose,
               child: const ColoredBox(color: Color(0x47151413)),
             ),
@@ -171,7 +172,7 @@ class _Row extends StatelessWidget {
           excludeSemantics: true,
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+            child: TapDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onTap,
               child: Container(
