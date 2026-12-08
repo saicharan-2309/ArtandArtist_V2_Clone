@@ -46,7 +46,7 @@ check(og.status === 200, 'share image');
 
 if (!local) {
   for (const script of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) {
-    if (!home.text.includes(script)) continue;
+    if (!home.text.includes(`<script src="${script}"`)) continue; // a real tag, not a comment
     const r = await get(script);
     check(r.status === 200 && !r.text.includes('<html'), `${script} loads`);
   }

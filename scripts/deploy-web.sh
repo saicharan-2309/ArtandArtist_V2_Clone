@@ -41,7 +41,7 @@ vercel() {
   VERCEL_ORG_ID=team_bNPPavdMTh0k7jAxNz03Nq4P \
   VERCEL_PROJECT_ID=prj_tFLUSbIm7yFgkqeLPmStADbh38N8 \
   VERCEL_TELEMETRY_DISABLED=1 \
-    npx -y vercel@48.1.0 "$@" --token "$token"
+    npx -y vercel@48.1.0 "$@" --scope team_bNPPavdMTh0k7jAxNz03Nq4P --token "$token"
 }
 
 case "$mode" in
