@@ -45,6 +45,49 @@ async function removeFolder(bucket: string, account: string) {
   }
 }
 
+/// Asks Apple to revoke [token], signed with the Sign in with Apple key.
+async function appleRevoke(
+  token: string,
+  team: string,
+  keyId: string,
+  clientId: string,
+  pem: string,
+): Promise<Response> {
+  // Apple's client secret: a short-lived ES256 token signed with the key.
+  const b64url = (b: Uint8Array | string) =>
+    btoa(typeof b === "string" ? b : String.fromCharCode(...b))
+      .replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const der = Uint8Array.from(
+    atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")),
+    (c) => c.charCodeAt(0),
+  );
+  const signingKey = await crypto.subtle.importKey(
+    "pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "ES256", kid: keyId }));
+  const body = b64url(JSON.stringify({
+    iss: team, iat: now, exp: now + 300,
+    aud: "https://appleid.apple.com", sub: clientId,
+  }));
+  const sig = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, signingKey,
+    new TextEncoder().encode(`${head}.${body}`),
+  ));
+  const secret = `${head}.${body}.${b64url(sig)}`;
+
+  return await fetch("https://appleid.apple.com/auth/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: secret,
+      token,
+      token_type_hint: "access_token",
+    }),
+  });
+}
+
 /// Sign in with Apple: Apple asks apps to revoke the person's Apple tokens
 /// when their account is deleted (App Store guideline 5.1.1(v)). Runs only
 /// once the Sign in with Apple key is set as secrets (APPLE_TEAM_ID,
@@ -71,39 +114,7 @@ async function revokeApple(account: string) {
   const token = list.find((t) => t.token)?.token;
   if (!token) return;
 
-  // Apple's client secret: a short-lived ES256 token signed with the key.
-  const b64url = (b: Uint8Array | string) =>
-    btoa(typeof b === "string" ? b : String.fromCharCode(...b))
-      .replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
-  const der = Uint8Array.from(
-    atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")),
-    (c) => c.charCodeAt(0),
-  );
-  const signingKey = await crypto.subtle.importKey(
-    "pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
-  );
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64url(JSON.stringify({ alg: "ES256", kid: keyId }));
-  const body = b64url(JSON.stringify({
-    iss: team, iat: now, exp: now + 300,
-    aud: "https://appleid.apple.com", sub: clientId,
-  }));
-  const sig = new Uint8Array(await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" }, signingKey,
-    new TextEncoder().encode(`${head}.${body}`),
-  ));
-  const secret = `${head}.${body}.${b64url(sig)}`;
-
-  const res = await fetch("https://appleid.apple.com/auth/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: secret,
-      token,
-      token_type_hint: "access_token",
-    }),
-  });
+  const res = await appleRevoke(token, team, keyId, clientId, pem);
   if (!res.ok) console.log(`Apple revoke refused: ${res.status}`);
 }
 
@@ -124,6 +135,27 @@ async function deleteSignIn(account: string) {
 Deno.serve(async (req) => {
   if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) {
     return new Response("Forbidden", { status: 403 });
+  }
+  // {"check":"apple"}: proves the Apple key works, without touching any
+  // account. Apple answers 200 to an unknown token when the key and IDs
+  // are right, and 400 invalid_client when they aren't. Reports status only.
+  const body = await req.json().catch(() => ({}));
+  if (body?.check === "apple") {
+    const team = Deno.env.get("APPLE_TEAM_ID");
+    const keyId = Deno.env.get("APPLE_KEY_ID");
+    const clientId = Deno.env.get("APPLE_SERVICES_ID");
+    const pem = Deno.env.get("APPLE_PRIVATE_KEY");
+    if (!team || !keyId || !clientId || !pem) {
+      return Response.json({ apple: "secrets missing" });
+    }
+    try {
+      const res = await appleRevoke("check-not-a-real-token", team, keyId, clientId, pem);
+      const text = await res.text();
+      const error = /"error"\s*:\s*"([a-z_]+)"/.exec(text)?.[1] ?? null;
+      return Response.json({ apple: res.status, error });
+    } catch (e) {
+      return Response.json({ apple: "key could not be used", error: String(e).slice(0, 80) });
+    }
   }
   const due = (await rpc("accounts_due_for_deletion", {})) as string[];
   const done: string[] = [];

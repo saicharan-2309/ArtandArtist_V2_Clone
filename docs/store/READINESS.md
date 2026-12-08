@@ -32,7 +32,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Purpose strings | 🔧 photo library text now says photos **and videos**; camera is photos only (no microphone needed) |
 | Privacy manifest (PrivacyInfo.xcprivacy) | 🔧 added user ID, messages and performance data to what it declares |
 | Export compliance | 🔧 declared in the app (standard encryption only), so uploads don't stop to ask |
-| 5.1.1(v) revoke Sign in with Apple tokens on deletion | 🔧 code ready in the deletion job; 👤 needs your OK to deploy and the Apple key (below) |
+| 5.1.1(v) revoke Sign in with Apple tokens on deletion | 🔧 done: the nightly deletion job revokes Apple tokens; Apple accepted the key in a live check (8 Dec) |
 | 2.1 Reviewer can sign in | ✅ demo account `review+clerk_test@artonym.in`, code `424242` (Clerk test mode on; private profile, hidden from members). 👤 switch Clerk test mode off after both apps are approved |
 | Age rating questions (required since 31 Jan 2026) | 👤 answer in App Store Connect (answers in SUBMISSION.md) |
 | App Privacy answers | 👤 enter in App Store Connect (answers in SUBMISSION.md) |
