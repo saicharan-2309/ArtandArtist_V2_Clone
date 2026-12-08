@@ -14,7 +14,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | UGC: report content and people | ✅ posts, profiles, houses, roles, events, projects, reviews, chats ("⋯" → Report) |
 | UGC: block abusive users, incl. in 1:1 messages | ✅ profiles, houses and chats ("⋯" → Block); hidden both ways |
 | UGC: terms accepted before posting; 18+ | ✅ terms, privacy and "I'm 18 or older" at sign-up |
-| UGC: timely response to reports | 👤 **no moderators are set up**, so report alerts reach nobody; one report (18 Nov, a post asking for money to apply) is still open — see below |
+| UGC: timely response to reports | 🔧 moderators set up (Akshay Varma, Cholleti Teja); a Reports screen in the app (Settings → Help and support → Moderation) to remove, warn or close; the 18 Nov test report closed |
 | Published contact information | 🔧 added https://www.artandartist.co.in/help; ✅ support@artonym.in in Settings → Help and support |
 | In-app account deletion | ✅ Settings → Account → Delete account (deactivated at once, deleted after 30 days); ✅ web page /delete-account |
 | Privacy policy in the app and on the web | ✅ in Settings and at /privacy (version 1.2) |
@@ -33,7 +33,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Privacy manifest (PrivacyInfo.xcprivacy) | 🔧 added user ID, messages and performance data to what it declares |
 | Export compliance | 🔧 declared in the app (standard encryption only), so uploads don't stop to ask |
 | 5.1.1(v) revoke Sign in with Apple tokens on deletion | 🔧 code ready in the deletion job; 👤 needs your OK to deploy and the Apple key (below) |
-| 2.1 Reviewer can sign in | 👤 choose how (below) |
+| 2.1 Reviewer can sign in | ✅ demo account `review+clerk_test@artonym.in`, code `424242` (Clerk test mode on; private profile, hidden from members). 👤 switch Clerk test mode off after both apps are approved |
 | Age rating questions (required since 31 Jan 2026) | 👤 answer in App Store Connect (answers in SUBMISSION.md) |
 | App Privacy answers | 👤 enter in App Store Connect (answers in SUBMISSION.md) |
 | Screenshots show the app in use | ✅ `screenshots/apple-6.9` (1290×2796); 👤 confirm the sample photos are licensed, and that one sample event names a real cinema ("PVR Juhu") |

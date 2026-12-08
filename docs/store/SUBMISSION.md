@@ -47,7 +47,7 @@ this file first. The readiness review behind it: [READINESS.md](READINESS.md).
 
 > Anyone can create an account: tap "Continue with Apple" (or Google, or email) on the first screen, accept the terms, confirm you're 18 or older, and set up a short profile (name, craft, city). No invitation or payment is needed.
 >
-> To see a populated account, sign in with the demo account below. [👤 see "Reviewer access" in READINESS.md]
+> Demo account (ready to use): on the first screen tap **Continue with email**, enter **review+clerk_test@artonym.in**, tap Continue, and enter the code **424242**. (Apple: Sign-in information → User name: review+clerk_test@artonym.in, Password: 424242, and say in the notes that the "password" is the one-time code.)
 >
 > What to try: Home (this week's projects and events, roles for you); Discover (people, roles, projects, posts); open a role and tap "I'm interested"; Inbox (messages with people and production houses); Profile → Edit profile; Create (+) → post, role, event or project. Report and block: open any profile or post → "⋯" → Report / Block. Account deletion: Profile → Settings → Account → Delete account.
 >
