@@ -20,7 +20,7 @@ for (const id of ids) {
   console.log(id, 'made', profile.created_at.slice(0, 16), '|', people.map((p) => `${p.name}${p.onboarded_at ? '' : ' (unfinished)'}`).join(', ') || 'no profile');
   if (!yes) continue;
   const ask = await rest('data_requests', { method: 'POST', headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ profile_id: id, kind: 'delete', status: 'pending', scheduled_for: new Date().toISOString() }) });
+    body: JSON.stringify({ profile_id: id, kind: 'delete', status: 'pending', scheduled_for: new Date(Date.now() - 10 * 60 * 1000).toISOString() /* due by the database's clock too */ }) });
   const purge = await rest('rpc/purge_account', { method: 'POST', body: JSON.stringify({ account: id }) });
   console.log('  request', ask.status, '| purged', purge.status, purge.ok ? '' : (await purge.text()).slice(0, 160));
 }

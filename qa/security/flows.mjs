@@ -113,12 +113,16 @@ try {
     const convs = await admin(`conversation_parties?select=conversation_id&person_id=eq.${who.pid}`);
     for (const c of convs) await fetch(`${URL_}/rest/v1/conversations?id=eq.${c.conversation_id}`, { method: 'DELETE', headers: svc });
     await fetch(`${URL_}/rest/v1/data_requests`, { method: 'POST', headers: { ...svc, Prefer: 'return=minimal' },
-      body: JSON.stringify({ profile_id: who.uid, kind: 'delete', status: 'pending', scheduled_for: new Date().toISOString() }) });
+      body: JSON.stringify({ profile_id: who.uid, kind: 'delete', status: 'pending', scheduled_for: new Date(Date.now() - 10 * 60 * 1000).toISOString() /* due by the database's clock too */ }) });
     const p = await fetch(`${URL_}/rest/v1/rpc/purge_account`, { method: 'POST', headers: svc, body: JSON.stringify({ account: who.uid }) });
     const c = await fetch(`https://api.clerk.com/v1/users/${who.uid}`, { method: 'DELETE', headers: clerkH });
     console.log(`cleaned ${who.uid}: data ${p.status}, sign-in ${c.status}`);
+    if (p.status !== 204 || c.status !== 200) {
+      console.log(`CLEAN-UP FAILED for ${who.uid}: delete it with node qa/web/tools/purge.mjs ${who.uid} --yes`);
+      process.exitCode = 1;
+    }
   }
 }
 const broken = results.filter((r) => !r).length;
 console.log(`\n${results.length - broken} of ${results.length} normal actions work${broken ? `, ${broken} BROKEN` : ''}`);
-process.exit(broken ? 1 : 0);
+process.exit(process.exitCode || broken ? 1 : 0);
