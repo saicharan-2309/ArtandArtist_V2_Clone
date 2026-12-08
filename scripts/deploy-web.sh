@@ -28,7 +28,7 @@ build() {
   mkdir -p build/deploy/legal
   cp -r build/web/. build/deploy/
   cp -r "$root/hosting/." build/deploy/
-  for page in privacy terms guidelines delete-account; do
+  for page in privacy terms guidelines delete-account support; do
     cp "$root/docs/site/$page.html" build/deploy/legal/
   done
   git -C "$root" rev-parse --short HEAD > build/deploy/release.txt

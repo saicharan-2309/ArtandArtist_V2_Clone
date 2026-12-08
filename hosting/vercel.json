@@ -74,6 +74,14 @@
       "destination": "/legal/delete-account.html"
     },
     {
+      "source": "/help",
+      "destination": "/legal/support.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/legal/support.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

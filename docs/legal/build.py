@@ -67,7 +67,7 @@ ul{padding-left:20px}li{margin:6px 0}p{margin:0 0 12px;white-space:pre-line}
 nav{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;font-size:14px}nav a{color:var(--accent);margin-right:16px}
 '''
 
-NAV = '<nav><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="guidelines.html">Community guidelines</a><a href="delete-account.html">Delete your account</a></nav>'
+NAV = '<nav><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="guidelines.html">Community guidelines</a><a href="delete-account.html">Delete your account</a><a href="support.html">Help and support</a></nav>'
 
 
 def page(name, title, body):
@@ -90,6 +90,9 @@ for key, d in c.DOCS.items():
 page('delete-account', c.DELETE_PAGE['title'],
      f'<h1>{html.escape(c.DELETE_PAGE["title"])}</h1><p class="meta">Last updated {c.UPDATED}</p>'
      + ''.join(f'<p>{html.escape(fill(p))}</p>' for p in c.DELETE_PAGE['body']))
+page('support', c.SUPPORT_PAGE['title'],
+     f'<h1>{html.escape(c.SUPPORT_PAGE["title"])}</h1>'
+     + ''.join(f'<p>{html.escape(fill(p))}</p>' for p in c.SUPPORT_PAGE['body']))
 page('index', 'Art and Artist',
      '<h1>Art and Artist</h1><p>Where film people find each other and build a record of their work.</p>')
 print('built legal_text.dart and docs/site/')

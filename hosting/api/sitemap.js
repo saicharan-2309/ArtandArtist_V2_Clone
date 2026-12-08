@@ -5,7 +5,7 @@ export const config = { runtime: 'edge' };
 
 const SITE = 'https://www.artandartist.co.in';
 const PATHS = { person: 'person', house: 'org', role: 'opportunity', project: 'project' };
-const FIXED = ['/', '/privacy', '/terms', '/guidelines', '/delete-account'];
+const FIXED = ['/', '/privacy', '/terms', '/guidelines', '/delete-account', '/help'];
 
 export default async function handler() {
   let rows = [];

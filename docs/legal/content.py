@@ -153,6 +153,17 @@ IN_APP_ONLY = {
     ]),
 }
 
+SUPPORT_PAGE = {
+    'title': 'Help and support',
+    'body': [
+        'Email {email} about anything: a problem signing in, a credit, a role, a report, your data or your account. We reply within two working days; reports of abuse are reviewed within 24 hours.',
+        'Report or block someone in the app: open their profile, post, role or chat, tap the three dots (⋯), then Report or Block. Blocked people can no longer see you or message you.',
+        'Sign-in: use the same way you signed up (email code, Google or Apple). An email code arrives within a minute; check spam if it doesn’t.',
+        'Your data: Profile, Settings, Account has "Agreements and download" (a copy of your data) and "Delete account". Without the app, see https://www.artandartist.co.in/delete-account.',
+        'Art and Artist is run by {name}, {address}.',
+    ],
+}
+
 DELETE_PAGE = {
     'title': 'Delete your Art and Artist account',
     'body': [

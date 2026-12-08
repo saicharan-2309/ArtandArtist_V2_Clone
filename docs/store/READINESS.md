@@ -1,0 +1,71 @@
+# Store readiness review — 8 December 2026
+
+Art and Artist checked against Apple's App Review Guidelines and current requirements, and
+Google Play's policies (read from the official pages on 8 December 2026). Answers for the store
+forms: [SUBMISSION.md](SUBMISSION.md).
+
+✅ passes · 🔧 was weak, fixed in this review · 👤 needs the owner
+
+## Both stores
+
+| Rule | Status |
+|---|---|
+| User-generated content: **filter** objectionable material | 🔧 added: a word filter in the database refuses slurs and explicit terms in posts, comments, messages, reviews, roles, events, projects, profiles and houses (all app versions); members are told why |
+| UGC: report content and people | ✅ posts, profiles, houses, roles, events, projects, reviews, chats ("⋯" → Report) |
+| UGC: block abusive users, incl. in 1:1 messages | ✅ profiles, houses and chats ("⋯" → Block); hidden both ways |
+| UGC: terms accepted before posting; 18+ | ✅ terms, privacy and "I'm 18 or older" at sign-up |
+| UGC: timely response to reports | 👤 **no moderators are set up**, so report alerts reach nobody; one report (18 Nov, a post asking for money to apply) is still open — see below |
+| Published contact information | 🔧 added https://www.artandartist.co.in/help; ✅ support@artonym.in in Settings → Help and support |
+| In-app account deletion | ✅ Settings → Account → Delete account (deactivated at once, deleted after 30 days); ✅ web page /delete-account |
+| Privacy policy in the app and on the web | ✅ in Settings and at /privacy (version 1.2) |
+| Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
+| Push notifications not required | ✅ asked after sign-in; the app works without them |
+| No payments, ads or tracking | ✅ |
+
+## Apple App Store
+
+| Rule | Status |
+|---|---|
+| Built with Xcode 26 / iOS 26 SDK (since 28 Apr 2026) | ✅ Codemagic uses the latest Xcode |
+| Targets iOS 13+ | ✅ iOS 15; iPhone only (no iPad review) |
+| 4.8 Sign in with Apple alongside Google | ✅ |
+| Purpose strings | 🔧 photo library text now says photos **and videos**; camera is photos only (no microphone needed) |
+| Privacy manifest (PrivacyInfo.xcprivacy) | 🔧 added user ID, messages and performance data to what it declares |
+| Export compliance | 🔧 declared in the app (standard encryption only), so uploads don't stop to ask |
+| 5.1.1(v) revoke Sign in with Apple tokens on deletion | 🔧 code ready in the deletion job; 👤 needs your OK to deploy and the Apple key (below) |
+| 2.1 Reviewer can sign in | 👤 choose how (below) |
+| Age rating questions (required since 31 Jan 2026) | 👤 answer in App Store Connect (answers in SUBMISSION.md) |
+| App Privacy answers | 👤 enter in App Store Connect (answers in SUBMISSION.md) |
+| Screenshots show the app in use | ✅ `screenshots/apple-6.9` (1290×2796); 👤 confirm the sample photos are licensed, and that one sample event names a real cinema ("PVR Juhu") |
+| EU Digital Services Act trader status | 👤 only if you sell in the EU: declare it in App Store Connect, or leave EU countries out |
+| Email to "Hide my email" users | 👤 if the app or Clerk ever emails people who chose Hide my email, register the sending domain under Sign in with Apple → Email Communication in the Apple Developer account |
+
+## Google Play
+
+| Rule | Status |
+|---|---|
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 34 targets API 36 |
+| 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
+| Photo and video permissions | ✅ none requested; the system picker is used |
+| Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |
+| Account deletion: in app and on the web | ✅ |
+| Data safety form | 👤 enter (answers in SUBMISSION.md) |
+| Content rating, target audience (18+), ads, app access | 👤 enter (answers in SUBMISSION.md) |
+| Feature graphic 1024×500, icon 512×512, screenshots | ✅ `feature-graphic.png`, `mobile/web/icons/Icon-512.png`, `screenshots/play` |
+| New **personal** developer accounts: closed test, 12 testers, 14 days in a row | 👤 only if the Play account is personal (an organisation account is exempt) |
+
+## What only you can do
+
+1. **Moderation (before submitting).** Make at least one person a moderator so reports reach
+   someone; I can add your account if you say so. Then look at the open report from 18 November
+   (Supabase → Table editor → `reports`) and act on it.
+2. **Reviewer sign-in.** Either (a) rely on open sign-up: reviewers create an account with Sign in
+   with Apple or Google (allowed, but Apple sometimes asks for a demo account), or
+   (b) recommended: in Clerk → Settings, turn on **test mode** for the production instance so
+   `review+clerk_test@artonym.in` can sign in with code `424242`; I then set that account up with a
+   full profile, hidden from search, and you put it in the review notes.
+3. **Apple sign-in revocation.** Say OK to deploying the updated deletion job, and add four Supabase
+   function secrets from your Sign in with Apple key (the one Clerk uses): `APPLE_TEAM_ID`,
+   `APPLE_KEY_ID`, `APPLE_SERVICES_ID`, `APPLE_PRIVATE_KEY` (Supabase → Edge Functions → Secrets).
+4. The store forms in SUBMISSION.md (privacy, data safety, age and content ratings, target
+   audience), the screenshot photo licences, and (if it applies) Google's 14-day closed test.

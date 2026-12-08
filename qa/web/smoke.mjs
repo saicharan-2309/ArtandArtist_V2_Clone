@@ -32,7 +32,7 @@ for (const p of ['/home', '/discover', '/settings']) {
   const r = await get(p);
   check(r.status === 200 && r.text.includes('flutter_bootstrap.js'), `${p} serves the app`);
 }
-for (const [p, want] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms'], ['/guidelines', 'uidelines'], ['/delete-account', 'elete']]) {
+for (const [p, want] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms'], ['/guidelines', 'uidelines'], ['/delete-account', 'elete'], ['/help', 'support@artonym.in']]) {
   const r = await get(p);
   check(r.status === 200 && r.text.includes(want), `${p} legal page`);
 }
