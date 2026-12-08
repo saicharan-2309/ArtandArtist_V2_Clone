@@ -43,7 +43,6 @@ class Prefs {
       'n-matches': false,
       'p-search': true,
       'p-web': true,
-      'p-available': true,
       'twoStep': true,
     },
     this.whoCanMessage = 'Everyone',
@@ -76,7 +75,6 @@ class _PrefsNotifier extends Notifier<Prefs> {
     'n-matches': 'notify_matches',
     'p-search': 'show_in_search',
     'p-web': 'search_engines',
-    'p-available': 'show_availability',
     'twoStep': 'two_step',
   };
 
@@ -785,7 +783,9 @@ class SettingsScreen extends ConsumerWidget {
     return [
       Group(
         title: 'Visibility',
-        note: "Credits you've accepted are always public on their project.",
+        note:
+            "Credits you've accepted are always public on their project. "
+            "Whether you're open to work shows on your profile; change it there.",
         children: [
           sw(
             'p-search',
@@ -796,11 +796,6 @@ class SettingsScreen extends ConsumerWidget {
             'p-web',
             'Show my profile outside Art and Artist',
             'Your name, photo, craft and city on Google and in shared links',
-          ),
-          sw(
-            'p-available',
-            "Show when I'm available",
-            'On your profile and in role matching',
           ),
         ],
       ),
