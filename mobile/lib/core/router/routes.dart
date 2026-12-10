@@ -45,13 +45,15 @@ abstract final class Paths {
   static const newProject = '/compose/project';
   static String composeCollab(String intent) => '/compose/collab/$intent';
 
-  /// The public link for [path], for sharing outside the app.
+  /// The public link for [path], for sharing outside the app. With www:
+  /// the bare address forwards there, and links that open the app must
+  /// not forward (see IncomingLinks).
   static String web(String path) => 'https://$webHost$path';
-  static const webHost = 'artandartist.co.in';
+  static const webHost = 'www.artandartist.co.in';
 
   /// What a shared link in a message points to: a post, profile, house,
   /// project, role or event in the app, or null for any other text. Links
-  /// sent before the move to [webHost] count too.
+  /// sent before the move to [webHost] (and without www) count too.
   static ({String path, String? label})? shared(String text) {
     final m = _sharedLink.firstMatch(text.trim());
     if (m == null) return null;
@@ -59,7 +61,7 @@ abstract final class Paths {
   }
 
   static final _sharedLink = RegExp(
-    r'^(?:([\s\S]+?) · )?https://artandartist\.(?:co\.)?in/'
+    r'^(?:([\s\S]+?) · )?https://(?:www\.)?artandartist\.(?:co\.)?in/'
     r'(post|person|org|project|opportunity|event)/([A-Za-z0-9_-]+)/?$',
   );
 }

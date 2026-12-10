@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/auth/clerk_session.dart';
 import '../core/widgets/app_photo.dart';
+import 'chat_media.dart';
 import 'sync.dart';
 
 /// Puts photos picked on the phone into storage, in the person's own
@@ -38,6 +39,7 @@ class MediaUploader {
   Future<String> _upload(String file, String bucket) async {
     final owner = ClerkSession.state?.user?.id;
     if (owner == null) throw StateError('Not signed in');
+    if (bucket == 'media') return _photo(file, owner);
     final dot = file.lastIndexOf('.');
     final ext = dot < 0 ? 'jpg' : file.substring(dot + 1).toLowerCase();
     final path = '$owner/${newId()}.$ext';
@@ -59,6 +61,30 @@ class MediaUploader {
     } else {
       await storage.upload(path, File(file), fileOptions: options);
     }
+    return path;
+  }
+
+  /// A public photo: made smaller (and stripped of location) on the phone,
+  /// with a small copy beside it (`<id>_s.jpg`, see [Media.small]) for
+  /// wherever it's shown small, so it loads fast on a slow network.
+  Future<String> _photo(String file, String owner) async {
+    final raw = await XFile(file.split('#').first).readAsBytes();
+    final ready = await preparePublicPhoto(raw);
+    final id = newId();
+    final storage = Supabase.instance.client.storage.from('media');
+    const options = FileOptions(
+      contentType: 'image/jpeg',
+      // Each upload gets a new name, so it never changes.
+      cacheControl: '31536000',
+    );
+    // The small copy first: what most screens show.
+    await storage.uploadBinary(
+      '$owner/${id}_s.jpg',
+      ready.small,
+      fileOptions: options,
+    );
+    final path = '$owner/$id.jpg';
+    await storage.uploadBinary(path, ready.full, fileOptions: options);
     return path;
   }
 

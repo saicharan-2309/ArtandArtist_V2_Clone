@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/auth/clerk_session.dart';
+import 'core/router/incoming_links.dart';
 import 'core/router/routes.dart';
 import 'core/session.dart';
 import 'core/router/app_router.dart';
@@ -19,6 +20,8 @@ class ArtonymApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
+    // Website links that open the app (once; it keeps listening).
+    IncomingLinks.start(ref.read(routerProvider));
     // The website on a computer has its own colours (white cards on a
     // paper-grey page); the window's size decides, as for the layout.
     final web = desktopLayout(MediaQuery.sizeOf(context));

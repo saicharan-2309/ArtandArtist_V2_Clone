@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.artonym.artonym",
+      "sha256_cert_fingerprints": [
+        "61:52:41:59:49:D2:F3:FD:00:A6:77:98:FD:89:43:C9:A9:8E:D8:F5:6B:2A:A9:15:87:CA:FB:5B:BA:EB:C4:BA"
+      ]
+    }
+  }
+]

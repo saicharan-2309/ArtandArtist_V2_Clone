@@ -34,6 +34,11 @@ class Media {
   static String url(String stored) =>
       '${Env.supabaseUrl}/storage/v1/object/public/media/$stored';
 
+  /// Its small copy (480 pixels), uploaded beside it since update 1.1.
+  /// Older photos have none: the photo itself is shown instead.
+  static String small(String stored) =>
+      url(stored.replaceFirst(RegExp(r'\.\w+$'), '_s.jpg'));
+
   static String asset(String path) {
     final ext = switch (path) {
       _ when path.startsWith('tiles/') => 'webp',
@@ -63,15 +68,31 @@ class AppPhoto extends StatelessWidget {
     final m = media;
     if (m == null) return placeholder;
     if (m.stored case final stored?) {
-      return CachedNetworkImage(
-        imageUrl: Media.url(stored),
+      Widget photo(String url, {Widget? onError}) => CachedNetworkImage(
+        imageUrl: url,
         fit: fit,
         alignment: alignment,
         width: double.infinity,
         height: double.infinity,
         fadeInDuration: const Duration(milliseconds: 150),
         placeholder: (_, _) => placeholder,
-        errorWidget: (_, _, _) => placeholder,
+        errorWidget: (_, _, _) => onError ?? placeholder,
+      );
+      // Shown small (an avatar, a tile, a card): the small copy, a tenth
+      // of the download, so it appears quickly on a slow network.
+      return LayoutBuilder(
+        builder: (context, box) {
+          final px = box.maxWidth.isFinite
+              ? box.maxWidth * MediaQuery.devicePixelRatioOf(context)
+              : double.infinity;
+          if (px <= 480 * 1.25) {
+            return photo(
+              Media.small(stored),
+              onError: photo(Media.url(stored)),
+            );
+          }
+          return photo(Media.url(stored));
+        },
       );
     }
     if (m.file != null) {

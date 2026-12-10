@@ -5,5 +5,11 @@
 	<!-- Phone notifications through Apple's push service (Firebase relays). -->
 	<key>aps-environment</key>
 	<string>production</string>
+	<!-- Website links open the app (Universal Links); the website lists the
+	     app in /.well-known/apple-app-site-association. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:www.artandartist.co.in</string>
+	</array>
 </dict>
 </plist>

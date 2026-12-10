@@ -1,0 +1,504 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show File, FileMode;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_compress/video_compress.dart';
+import 'package:video_player/video_player.dart';
+
+/// Photos and videos in chats (the chat media migration).
+///
+/// Made to show quickly on a slow network. Before anything is sent the
+/// phone makes three versions of a photo: the photo itself (at most 1600
+/// pixels, which also drops its location and camera details), a small copy
+/// for the chat (480 pixels, about 30 KB) and a tiny blurred preview (about
+/// a kilobyte) that travels inside the message. The other person sees the
+/// preview at once, the small copy a moment later, and the full photo only
+/// when they open it. Videos are made smaller on the phone (960×540) and get
+/// a still from their first frame the same way.
+
+/// What older versions of the app show for a photo or video sent without a
+/// caption (they don't know about media). Hidden by this version.
+const photoText = '📷 Photo';
+const videoText = '🎥 Video';
+
+/// Longest video, and largest file, that can be sent.
+const maxVideoSeconds = 180;
+const maxFileBytes = 50 * 1024 * 1024;
+
+/// A photo or video in a message.
+class ChatMedia {
+  const ChatMedia({
+    required this.kind,
+    this.path,
+    this.thumb,
+    this.width,
+    this.height,
+    this.preview,
+    this.seconds,
+    this.local,
+    this.sending = false,
+    this.failed = false,
+  });
+
+  /// 'photo' or 'video'.
+  final String kind;
+  bool get isVideo => kind == 'video';
+
+  /// Where the file and its small copy are, in the `chat` bucket.
+  final String? path;
+  final String? thumb;
+
+  final int? width;
+  final int? height;
+
+  /// The tiny blurred preview (a JPEG), shown before anything loads.
+  final Uint8List? preview;
+
+  /// A video's length.
+  final int? seconds;
+
+  /// The sender's own copy: shown from the phone, nothing to download.
+  final PreparedMedia? local;
+
+  /// Still being made smaller or uploaded; or that failed (tap to retry).
+  final bool sending;
+  final bool failed;
+
+  /// Width over height, kept within reason for the chat.
+  double get aspect {
+    final w = width, h = height;
+    if (w == null || h == null || w <= 0 || h <= 0) {
+      return isVideo ? 16 / 9 : 4 / 3;
+    }
+    return (w / h).clamp(0.56, 1.8);
+  }
+
+  static ChatMedia? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final kind = json['kind'];
+    if (kind != 'photo' && kind != 'video') return null;
+    Uint8List? preview;
+    if (json['preview'] case final String p when p.isNotEmpty) {
+      try {
+        preview = base64Decode(p);
+      } on FormatException {
+        preview = null;
+      }
+    }
+    int? n(Object? v) => v is num ? v.round() : null;
+    return ChatMedia(
+      kind: kind as String,
+      path: json['path'] as String?,
+      thumb: json['thumb'] as String?,
+      width: n(json['w']),
+      height: n(json['h']),
+      preview: preview,
+      seconds: n(json['seconds']),
+    );
+  }
+
+  ChatMedia copyWith({
+    String? path,
+    String? thumb,
+    PreparedMedia? local,
+    bool? sending,
+    bool? failed,
+  }) => ChatMedia(
+    kind: kind,
+    path: path ?? this.path,
+    thumb: thumb ?? this.thumb,
+    width: local?.width ?? width,
+    height: local?.height ?? height,
+    preview: local?.preview ?? preview,
+    seconds: local?.seconds ?? seconds,
+    local: local ?? this.local,
+    sending: sending ?? this.sending,
+    failed: failed ?? this.failed,
+  );
+}
+
+/// A photo or video made ready on the phone, before it's uploaded.
+class PreparedMedia {
+  const PreparedMedia({
+    required this.kind,
+    required this.ext,
+    required this.contentType,
+    this.bytes,
+    this.file,
+    this.thumb,
+    this.preview,
+    this.width,
+    this.height,
+    this.seconds,
+  });
+
+  final String kind;
+  final String ext;
+  final String contentType;
+
+  /// The file: its bytes, or (a video on a phone) where it is.
+  final Uint8List? bytes;
+  final String? file;
+
+  /// The small copy and the tiny preview (JPEG). A video's are of a still.
+  final Uint8List? thumb;
+  final Uint8List? preview;
+  final int? width;
+  final int? height;
+  final int? seconds;
+
+  /// What the message keeps, once uploaded to [path] and [thumbPath].
+  Map<String, Object?> toJson(String path, String? thumbPath) => {
+    'kind': kind,
+    'path': path,
+    'thumb': ?thumbPath,
+    'w': ?width,
+    'h': ?height,
+    'seconds': ?seconds,
+    if (preview != null) 'preview': base64Encode(preview!),
+  };
+}
+
+/// Something that can't be sent, with what to tell the person.
+class MediaRefused implements Exception {
+  const MediaRefused(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Makes the three versions of a photo (see the top of this file).
+Future<PreparedMedia> preparePhoto(XFile file) async =>
+    _photo(await file.readAsBytes());
+
+Future<PreparedMedia> _photo(Uint8List raw) async {
+  final full = await _jpeg(raw, longest: 1600, quality: 82);
+  final thumb = await _jpeg(raw, longest: 480, quality: 72);
+  final tiny = await _jpeg(raw, longest: 24, quality: 50);
+  return PreparedMedia(
+    kind: 'photo',
+    ext: 'jpg',
+    contentType: 'image/jpeg',
+    bytes: full.bytes,
+    thumb: thumb.bytes,
+    preview: tiny.bytes,
+    width: full.width,
+    height: full.height,
+  );
+}
+
+/// A photo for profiles, posts and covers: the photo (at most 2000 pixels)
+/// and a small copy (480) for wherever it's shown small. Both are written
+/// fresh, so location and camera details don't come along.
+Future<({Uint8List full, Uint8List small})> preparePublicPhoto(
+  Uint8List raw,
+) async {
+  final full = await _jpeg(raw, longest: 2000, quality: 82);
+  final small = await _jpeg(raw, longest: 480, quality: 75);
+  return (full: full.bytes, small: small.bytes);
+}
+
+typedef _Jpeg = ({Uint8List bytes, int width, int height});
+
+/// [raw] (any image the phone can open) as a JPEG whose longest side is at
+/// most [longest]. Decoding is the phone's own (fast, and turns the photo
+/// the right way up); the JPEG is written fresh, so nothing else in the
+/// original (location, camera) comes along.
+Future<_Jpeg> _jpeg(
+  Uint8List raw, {
+  required int longest,
+  required int quality,
+}) async {
+  final ui.Codec codec;
+  try {
+    codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(raw),
+      // Only the width is given, so the shape is kept whichever way the
+      // photo is turned; the result is checked again when it's written.
+      getTargetSize: (w, h) {
+        final scale = longest / (w > h ? w : h);
+        return ui.TargetImageSize(
+          width: scale < 1 ? (w * scale).round().clamp(1, w) : null,
+        );
+      },
+    );
+  } catch (_) {
+    throw const MediaRefused("That photo couldn't be opened.");
+  }
+  final frame = (await codec.getNextFrame()).image;
+  final data = await frame.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  );
+  final width = frame.width, height = frame.height;
+  frame.dispose();
+  codec.dispose();
+  if (data == null) throw const MediaRefused("That photo couldn't be opened.");
+  return compute(_encode, (
+    rgba: data.buffer.asUint8List(),
+    width: width,
+    height: height,
+    longest: longest,
+    quality: quality,
+  ));
+}
+
+_Jpeg _encode(
+  ({Uint8List rgba, int width, int height, int longest, int quality}) a,
+) {
+  var image = img.Image.fromBytes(
+    width: a.width,
+    height: a.height,
+    bytes: a.rgba.buffer,
+    numChannels: 4,
+  );
+  if (image.width > a.longest || image.height > a.longest) {
+    image = image.width >= image.height
+        ? img.copyResize(image, width: a.longest)
+        : img.copyResize(image, height: a.longest);
+  }
+  // JPEG has no transparency: flatten onto white.
+  final flat = img.Image(width: image.width, height: image.height)
+    ..clear(img.ColorRgb8(255, 255, 255));
+  img.compositeImage(flat, image);
+  return (
+    bytes: img.encodeJpg(flat, quality: a.quality),
+    width: flat.width,
+    height: flat.height,
+  );
+}
+
+/// One video at a time: the phone's compressor can't run two.
+Future<void> _videoQueue = Future.value();
+
+/// Makes a video smaller (on a phone) and takes a still from it.
+Future<PreparedMedia> prepareVideo(XFile file) {
+  final done = _videoQueue.then((_) => _video(file));
+  _videoQueue = done.then((_) {}, onError: (_) {});
+  return done;
+}
+
+Future<PreparedMedia> _video(XFile file) async {
+  final name = file.name.toLowerCase();
+  final ext = name.contains('.') ? name.split('.').last : 'mp4';
+  if (kIsWeb) {
+    // A browser can't make it smaller: sent as it is, if it fits.
+    final size = await file.length();
+    if (size > maxFileBytes) throw const MediaRefused(_tooBig);
+    final bytes = await file.readAsBytes();
+    await scrubVideo(
+      length: bytes.length,
+      read: (at, n) async => Uint8List.sublistView(bytes, at, at + n),
+      write: (at, b) async => bytes.setRange(at, at + b.length, b),
+    );
+    final shape = await _webShape(file.path);
+    if ((shape?.seconds ?? 0) > maxVideoSeconds) {
+      throw const MediaRefused(_tooLong);
+    }
+    return PreparedMedia(
+      kind: 'video',
+      ext: ext == 'mov' ? 'mov' : (ext == 'webm' ? 'webm' : 'mp4'),
+      contentType: switch (ext) {
+        'mov' => 'video/quicktime',
+        'webm' => 'video/webm',
+        _ => 'video/mp4',
+      },
+      bytes: bytes,
+      width: shape?.width,
+      height: shape?.height,
+      seconds: shape?.seconds,
+    );
+  }
+  final info = await VideoCompress.getMediaInfo(file.path);
+  final seconds = ((info.duration ?? 0) / 1000).round();
+  if (seconds > maxVideoSeconds) throw const MediaRefused(_tooLong);
+  final MediaInfo? out;
+  try {
+    out = await VideoCompress.compressVideo(
+      file.path,
+      quality: VideoQuality.Res960x540Quality,
+      includeAudio: true,
+    );
+  } catch (_) {
+    throw const MediaRefused("That video couldn't be prepared.");
+  }
+  if (out == null || out.path == null) {
+    throw const MediaRefused("That video couldn't be prepared.");
+  }
+  var path = out.path!;
+  var size = out.filesize ?? await File(path).length();
+  // Already small (sent from another app, say): making it "smaller" can
+  // make it larger. Then a copy of the original goes, which is never
+  // changed itself.
+  final original = await File(file.path).length();
+  if (original <= size && file.path.toLowerCase().endsWith('.mp4')) {
+    path = (await File(file.path).copy('$path.orig.mp4')).path;
+    size = original;
+  }
+  if (size > maxFileBytes) throw const MediaRefused(_tooBig);
+  // The compressor keeps the original's details (on an iPhone, where it
+  // was filmed): take them out.
+  await scrubVideoFile(path);
+  // A still for the chat, made into the small copy and tiny preview.
+  PreparedMedia? still;
+  try {
+    final frame = await VideoCompress.getByteThumbnail(path, quality: 80);
+    if (frame != null) still = await _photo(frame);
+  } catch (_) {
+    still = null;
+  }
+  return PreparedMedia(
+    kind: 'video',
+    ext: 'mp4',
+    contentType: 'video/mp4',
+    file: path,
+    thumb: still?.thumb,
+    preview: still?.preview,
+    width: still?.width ?? out.width,
+    height: still?.height ?? out.height,
+    seconds: seconds,
+  );
+}
+
+/// [scrubVideo] on a file on this phone.
+@visibleForTesting
+Future<void> scrubVideoFile(String path) async {
+  final raf = await File(path).open(mode: FileMode.append);
+  try {
+    await scrubVideo(
+      length: await raf.length(),
+      read: (at, n) async {
+        await raf.setPosition(at);
+        return raf.read(n);
+      },
+      write: (at, b) async {
+        await raf.setPosition(at);
+        await raf.writeFrom(b);
+      },
+    );
+  } finally {
+    await raf.close();
+  }
+}
+
+/// Takes a video's details (where it was filmed, the camera, its title)
+/// out of an MP4 or QuickTime file, in place: the boxes that hold them are
+/// blanked and renamed `free`, which players skip. Nothing else in the file
+/// changes, not even its length.
+@visibleForTesting
+Future<void> scrubVideo({
+  required int length,
+  required Future<Uint8List> Function(int at, int n) read,
+  required Future<void> Function(int at, Uint8List bytes) write,
+}) async {
+  const details = {'udta', 'meta', 'uuid'};
+  const into = {'moov', 'trak'};
+  final free = Uint8List.fromList('free'.codeUnits);
+  Future<void> scan(int start, int end) async {
+    var at = start;
+    while (at + 8 <= end) {
+      final head = await read(at, 16 <= end - at ? 16 : 8);
+      final view = ByteData.sublistView(head);
+      var size = view.getUint32(0);
+      final type = String.fromCharCodes(head.sublist(4, 8));
+      var header = 8;
+      if (size == 1) {
+        if (head.length < 16) return;
+        size = view.getUint32(8) * 0x100000000 + view.getUint32(12);
+        header = 16;
+      } else if (size == 0) {
+        size = end - at;
+      }
+      if (size < header || at + size > end) return;
+      if (details.contains(type)) {
+        await write(at + 4, free);
+        // And blanked, so the details aren't left in the file either.
+        for (var o = at + header; o < at + size; o += 65536) {
+          final n = at + size - o < 65536 ? at + size - o : 65536;
+          await write(o, Uint8List(n));
+        }
+      } else if (into.contains(type)) {
+        await scan(at + header, at + size);
+      }
+      at += size;
+    }
+  }
+
+  await scan(0, length);
+}
+
+const _tooLong = 'Videos can be up to 3 minutes long.';
+const _tooBig = 'That video is too large to send (the limit is 50 MB).';
+
+/// A browser video's size and length, read by loading it.
+Future<({int width, int height, int seconds})?> _webShape(String url) async {
+  final c = VideoPlayerController.networkUrl(Uri.parse(url));
+  try {
+    await c.initialize().timeout(const Duration(seconds: 8));
+    return (
+      width: c.value.size.width.round(),
+      height: c.value.size.height.round(),
+      seconds: c.value.duration.inSeconds,
+    );
+  } catch (_) {
+    return null;
+  } finally {
+    unawaited(c.dispose());
+  }
+}
+
+/// Short-lived links to chat files. Links asked for together go in one
+/// request, so opening a chat with many photos costs one round trip.
+abstract final class ChatFiles {
+  static final _links = <String, ({String url, DateTime until})>{};
+  static final _waiting = <String, List<Completer<String?>>>{};
+  static Timer? _batch;
+
+  /// The cache key for a file: the same however its link changes.
+  static String key(String path) => 'chat/$path';
+
+  /// A link to [path], or null when it can't be had (offline, or not
+  /// allowed).
+  static Future<String?> url(String path) {
+    final known = _links[path];
+    if (known != null && known.until.isAfter(DateTime.now())) {
+      return Future.value(known.url);
+    }
+    final c = Completer<String?>();
+    (_waiting[path] ??= []).add(c);
+    _batch ??= Timer(const Duration(milliseconds: 40), _fetch);
+    return c.future;
+  }
+
+  static Future<void> _fetch() async {
+    _batch = null;
+    final asked = Map.of(_waiting);
+    _waiting.clear();
+    if (asked.isEmpty) return;
+    Map<String, String> got = {};
+    try {
+      final signed = await Supabase.instance.client.storage
+          .from('chat')
+          .createSignedUrlsResult(asked.keys.toList(), 3600);
+      got = {
+        for (final s in signed.whereType<SignedUrlSuccess>())
+          s.path: s.signedUrl,
+      };
+    } catch (e) {
+      debugPrint('Chat file links failed: $e');
+    }
+    // Used for up to 50 minutes of the hour they last.
+    final until = DateTime.now().add(const Duration(minutes: 50));
+    for (final MapEntry(key: path, value: waiting) in asked.entries) {
+      final url = got[path];
+      if (url != null) _links[path] = (url: url, until: until);
+      for (final c in waiting) {
+        c.complete(url);
+      }
+    }
+  }
+}

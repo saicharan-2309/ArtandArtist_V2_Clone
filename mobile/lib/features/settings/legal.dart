@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/nav_bar.dart';
@@ -26,9 +27,11 @@ class _Doc {
   final List<(String, String)> sections;
 }
 
-void openLegal(BuildContext context, LegalDoc doc) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => LegalScreen(doc)));
+/// A legal page, as a page of the router: from the sign-in screens a page
+/// pushed outside it couldn't be closed (Android closed the whole app on
+/// Back, and the back arrow did nothing).
+void openLegal(BuildContext context, LegalDoc doc) =>
+    GoRouter.of(context).push('/doc/${doc.name}');
 
 class LegalScreen extends StatelessWidget {
   const LegalScreen(this.doc, {super.key});

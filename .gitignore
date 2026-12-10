@@ -37,3 +37,5 @@ qa/web/**/out/
 
 # Server secrets for deploy scripts and checks (never commit)
 ops/
+qa/security/node_modules/
+qa/phone/out/

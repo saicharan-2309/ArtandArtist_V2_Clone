@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/router/routes.dart';
@@ -20,7 +21,11 @@ import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/house.dart';
+import '../../data/personal.dart';
+import '../../data/presence.dart';
+import '../../data/sync.dart';
 import '../house/identity_sheet.dart';
+import 'chat_media_view.dart';
 import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'shared_card.dart';
@@ -52,16 +57,37 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void initState() {
     super.initState();
-    _field.addListener(() => setState(() {}));
+    _field.addListener(() {
+      setState(() {});
+      _typing?.changed(_field.text);
+    });
     // Opening a thread reads it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(conversationsProvider.notifier).markRead(widget.id);
     });
+    final c = ref.read(conversationsProvider.notifier).byId(widget.id);
+    final me = ref.read(personalProvider)?.personId;
+    if (c != null && me != null) {
+      _typing = ChatTyping(
+        chat: ref.read(dbSyncProvider).realId(widget.id),
+        side: c.asId ?? me,
+        onTheirs: (on) {
+          if (mounted && on != _theyType) setState(() => _theyType = on);
+        },
+      );
+    }
   }
+
+  /// Tells the chat when this person types, and hears the other side.
+  ChatTyping? _typing;
+
+  /// Someone on the other side is typing.
+  bool _theyType = false;
 
   @override
   void dispose() {
     _flashOff?.cancel();
+    _typing?.dispose();
     _field.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -87,11 +113,55 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     ref
         .read(conversationsProvider.notifier)
         .send(widget.id, text, replyTo: _replying?.id);
+    _typing?.done();
     _field.clear();
     if (_replying != null) setState(() => _replying = null);
   }
 
   final _focus = FocusNode();
+
+  /// Photos and videos from the gallery (up to 10), each sent as its own
+  /// message.
+  Future<void> _attach() async {
+    if (!await online()) {
+      if (mounted) {
+        showToast(context, "You're offline. Try again when you're connected.");
+      }
+      return;
+    }
+    final List<XFile> picked;
+    try {
+      // Large photos are brought down on the way in; they're made smaller
+      // again (and stripped of location) before they're sent.
+      picked = await ImagePicker().pickMultipleMedia(
+        maxWidth: 2400,
+        maxHeight: 2400,
+        imageQuality: 90,
+        limit: 10,
+      );
+    } on Exception {
+      if (mounted) showToast(context, "Couldn't open your photos.");
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    final convos = ref.read(conversationsProvider.notifier);
+    for (final f in picked) {
+      convos.sendMedia(
+        widget.id,
+        f,
+        video: _isVideo(f),
+        replyTo: _replying?.id,
+      );
+    }
+    if (_replying != null) setState(() => _replying = null);
+  }
+
+  static bool _isVideo(XFile f) =>
+      (f.mimeType?.startsWith('video/') ?? false) ||
+      RegExp(
+        r'\.(mp4|mov|m4v|3gp|webm|mkv)$',
+        caseSensitive: false,
+      ).hasMatch(f.name);
 
   void _replyTo(Message m) {
     setState(() => _replying = m);
@@ -155,15 +225,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 _replyTo(m);
               },
             ),
-            GroupRow(
-              icon: LucideIcons.copy,
-              label: 'Copy',
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: m.text));
-                Navigator.pop(sheet);
-                showToast(context, 'Copied');
-              },
-            ),
+            if (m.text.isNotEmpty)
+              GroupRow(
+                icon: LucideIcons.copy,
+                label: 'Copy',
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: m.text));
+                  Navigator.pop(sheet);
+                  showToast(context, 'Copied');
+                },
+              ),
           ],
           if (m.fromMe && !m.unsent)
             GroupRow(
@@ -251,6 +322,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (last != null && !last.fromMe && last.id != _lastRead) {
       final first = _lastRead == null;
       _lastRead = last.id;
+      if (!first && _theyType) {
+        _theyType = false;
+        _typing?.stopped();
+      }
       if (!first) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -291,7 +366,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final catalog = ref.watch(catalogProvider);
     final isOrg = catalog.isOrg(c.withId);
     final name = catalog.ownerName(c.withId);
-    final subtitle = isOrg ? 'Production team' : catalog.person(c.withId).role;
+    final online =
+        !isOrg && (ref.watch(onlineProvider(c.withId)).value ?? false);
+    final subtitle = _theyType
+        ? 'typing…'
+        : online
+        ? 'Online'
+        : isOrg
+        ? 'Production team'
+        : catalog.person(c.withId).role;
     final blocked = ref.watch(blockedProvider).contains(c.withId);
     final acting = ref.watch(actingProvider);
 
@@ -335,7 +418,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               ],
                             ],
                           ),
-                          Text(subtitle, style: AppText.meta),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _theyType || online
+                                ? AppText.meta.copyWith(
+                                    color: AppColors.available,
+                                  )
+                                : AppText.meta,
+                          ),
                         ],
                       ),
                     ),
@@ -379,6 +471,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     _Bubble(
                       m,
                       c.withId,
+                      onMedia: m.media == null
+                          ? null
+                          : m.media!.failed
+                          ? () => ref
+                                .read(conversationsProvider.notifier)
+                                .retry(m.id)
+                          : m.media!.sending && m.media!.local == null
+                          ? null
+                          : () => openChatMedia(
+                              context,
+                              m.media!,
+                              title: m.fromMe ? 'You' : name,
+                            ),
                       key: _keyFor(m.id),
                       highlighted: _flash == m.id,
                       // Their photo once, by the last of a run of theirs.
@@ -462,6 +567,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 focus: _focus,
                 name: name,
                 onSend: _field.text.trim().isEmpty ? null : _send,
+                // Signed in only: sample chats have nowhere to send to.
+                onAttach: ref.watch(personalProvider) == null ? null : _attach,
               ),
             ],
           ],
@@ -564,7 +671,7 @@ class _Quoted {
       ? const _Quoted('', 'Original message deleted', gone: true)
       : _Quoted(
           m.fromMe ? 'You' : name.split(' ').first,
-          previewOf(m.text),
+          previewOf(m.line),
           gone: m.unsent,
         );
 }
@@ -635,11 +742,15 @@ class _Bubble extends StatelessWidget {
     this.onQuoteTap,
     this.onReply,
     this.onLongPress,
+    this.onMedia,
     super.key,
   });
 
   final Message m;
   final String withId;
+
+  /// Its photo or video was tapped.
+  final VoidCallback? onMedia;
 
   /// The last of a run from the same side: their photo goes beside it.
   final bool last;
@@ -694,6 +805,24 @@ class _Bubble extends StatelessWidget {
             ),
           ],
         ),
+      );
+    } else if (m.media case final media?) {
+      content = Column(
+        crossAxisAlignment: m.fromMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (quoted != null) ...[
+            SizedBox(width: 240, child: quoted),
+            const SizedBox(height: 4),
+          ],
+          ChatMediaTile(media, onTap: onMedia),
+          if (m.text.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(m.text, style: const TextStyle(fontSize: 17, height: 1.38)),
+          ],
+        ],
       );
     } else if (shared != null) {
       content = Column(
@@ -855,6 +984,7 @@ class _Composer extends StatelessWidget {
     required this.focus,
     required this.name,
     required this.onSend,
+    this.onAttach,
   });
 
   final TextEditingController field;
@@ -862,12 +992,21 @@ class _Composer extends StatelessWidget {
   final String name;
   final VoidCallback? onSend;
 
+  /// Add photos or videos; null where they can't be sent.
+  final VoidCallback? onAttach;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
+      padding: EdgeInsets.fromLTRB(onAttach == null ? 16 : 6, 8, 12, 12),
       child: Row(
         children: [
+          if (onAttach != null)
+            IconBtn(
+              LucideIcons.imagePlus,
+              label: 'Send photos or videos',
+              onTap: onAttach!,
+            ),
           Expanded(
             child: SizedBox(
               height: 44,

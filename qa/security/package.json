@@ -1,0 +1,9 @@
+{
+  "name": "art-and-artist-security-checks",
+  "private": true,
+  "type": "module",
+  "description": "Security checks against production (see docs/audit). Run from the repo root: node qa/security/<check>.mjs",
+  "dependencies": {
+    "@supabase/supabase-js": "2.86.0"
+  }
+}

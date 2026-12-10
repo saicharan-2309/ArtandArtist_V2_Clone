@@ -3,7 +3,7 @@
 
 part of 'legal.dart';
 
-const legalVersion = '1.2';
+const legalVersion = '1.3';
 
 const _docs = <LegalDoc, _Doc>{
   LegalDoc.privacy: _Doc(
@@ -27,7 +27,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Why we use it',
-        'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\nTo keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\nTo fix problems: crash reports help us find and fix bugs.\n\nTo tell you about Art and Artist, only if you agreed to product emails at sign-up. You can change this in Settings.',
+        'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\nTo keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\nTo fix problems: crash reports help us find and fix bugs.\n\nTo email you about your account: a welcome when you join; messages you haven\'t read; credits, interest and invitations you haven\'t seen in the app; and a confirmation if you delete your account. Emails never include what\'s in your messages. You can turn off the message and activity emails in Settings, Notifications, or with the link in any of them.\n\nTo tell you about Art and Artist (new features), only if you agreed to product emails at sign-up. You can change this in Settings, Notifications.',
       ),
       (
         'Who can see what',
@@ -39,7 +39,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         'Who we share it with',
-        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nVercel, which hosts the website and its sign-in relay, keeps standard server logs (such as IP addresses) for a short time, and counts visits and measures page speed without cookies or anything that identifies you.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nSentry, for crash reports without your name or contact details, stored in the United States.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
+        'We don\'t sell your data or share it for advertising. We use these service providers, who process data only on our instructions:\n\nClerk, for sign-in (account name, email, phone number).\nSupabase, for our database and file storage, hosted in Mumbai, India.\nVercel, which hosts the website and its sign-in relay, keeps standard server logs (such as IP addresses) for a short time, and counts visits and measures page speed without cookies or anything that identifies you.\nGoogle Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\nResend, to send our emails (your name, your email address and what the email is about), stored in the United States.\nSentry, for crash reports without your name or contact details, stored in the United States.\n\nSigning in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.',
       ),
       (
         'How long we keep it',

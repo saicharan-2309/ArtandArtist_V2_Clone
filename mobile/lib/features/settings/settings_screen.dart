@@ -45,6 +45,10 @@ class Prefs {
       'n-matches': false,
       'p-search': true,
       'p-web': true,
+      'p-online': true,
+      'e-messages': true,
+      'e-activity': true,
+      'e-news': false,
       'twoStep': true,
     },
     this.whoCanMessage = 'Everyone',
@@ -77,6 +81,10 @@ class _PrefsNotifier extends Notifier<Prefs> {
     'n-matches': 'notify_matches',
     'p-search': 'show_in_search',
     'p-web': 'search_engines',
+    'p-online': 'show_online',
+    'e-messages': 'email_messages',
+    'e-activity': 'email_activity',
+    'e-news': 'product_emails',
     'twoStep': 'two_step',
   };
 
@@ -769,6 +777,30 @@ class SettingsScreen extends ConsumerWidget {
           sw('n-matches', 'Roles that match you', null),
         ],
       ),
+      _gap(),
+      Group(
+        title: 'Email',
+        note:
+            "Emails never include what's in your messages. Each email also "
+            'has a link to turn it off.',
+        children: [
+          sw(
+            'e-messages',
+            'Unread messages',
+            'When a message waits more than half an hour (at most twice a day)',
+          ),
+          sw(
+            'e-activity',
+            'Credits, interest and invitations',
+            "When you haven't seen them in the app",
+          ),
+          sw(
+            'e-news',
+            'News from Art and Artist',
+            'New features, now and then',
+          ),
+        ],
+      ),
     ];
   }
 
@@ -798,6 +830,12 @@ class SettingsScreen extends ConsumerWidget {
             'p-web',
             'Show my profile outside Art and Artist',
             'Your name, photo, craft and city on Google and in shared links',
+          ),
+          sw(
+            'p-online',
+            "Show when I'm online",
+            "People you have a chat with see when you're in the app. "
+                "Off, you can't see theirs either.",
           ),
         ],
       ),

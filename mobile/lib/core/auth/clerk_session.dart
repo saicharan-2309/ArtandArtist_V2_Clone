@@ -40,7 +40,8 @@ abstract final class ClerkSession {
     }
     final links = kIsWeb
         ? Stream<Uri>.fromIterable([if (back != null && !finished) back])
-        : AppLinks().uriLinkStream;
+        // Only the sign-in return; website links are IncomingLinks'.
+        : AppLinks().uriLinkStream.where((u) => u.host == 'sso-callback');
     final webStore = clerkWebStorage();
     final state = await ClerkAuthState.create(
       config: ClerkAuthConfig(

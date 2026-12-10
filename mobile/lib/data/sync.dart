@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Alignment;
@@ -9,6 +10,7 @@ import '../core/widgets/app_photo.dart';
 import '../features/profile/profile_data.dart' show Availability;
 import '../features/profile/profile_fields.dart';
 import 'catalog.dart';
+import 'chat_media.dart';
 import 'media_upload.dart';
 import 'profiles.dart' show Reel, WorkImage;
 import 'house.dart' show Association, CreditState, RoleEdit, ProjectEdit;
@@ -163,6 +165,9 @@ class DbSync {
 
   Future<String> _real(String id) => _ids[id] ?? Future.value(id);
 
+  /// The database's id for [id], once it has one (see [_ids]).
+  Future<String> realId(String id) => _real(id);
+
   /// Temporary id → the database's, once known.
   final _aliases = <String, String>{};
 
@@ -238,6 +243,76 @@ class DbSync {
       'reply_to': ?replyTo,
     });
   });
+
+  /// Uploads a photo or video into the chat's folder (its small copy
+  /// first) and sends it, with [text] as its caption. Unlike the other
+  /// saves this one waits and throws, so the chat can show it sending and
+  /// offer to try again; trying again skips what's already uploaded.
+  Future<void> sendMediaMessage(
+    String conversationId,
+    String? asHouse, {
+    required String id,
+    required PreparedMedia media,
+    required String text,
+    String? replyTo,
+  }) async {
+    final me = _me;
+    if (me == null) throw StateError('Not signed in');
+    final conversation = await _real(conversationId);
+    final folder = '$conversation/$me';
+    final storage = _db.storage.from('chat');
+    Future<void> put(String path, Future<String> Function() upload) async {
+      try {
+        await upload();
+      } on StorageException catch (e) {
+        // Uploaded on an earlier try.
+        if (e.statusCode != '409' && !e.message.contains('exists')) rethrow;
+      }
+    }
+
+    // Sent files never change, so they can be kept for good.
+    const forever = '31536000';
+    String? thumb;
+    if (media.thumb case final bytes?) {
+      thumb = '$folder/${id}_s.jpg';
+      await put(
+        thumb,
+        () => storage.uploadBinary(
+          thumb!,
+          bytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            cacheControl: forever,
+          ),
+        ),
+      );
+    }
+    final path = '$folder/$id.${media.ext}';
+    final options = FileOptions(
+      contentType: media.contentType,
+      cacheControl: forever,
+    );
+    await put(
+      path,
+      () => !kIsWeb && media.file != null
+          ? storage.upload(path, File(media.file!), fileOptions: options)
+          : storage.uploadBinary(path, media.bytes!, fileOptions: options),
+    );
+    try {
+      await _db.from('messages').insert({
+        'id': id,
+        'conversation_id': conversation,
+        'sender_id': me,
+        'as_house_id': await _realOrNull(asHouse),
+        'body': text,
+        'reply_to': ?replyTo,
+        'media': media.toJson(path, thumb),
+      });
+    } on PostgrestException catch (e) {
+      // Sent on an earlier try whose answer was lost.
+      if (e.code != '23505') rethrow;
+    }
+  }
 
   /// Takes back a message the viewer sent, for everyone.
   void unsendMessage(String id) => _run('unsend', (db, me) async {

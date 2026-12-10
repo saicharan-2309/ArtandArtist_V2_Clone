@@ -35,6 +35,7 @@ import '../../features/profile/association_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/settings/legal.dart';
 import '../../features/settings/moderation_screen.dart';
 import '../../features/settings/settings_route.dart';
 import '../../features/shared/not_found_screen.dart';
@@ -140,18 +141,25 @@ final routerProvider = Provider<GoRouter>(
           path == '/sso-callback' ||
           path.isEmpty ||
           path == '/';
-      if (kIsWeb && !AppShell.ready) {
-        if (!start && !tabs.contains(path)) {
-          // A link opened straight in the browser (a shared profile, say)
-          // goes through sign-in and loading first; the app then opens it.
-          // It's kept for the tab too: Google and Apple sign-in load the
-          // page again.
-          AppShell.pendingLink = state.uri.toString();
-          webSaveLink(AppShell.pendingLink);
+      // In a browser, until the app is up each time; on a phone, until it
+      // has first come up (later, website links arrive by IncomingLinks).
+      if (kIsWeb ? !AppShell.ready : !AppShell.started) {
+        if (!start && !tabs.contains(path) && !path.startsWith('/doc/')) {
+          // A link opened before the app is up (a shared profile in the
+          // browser, or a website link starting the app on a phone) goes
+          // through sign-in and loading first; the app then opens it.
+          // In a browser it's kept for the tab too: Google and Apple
+          // sign-in load the page again.
+          // Its path only: a phone may hand over the whole web address.
+          AppShell.pendingLink = Uri(
+            path: path,
+            query: state.uri.hasQuery ? state.uri.query : null,
+          ).toString();
+          if (kIsWeb) webSaveLink(AppShell.pendingLink);
           return '/home';
         }
         // Back from Google or Apple (the router starts at /home then).
-        AppShell.pendingLink ??= webSavedLink();
+        if (kIsWeb) AppShell.pendingLink ??= webSavedLink();
       }
       return start ? '/home' : null;
     },
@@ -221,6 +229,16 @@ final routerProvider = Provider<GoRouter>(
         (s) => SettingsRoute(page: s.pathParameters['page']),
       ),
       _page('/edit-profile', (_) => const EditProfileScreen()),
+      // Terms, privacy and the other legal pages: open before sign-in too.
+      _page(
+        '/doc/:doc',
+        (s) => LegalScreen(
+          LegalDoc.values.firstWhere(
+            (d) => d.name == s.pathParameters['doc'],
+            orElse: () => LegalDoc.privacy,
+          ),
+        ),
+      ),
       _page('/saved', (_) => const SavedScreen()),
       _page('/moderation', (_) => const ModerationScreen()),
       _page('/network', (_) => const NetworkScreen()),

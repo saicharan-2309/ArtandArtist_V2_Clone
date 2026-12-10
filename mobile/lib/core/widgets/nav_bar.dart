@@ -19,7 +19,18 @@ class BackBtn extends StatelessWidget {
     size: 26,
     color: color,
     background: background,
-    onTap: () => context.canPop() ? context.pop() : context.go('/home'),
+    onTap: () {
+      // A page pushed straight onto a navigator (not through the router)
+      // closes first; then the router's own pages; else Home.
+      final nav = Navigator.of(context);
+      if (nav.canPop()) {
+        nav.pop();
+      } else if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/home');
+      }
+    },
   );
 }
 

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,9 +23,9 @@ class SharedLink {
     'project': 'project',
   };
 
-  /// The link the browser opened, if it's one with a public card.
+  /// The link that opened the website or the app, if it's one with a
+  /// public card.
   static SharedLink? get pending {
-    if (!kIsWeb) return null;
     final link = AppShell.pendingLink;
     if (link == null) return null;
     final parts = Uri.parse(link).pathSegments;

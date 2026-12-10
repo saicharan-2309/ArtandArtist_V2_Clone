@@ -1,3 +1,6 @@
+import 'dart:io' show File;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/env.dart';
@@ -36,37 +39,62 @@ Future<void> openVideo(
   await _play(context, title: title, poster: poster, url: url);
 }
 
+/// Plays a video from [url], or from [file] on this phone (a chat video
+/// someone just sent), over [cover] while it loads.
+Future<void> playVideo(
+  BuildContext context, {
+  required String title,
+  String? url,
+  String? file,
+  Widget? cover,
+}) => _play(context, title: title, url: url, file: file, cover: cover);
+
 Future<void> _play(
   BuildContext context, {
   required String title,
   Media? poster,
-  required String url,
+  String? url,
+  String? file,
+  Widget? cover,
 }) => Navigator.of(context, rootNavigator: true).push(
   PageRouteBuilder<void>(
     opaque: false,
     barrierColor: Colors.black,
-    pageBuilder: (_, _, _) =>
-        _VideoScreen(title: title, poster: poster, url: url),
+    pageBuilder: (_, _, _) => _VideoScreen(
+      title: title,
+      poster: poster,
+      url: url,
+      file: file,
+      cover: cover,
+    ),
     transitionsBuilder: (_, a, _, child) =>
         FadeTransition(opacity: a, child: child),
   ),
 );
 
 class _VideoScreen extends StatefulWidget {
-  const _VideoScreen({required this.title, required this.url, this.poster});
+  const _VideoScreen({
+    required this.title,
+    this.url,
+    this.file,
+    this.poster,
+    this.cover,
+  });
 
   final String title;
-  final String url;
+  final String? url;
+  final String? file;
   final Media? poster;
+  final Widget? cover;
 
   @override
   State<_VideoScreen> createState() => _VideoScreenState();
 }
 
 class _VideoScreenState extends State<_VideoScreen> {
-  late final VideoPlayerController _c = VideoPlayerController.networkUrl(
-    Uri.parse(widget.url),
-  );
+  late final VideoPlayerController _c = widget.file != null && !kIsWeb
+      ? VideoPlayerController.file(File(widget.file!))
+      : VideoPlayerController.networkUrl(Uri.parse(widget.url ?? ''));
   bool _failed = false;
   bool _chrome = true;
 
@@ -115,6 +143,8 @@ class _VideoScreenState extends State<_VideoScreen> {
                         aspectRatio: v.aspectRatio,
                         child: VideoPlayer(_c),
                       )
+                    : widget.cover != null
+                    ? Opacity(opacity: 0.5, child: widget.cover)
                     : widget.poster == null
                     ? const SizedBox()
                     : Opacity(

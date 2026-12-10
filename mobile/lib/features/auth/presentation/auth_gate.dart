@@ -1,5 +1,6 @@
 import '../../../data/push.dart';
 import '../../../data/live.dart';
+import '../../../data/presence.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +142,7 @@ class _SignedIn extends ConsumerWidget {
               if (!already) return const _Waiting();
             }
             ref.watch(liveUpdatesProvider(a.personId));
+            ref.watch(myPresenceProvider(a.personId));
             ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
               return InAppMarker(

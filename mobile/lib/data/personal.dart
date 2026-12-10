@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/notifications/notifications_data.dart';
 import 'events.dart';
 import 'house.dart';
+import 'chat_media.dart';
 import 'models.dart';
 import 'world.dart';
 
@@ -128,7 +129,7 @@ class PersonalRepository {
             // The text is stored encrypted; message_text opens it for the
             // people in the chat.
             'id, conversation_id, sender_id, as_house_id, body:message_text, envelope, '
-            'quick_reply, reply_to, unsent_at, created_at',
+            'quick_reply, reply_to, unsent_at, media, created_at',
           )
           .order('created_at', ascending: true),
       _db
@@ -320,15 +321,23 @@ class PersonalRepository {
               : null,
           messages: [
             for (final m in list)
-              Message(
-                id: m['id'] as String,
-                fromMe: fromMe(m),
-                text: texts[m['id']]!,
-                time: clock(DateTime.parse(m['created_at'] as String)),
-                encrypted: m['envelope'] != null,
-                replyTo: m['reply_to'] as String?,
-                unsent: m['unsent_at'] != null,
-              ),
+              if (ChatMedia.fromJson(m['media']) case final media)
+                Message(
+                  id: m['id'] as String,
+                  fromMe: fromMe(m),
+                  // Without a caption the text is only for older versions.
+                  text:
+                      media != null &&
+                          (texts[m['id']] == photoText ||
+                              texts[m['id']] == videoText)
+                      ? ''
+                      : texts[m['id']]!,
+                  media: media,
+                  time: clock(DateTime.parse(m['created_at'] as String)),
+                  encrypted: m['envelope'] != null,
+                  replyTo: m['reply_to'] as String?,
+                  unsent: m['unsent_at'] != null,
+                ),
           ],
         ),
       );

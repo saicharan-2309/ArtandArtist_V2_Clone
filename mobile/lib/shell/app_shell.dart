@@ -28,6 +28,10 @@ class AppShell extends ConsumerStatefulWidget {
   /// Whether the signed-in app is up (web links wait for it).
   static bool ready = false;
 
+  /// Whether it has been up at all since the app started (a website link
+  /// that starts the app on a phone waits for this).
+  static bool started = false;
+
   /// A web link opened before the app was up, opened once it is.
   static String? pendingLink;
 
@@ -42,6 +46,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     AppShell.ready = true;
+    AppShell.started = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final link = AppShell.pendingLink;
       AppShell.pendingLink = null;

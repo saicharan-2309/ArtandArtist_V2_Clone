@@ -1,5 +1,10 @@
 import 'dart:math';
 
+import 'package:image_picker/image_picker.dart' show XFile;
+
+import '../../core/session.dart';
+import '../../data/chat_media.dart';
+
 import '../../core/router/routes.dart';
 import '../../data/sync.dart';
 import '../../data/personal.dart';
@@ -41,8 +46,131 @@ final inboxFilterProvider = NotifierProvider<_FilterNotifier, InboxFilter>(
 /// backed by Supabase.
 class Conversations extends Notifier<List<Conversation>> {
   @override
-  List<Conversation> build() =>
-      ref.watch(personalProvider)?.conversations ?? Sample.conversations;
+  List<Conversation> build() {
+    final loaded =
+        ref.watch(personalProvider)?.conversations ?? Sample.conversations;
+    if (_sending.isEmpty) return loaded;
+    // Photos and videos still on their way aren't in the database yet:
+    // keep them on screen through a reload.
+    final sync = ref.read(dbSyncProvider);
+    return [
+      for (final c in loaded)
+        c.copyWith(
+          messages: [
+            ...c.messages,
+            for (final (chat, m) in _sending.values)
+              if (sync.same(c.id, chat) && !c.messages.any((x) => x.id == m.id))
+                m,
+          ],
+        ),
+    ];
+  }
+
+  /// Photos and videos being sent, by message: their chat and message.
+  final _sending = <String, (String, Message)>{};
+
+  /// What's needed to try a failed one again, by message.
+  final _retries = <String, Future<void> Function()>{};
+
+  /// Sends a photo or video picked on the phone. It shows at once, while
+  /// it's made smaller and uploaded, then as sent (or failed: tap to try
+  /// again).
+  void sendMedia(
+    String id,
+    XFile file, {
+    required bool video,
+    String? replyTo,
+  }) {
+    final c = byId(id);
+    if (c == null) return;
+    final messageId = newMessageId();
+    var media = ChatMedia(kind: video ? 'video' : 'photo', sending: true);
+    final m = Message(
+      id: messageId,
+      fromMe: true,
+      text: '',
+      time: 'now',
+      replyTo: replyTo,
+      media: media,
+    );
+    _sending[messageId] = (id, m);
+    _update(
+      id,
+      (c) =>
+          c.copyWith(unread: 0, updated: 'now', messages: [...c.messages, m]),
+    );
+    PreparedMedia? ready;
+    Future<void> attempt() async {
+      _setMedia(
+        messageId,
+        media = media.copyWith(sending: true, failed: false),
+      );
+      try {
+        ready ??= await (video ? prepareVideo(file) : preparePhoto(file));
+        _setMedia(messageId, media = media.copyWith(local: ready));
+        await ref
+            .read(dbSyncProvider)
+            .sendMediaMessage(
+              id,
+              c.asId,
+              id: messageId,
+              media: ready!,
+              text: video ? videoText : photoText,
+              replyTo: replyTo,
+            );
+        _retries.remove(messageId);
+        _setMedia(messageId, media = media.copyWith(sending: false));
+        _sending.remove(messageId);
+      } on MediaRefused catch (e) {
+        // Can't be sent at all (too long, too large): take it back out.
+        _sending.remove(messageId);
+        _retries.remove(messageId);
+        _update(
+          id,
+          (c) => c.copyWith(
+            messages: [
+              for (final x in c.messages)
+                if (x.id != messageId) x,
+            ],
+          ),
+        );
+        AppSession.say(e.message);
+      } catch (e) {
+        _retries[messageId] = attempt;
+        _setMedia(
+          messageId,
+          media = media.copyWith(sending: false, failed: true),
+        );
+        AppSession.say(
+          video
+              ? "The video wasn't sent. Tap it to try again."
+              : "The photo wasn't sent. Tap it to try again.",
+        );
+      }
+    }
+
+    attempt();
+  }
+
+  /// Tries a photo or video that failed to send again.
+  void retry(String messageId) => _retries[messageId]?.call();
+
+  void _setMedia(String messageId, ChatMedia media) {
+    if (_sending[messageId] case (final chat, final m)) {
+      _sending[messageId] = (chat, m.withMedia(media));
+    }
+    state = [
+      for (final c in state)
+        c.messages.any((m) => m.id == messageId)
+            ? c.copyWith(
+                messages: [
+                  for (final m in c.messages)
+                    m.id == messageId ? m.withMedia(media) : m,
+                ],
+              )
+            : c,
+    ];
+  }
 
   /// Marks the chat read here and in the database. [force] marks it even
   /// when nothing counts as unread here: a message that arrived while the
@@ -167,9 +295,14 @@ class Conversations extends Notifier<List<Conversation>> {
     final fromMe = c.asId == null
         ? m['sender_id'] == me && m['as_house_id'] == null
         : m['as_house_id'] == c.asId;
-    final text = m['body'] as String? ?? '';
+    final media = ChatMedia.fromJson(m['media']);
+    var text = m['body'] as String? ?? '';
+    // Without a caption, the text is only for older versions of the app.
+    if (media != null && (text == photoText || text == videoText)) text = '';
     // Sent from this phone: it's already on screen.
-    if (fromMe && c.messages.lastOrNull?.text == text) return true;
+    if (fromMe && media == null && c.messages.lastOrNull?.text == text) {
+      return true;
+    }
     final at = DateTime.tryParse(m['created_at'] as String? ?? '');
     final updated = c.copyWith(
       unread: fromMe ? c.unread : c.unread + 1,
@@ -182,6 +315,7 @@ class Conversations extends Notifier<List<Conversation>> {
           text: text,
           time: at == null ? 'now' : PersonalRepository.clock(at),
           replyTo: m['reply_to'] as String?,
+          media: media,
         ),
       ],
     );

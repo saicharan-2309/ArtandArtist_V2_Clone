@@ -11,6 +11,7 @@ import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stars.dart';
+import '../../data/presence.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../shell/glass_tab_bar.dart';
@@ -347,7 +348,7 @@ class _ThreadRow extends ConsumerWidget {
             ],
           ),
           Text(
-            '${last?.fromMe ?? false ? 'You: ' : ''}${last == null ? 'New conversation' : previewOf(last.text)}',
+            '${last?.fromMe ?? false ? 'You: ' : ''}${last == null ? 'New conversation' : previewOf(last.line)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -497,7 +498,8 @@ class _ProfileSquare extends ConsumerWidget {
       );
     }
     final p = catalog.person(id);
-    return ClipRRect(
+    final online = ref.watch(onlineProvider(id)).value ?? false;
+    final square = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.m),
       child: SizedBox.square(
         dimension: _size,
@@ -516,6 +518,30 @@ class _ProfileSquare extends ConsumerWidget {
                   ),
                 ),
               ),
+      ),
+    );
+    if (!online) return square;
+    // A green dot at the corner while they're in the app.
+    return Semantics(
+      label: 'Online',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          square,
+          Positioned(
+            right: -3,
+            bottom: -3,
+            child: Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: AppColors.available,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.bg, width: 3),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,7 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Showreels and video posts stream over the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- video_compress asks to write storage (and so, implied, to read it),
+         but only writes inside the app's own folder, which needs neither.
+         Photos and videos come through the system photo picker, which needs
+         no permission. Google Play flags storage access. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <application
         android:label="Art and Artist"
         android:allowBackup="false"
@@ -35,7 +42,23 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="in.artonym.artonym" android:host="sso-callback"/>
             </intent-filter>
-            <!-- The router handles in-app navigation; links go to Clerk only. -->
+            <!-- Website links open the app when it's installed (App Links,
+                 checked against the website's /.well-known/assetlinks.json);
+                 lib/core/router/incoming_links.dart opens the page. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.artandartist.co.in"/>
+                <data android:pathPrefix="/person/"/>
+                <data android:pathPrefix="/org/"/>
+                <data android:pathPrefix="/project/"/>
+                <data android:pathPrefix="/opportunity/"/>
+                <data android:pathPrefix="/event/"/>
+                <data android:pathPrefix="/post/"/>
+            </intent-filter>
+            <!-- The router doesn't take links itself: Clerk's sign-in return
+                 goes to Clerk, website links to incoming_links.dart. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- Phone notifications: Android shows this icon's shape, tinted. -->

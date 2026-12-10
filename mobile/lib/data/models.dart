@@ -1,4 +1,5 @@
 import '../core/widgets/app_photo.dart';
+import 'chat_media.dart';
 
 /// Domain models for the film-crew network. Field names follow the web
 /// prototype's sample data so the two stay easy to compare; they will be
@@ -544,12 +545,35 @@ class Message {
     this.encrypted = false,
     this.replyTo,
     this.unsent = false,
+    this.media,
   });
 
   final String id;
   final bool fromMe;
+
+  /// What it says: with a photo or video, its caption (often none).
   final String text;
   final String time;
+
+  /// A photo or video it carries.
+  final ChatMedia? media;
+
+  /// The message as one line, for the inbox and quotes.
+  String get line => media != null && text.isEmpty
+      ? (media!.isVideo ? videoText : photoText)
+      : text;
+
+  Message withMedia(ChatMedia m) => Message(
+    id: id,
+    fromMe: fromMe,
+    text: text,
+    time: time,
+    senderName: senderName,
+    encrypted: encrypted,
+    replyTo: replyTo,
+    unsent: unsent,
+    media: m,
+  );
 
   /// The message this one replies to.
   final String? replyTo;

@@ -70,7 +70,7 @@ void main() {
   });
 
   test('links shared in a chat are recognised', () {
-    expect(Paths.web('/post/p1'), 'https://artandartist.co.in/post/p1');
+    expect(Paths.web('/post/p1'), 'https://www.artandartist.co.in/post/p1');
     expect(Paths.shared('Kiran: Day 3 · https://artandartist.co.in/post/p1'), (
       path: '/post/p1',
       label: 'Kiran: Day 3',
