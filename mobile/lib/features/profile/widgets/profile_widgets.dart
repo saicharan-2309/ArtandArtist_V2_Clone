@@ -584,37 +584,42 @@ class AvailablePill extends StatelessWidget {
     return Pressable(
       onTap: onEdit,
       semanticLabel: onEdit == null ? text : 'Availability: $text. Edit',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0x24FFFFFF),
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: off ? const Color(0x8CFFFFFF) : const Color(0xFF4CC38A),
-                shape: BoxShape.circle,
+      child: _TapHeight(
+        enabled: onEdit != null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0x24FFFFFF),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: off
+                      ? const Color(0x8CFFFFFF)
+                      : const Color(0xFF4CC38A),
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              text,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-            if (onEdit != null) ...[
               const SizedBox(width: 6),
-              const Icon(LucideIcons.pencil, size: 13, color: Colors.white),
+              Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              if (onEdit != null) ...[
+                const SizedBox(width: 6),
+                const Icon(LucideIcons.pencil, size: 13, color: Colors.white),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -702,18 +707,24 @@ class FloatBtn extends StatelessWidget {
       semanticLabel: label,
       scale: 0.9,
       onTap: onTap,
-      child: ClipOval(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0x73000000),
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0x47FFFFFF)),
+      // A 48-point target around the 40-point disc.
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0x73000000),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0x47FFFFFF)),
+                ),
+                child: Icon(icon, size: 20, color: Colors.white),
+              ),
             ),
-            child: Icon(icon, size: 20, color: Colors.white),
           ),
         ),
       ),
@@ -1761,4 +1772,21 @@ class PostGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// Gives a small control (a chip) a 48-point-tall tap area without changing
+/// how it looks: transparent space above and below.
+class _TapHeight extends StatelessWidget {
+  const _TapHeight({required this.child, this.enabled = true});
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => !enabled
+      ? child
+      : ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(widthFactor: 1, heightFactor: 1, child: child),
+        );
 }

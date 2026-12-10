@@ -10,8 +10,8 @@ lawyer (Indian data protection law, the DPDP Act 2023, applies) before
 launch.
 """
 
-VERSION = '1.2'
-UPDATED = '30 November 2026'
+VERSION = '1.3'
+UPDATED = '10 December 2026'
 
 COMPANY = {
     'name': 'Artonym Private Limited',
@@ -48,7 +48,8 @@ DOCS = {
              'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\n'
              'To keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\n'
              'To fix problems: crash reports help us find and fix bugs.\n\n'
-             'To tell you about Art and Artist, only if you agreed to product emails at sign-up. You can change this in Settings.'),
+             'To email you about your account: a welcome when you join; messages you haven\'t read; credits, interest and invitations you haven\'t seen in the app; and a confirmation if you delete your account. Emails never include what\'s in your messages. You can turn off the message and activity emails in Settings, Notifications, or with the link in any of them.\n\n'
+             'To tell you about Art and Artist (new features), only if you agreed to product emails at sign-up. You can change this in Settings, Notifications.'),
             ('Who can see what',
              'Outside Art and Artist, anyone (including search engines such as Google, and the previews apps like WhatsApp show for a shared link) can see a basic card for a profile: name, photo, craft or headline, city and the first lines of the bio. You can turn this off in Settings, Privacy and safety ("Show my profile outside Art and Artist"); a private profile never has one. Production houses, open roles and shared projects have a similar card (name or title, city, and for roles the project and who posted it).\n\n'
              'Everything else (work, credits, posts, contacts, messages and the rest of a profile) can be seen only by people signed in to Art and Artist. Your profile is visible to members unless you make it private. Professional details marked "Productions" are visible only to people acting for verified production houses, and those marked "Only you" to no one else.\n\n'
@@ -61,6 +62,7 @@ DOCS = {
              'Supabase, for our database and file storage, hosted in Mumbai, India.\n'
              'Vercel, which hosts the website and its sign-in relay, keeps standard server logs (such as IP addresses) for a short time, and counts visits and measures page speed without cookies or anything that identifies you.\n'
              'Google Firebase, to deliver phone notifications (the notification says only who something is from, never message content).\n'
+             'Resend, to send our emails (your name, your email address and what the email is about), stored in the United States.\n'
              'Sentry, for crash reports without your name or contact details, stored in the United States.\n\n'
              'Signing in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.'),
             ('How long we keep it',
@@ -96,7 +98,8 @@ DOCS = {
             ('4. Roles, interest and messages',
              'Roles must describe real work honestly. Showing interest is free, and no one may ask for money to apply, audition or be considered. Be professional in messages. If you report a chat, you may choose to share recent messages with us so we can review it.'),
             ('5. Content you share',
-             'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.'),
+             'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.\n\n'
+             'Copyright complaints: if you believe something on Art and Artist uses your work without permission, write to {email} with the subject “Copyright complaint”. Include: the work and why you own it (or act for the owner); where it appears on Art and Artist (a link, or the profile and post); how to reach you; and a statement that what you say is true. We review complaints, usually within 48 hours, and remove content that infringes. We tell the person who posted it, and they can reply with their side to the same address. We remove the accounts of people who repeatedly post others’ work.'),
             ('6. Safety, reporting and enforcement',
              'Follow our Community and professional conduct guidelines. You can report people, productions, projects, roles, posts, reviews and chats, and block anyone. We review reports, most within 24 hours, and may warn, remove content, restrict features, or suspend or remove accounts. If you think we got it wrong, write to {email} to ask for a review.'),
             ('7. Ending your account',

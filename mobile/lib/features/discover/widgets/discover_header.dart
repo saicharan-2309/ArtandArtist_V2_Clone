@@ -87,7 +87,7 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
             child: Container(
               height: 50,
               margin: const EdgeInsets.only(left: AppSpace.gutter, right: 4),
-              padding: const EdgeInsets.only(left: 18, right: 8),
+              padding: const EdgeInsets.only(left: 18, right: 4),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -107,6 +107,11 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                       cursorColor: AppColors.selected,
                       decoration: InputDecoration(
                         isCollapsed: true,
+                        // Fills the pill's height, so the whole bar is the
+                        // tap target, not just the line of text.
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                         border: InputBorder.none,
                         // On a computer, the shortcut to get here.
                         hintText: Desktop.of(context)
@@ -125,22 +130,32 @@ class _SearchRowState extends ConsumerState<_SearchRow> {
                   if (hasQuery)
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
-                      child: TapDetector(
-                        onTap: () {
-                          _controller.clear();
-                          ref.read(discoverQueryProvider.notifier).set('');
-                        },
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.fill,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 16,
-                            color: AppColors.text2,
+                      child: Semantics(
+                        button: true,
+                        label: 'Clear search',
+                        child: TapDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            _controller.clear();
+                            ref.read(discoverQueryProvider.notifier).set('');
+                          },
+                          child: SizedBox.square(
+                            dimension: 44,
+                            child: Center(
+                              child: Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: AppColors.fill,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  LucideIcons.x,
+                                  size: 16,
+                                  color: AppColors.text2,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

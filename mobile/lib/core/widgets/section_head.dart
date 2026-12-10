@@ -15,8 +15,10 @@ class SectionHead extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: padded ? AppSpace.gutter : 0),
-      child: SizedBox(
-        height: onSeeAll == null ? 22 : 36,
+      // At least 22 tall (48 with a link, so "See all" is a full-size tap
+      // target); taller when large system text needs it, never clipped.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: onSeeAll == null ? 22 : 48),
         child: Row(
           children: [
             Expanded(
@@ -37,7 +39,10 @@ class SectionHead extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: onSeeAll,
                     child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 14,
+                      ),
                       child: Text('See all', style: AppText.sectionAction),
                     ),
                   ),

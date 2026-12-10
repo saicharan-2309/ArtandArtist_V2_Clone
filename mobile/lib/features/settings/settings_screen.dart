@@ -45,6 +45,9 @@ class Prefs {
       'n-matches': false,
       'p-search': true,
       'p-web': true,
+      'e-messages': true,
+      'e-activity': true,
+      'e-news': false,
       'twoStep': true,
     },
     this.whoCanMessage = 'Everyone',
@@ -77,6 +80,9 @@ class _PrefsNotifier extends Notifier<Prefs> {
     'n-matches': 'notify_matches',
     'p-search': 'show_in_search',
     'p-web': 'search_engines',
+    'e-messages': 'email_messages',
+    'e-activity': 'email_activity',
+    'e-news': 'product_emails',
     'twoStep': 'two_step',
   };
 
@@ -296,9 +302,11 @@ class SettingsScreen extends ConsumerWidget {
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: TapDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => confirmSignOut(context, ref),
             child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
+              // 44 tall in all: Apple's minimum tap size.
+              padding: EdgeInsets.symmetric(vertical: 11, horizontal: 4),
               child: Text('Sign out', style: TextStyle(fontSize: 17)),
             ),
           ),
@@ -767,6 +775,30 @@ class SettingsScreen extends ConsumerWidget {
           sw('n-messages', 'Messages', null),
           sw('n-interest', 'Interest in your collaborations', null),
           sw('n-matches', 'Roles that match you', null),
+        ],
+      ),
+      _gap(),
+      Group(
+        title: 'Email',
+        note:
+            "Emails never include what's in your messages. Each email also "
+            'has a link to turn it off.',
+        children: [
+          sw(
+            'e-messages',
+            'Unread messages',
+            'When a message waits more than half an hour (at most twice a day)',
+          ),
+          sw(
+            'e-activity',
+            'Credits, interest and invitations',
+            "When you haven't seen them in the app",
+          ),
+          sw(
+            'e-news',
+            'News from Art and Artist',
+            'New features, now and then',
+          ),
         ],
       ),
     ];

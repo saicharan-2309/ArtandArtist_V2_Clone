@@ -74,6 +74,9 @@ class SaveButton extends ConsumerWidget {
   final String label;
   final SaveStyle style;
 
+  /// The tappable square; the visible disc is 36 (40 plain) in its middle.
+  static const tapSize = 48.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedProvider.select((s) => s.contains(id)));
@@ -124,14 +127,21 @@ class SaveButton extends ConsumerWidget {
         child: TapDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => toggleSaved(context, ref, id),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: decoration,
-            alignment: Alignment.center,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
-              child: _BookmarkGlyph(key: ValueKey(saved), filled: saved),
+          // A 48-point target around the smaller disc the design shows
+          // (placements allow for the difference).
+          child: SizedBox.square(
+            dimension: tapSize,
+            child: Center(
+              child: Container(
+                width: size,
+                height: size,
+                decoration: decoration,
+                alignment: Alignment.center,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  child: _BookmarkGlyph(key: ValueKey(saved), filled: saved),
+                ),
+              ),
             ),
           ),
         ),

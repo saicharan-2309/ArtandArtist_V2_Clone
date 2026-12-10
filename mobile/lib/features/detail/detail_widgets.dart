@@ -83,10 +83,11 @@ class InfoRow extends StatelessWidget {
                     cursor: SystemMouseCursors.click,
                     child: TapDetector(
                       onTap: onAction,
-                      // `.info-action`: 4 above, 32 tall.
+                      behavior: HitTestBehavior.opaque,
+                      // 44 tall (Apple's minimum tap size); the design's
+                      // `.info-action` was 4 above and 32 tall.
                       child: Container(
-                        height: 32,
-                        margin: const EdgeInsets.only(top: 4),
+                        height: 44,
                         alignment: Alignment.centerLeft,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -134,30 +135,34 @@ class WhiteCircleBtn extends StatelessWidget {
       semanticLabel: label,
       scale: 0.9,
       onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: const BoxDecoration(
-          color: Color(0xF0FFFFFF),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1F06141B),
-              offset: Offset(0, 1),
-              blurRadius: 2,
-            ),
-            BoxShadow(
-              color: Color(0x2406141B),
-              offset: Offset(0, 4),
-              blurRadius: 14,
-            ),
-          ],
-        ),
-        // Stays white over photos in both themes.
-        child: Icon(icon, size: 20, color: AppColors.ink),
-      ),
+      // A 48-point target around the 40-point disc (placements allow for
+      // the 4 points either side).
+      child: SizedBox.square(dimension: 48, child: Center(child: _disc())),
     );
   }
+
+  Widget _disc() => Container(
+    width: 40,
+    height: 40,
+    decoration: const BoxDecoration(
+      color: Color(0xF0FFFFFF),
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x1F06141B),
+          offset: Offset(0, 1),
+          blurRadius: 2,
+        ),
+        BoxShadow(
+          color: Color(0x2406141B),
+          offset: Offset(0, 4),
+          blurRadius: 14,
+        ),
+      ],
+    ),
+    // Stays white over photos in both themes.
+    child: Icon(icon, size: 20, color: AppColors.ink),
+  );
 }
 
 /// Small dark glass label on a photo ("Crew job").

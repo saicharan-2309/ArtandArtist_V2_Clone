@@ -29,7 +29,9 @@ import '../create/independent_project_screen.dart';
 import '../../shell/desktop.dart' show MouseDrag;
 import '../../core/widgets/key_tap.dart';
 
-const _amber = Color(0xFFA8620A);
+// Ratings and the production stage: 4.5:1 on the page in both themes.
+Color get _amber =>
+    AppColors.dark ? const Color(0xFFE3A54A) : const Color(0xFF94560A);
 
 /// A project's public page (`work`).
 class ProjectScreen extends ConsumerStatefulWidget {
@@ -145,18 +147,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           semanticLabel: label,
           scale: 0.9,
           onTap: onTap,
-          child: ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0x6B121214),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0x2EFFFFFF)),
+          // A 48-point target around the 44-point disc.
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: ClipOval(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0x6B121214),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x2EFFFFFF)),
+                    ),
+                    child: Icon(icon, size: 18, color: Colors.white),
+                  ),
                 ),
-                child: Icon(icon, size: 18, color: Colors.white),
               ),
             ),
           ),
@@ -252,35 +260,46 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                 color: AppColors.text3,
                               ),
                             ),
-                          const SizedBox(height: 6),
                           MouseRegion(
                             cursor: SystemMouseCursors.click,
                             child: TapDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () => context.openParty(ref, ownerId),
-                              child: Text.rich(
-                                TextSpan(
-                                  text: 'By ',
-                                  children: [
-                                    TextSpan(
-                                      text: owner,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.text,
-                                      ),
-                                    ),
-                                    if (c.projectOwnerVerified(p))
-                                      const WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        child: Padding(
-                                          padding: EdgeInsets.only(left: 4),
-                                          child: VerifiedBadge(size: 13),
-                                        ),
-                                      ),
-                                  ],
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 44,
                                 ),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.text2,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: 1,
+                                  heightFactor: 1,
+                                  child: Text.rich(
+                                    TextSpan(
+                                      text: 'By ',
+                                      children: [
+                                        TextSpan(
+                                          text: owner,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.text,
+                                          ),
+                                        ),
+                                        if (c.projectOwnerVerified(p))
+                                          const WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Padding(
+                                              padding: EdgeInsets.only(left: 4),
+                                              child: VerifiedBadge(size: 13),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -297,7 +316,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             child: p.isReleased
                                 ? Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.star_rounded,
                                         size: 16,
                                         color: _amber,
@@ -308,7 +327,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                           count == 0
                                               ? 'No ratings yet'
                                               : '${Fmt.rating(avg)} · $count rating${count == 1 ? '' : 's'}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: _amber,
@@ -361,7 +380,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                                   )
                                 : Text(
                                     'In ${p.stage.toLowerCase()}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: _amber,
@@ -583,9 +602,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             ),
           ),
           Positioned(
-            top: media.padding.top + 8,
-            left: 16,
-            right: 16,
+            top: media.padding.top + 6,
+            left: 14,
+            right: 14,
             child: Row(
               children: [
                 glassBtn(LucideIcons.chevronLeft, 'Back', () => context.pop()),
@@ -597,7 +616,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                     toggleSaved(context, ref, p.id);
                   },
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 glassBtn(
                   LucideIcons.share,
                   'Share',
@@ -712,7 +731,7 @@ class _BuzzCard extends ConsumerWidget {
           children: [
             Text(
               '★' * r.stars.round(),
-              style: const TextStyle(fontSize: 18, color: _amber, height: 1.4),
+              style: TextStyle(fontSize: 18, color: _amber, height: 1.4),
             ),
             const SizedBox(height: 8),
             Text(

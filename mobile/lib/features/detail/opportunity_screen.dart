@@ -80,15 +80,23 @@ class OpportunityScreen extends ConsumerWidget {
       if (edit?.dates != null) 'Dates',
       if (edit?.about != null) 'About',
     ];
-    final soon = o.closesInDays != null && o.closesInDays! <= 5;
+    final days = o.closesInDays;
+    // Past its closing date: no longer taking interest.
+    final expired = closedReason == null && days != null && days < 0;
+    final soon = days != null && days >= 0 && days <= 5;
+    String closesOn() =>
+        Fmt.date(DateTime.now().add(Duration(days: days ?? 0)));
 
     // What the bar says on the left, then its action (`yz` booking bar).
     var title = o.paid ? o.compensation : 'Unpaid';
-    var subtitle = o.closesInDays == null
-        ? o.dates
-        : soon
-        ? 'Closes in ${o.closesInDays} ${o.closesInDays == 1 ? 'day' : 'days'}'
-        : 'Closes ${Fmt.date(DateTime.now().add(Duration(days: o.closesInDays!)))}';
+    var subtitle = switch (days) {
+      null => o.dates,
+      < 0 => 'Closed ${closesOn()}',
+      0 => 'Closes today',
+      1 => 'Closes tomorrow',
+      _ when soon => 'Closes in $days days',
+      _ => 'Closes ${closesOn()}',
+    };
     var urgent = soon;
     Widget? action;
     if (closedReason != null) {
@@ -115,6 +123,10 @@ class OpportunityScreen extends ConsumerWidget {
           },
         );
       }
+    } else if (expired && !mine) {
+      title = 'Applications closed';
+      subtitle = 'This role closed on ${closesOn()}';
+      urgent = false;
     } else if (mine) {
       action = AppButton(
         interestCount > 0 ? 'Review $interestCount' : 'Review interest',
@@ -470,9 +482,9 @@ class OpportunityScreen extends ConsumerWidget {
             ),
           ),
           Positioned(
-            top: media.padding.top + 8,
-            left: 16,
-            right: 16,
+            top: media.padding.top + 4,
+            left: 12,
+            right: 12,
             child: Row(
               children: [
                 WhiteCircleBtn(
@@ -491,7 +503,6 @@ class OpportunityScreen extends ConsumerWidget {
                     path: Paths.opportunity(o.id),
                   ),
                 ),
-                const SizedBox(width: 6),
                 WhiteCircleBtn(
                   saved ? Icons.bookmark : LucideIcons.bookmark,
                   label: saved ? 'Saved' : 'Save',

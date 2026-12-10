@@ -108,6 +108,32 @@ class AppPhoto extends StatelessWidget {
       errorBuilder: (_, _, _) => onError(),
     );
 
+    // Nothing chosen (a role, project or event without a picture): a quiet
+    // illustration on the fill, so it reads as "no picture", not "broken".
+    if (m.path.isEmpty) {
+      return ColoredBox(
+        color: AppColors.photo,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final side = (box.biggest.shortestSide * 0.42).clamp(20.0, 140.0);
+            return Center(
+              child: Opacity(
+                opacity: 0.55,
+                child: Image.asset(
+                  Media.asset('crafts/clapper'),
+                  width: side,
+                  height: side,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     return image(
       m.path,
       () => m.fallback == null

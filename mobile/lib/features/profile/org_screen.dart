@@ -529,7 +529,7 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                     curve: Curves.easeOutCubic,
                                   ),
                                   child: const SizedBox(
-                                    height: 36,
+                                    height: 48,
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [

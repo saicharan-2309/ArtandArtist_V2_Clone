@@ -584,8 +584,8 @@ class EventCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: 10,
-            right: 10,
+            top: 4,
+            right: 4,
             child: SaveButton(
               id: e.id,
               label: e.title,
@@ -935,8 +935,8 @@ class PersonCard extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 4,
-          right: 22,
+          top: -2,
+          right: 16,
           child: SaveButton(
             id: person.id,
             label: person.name,

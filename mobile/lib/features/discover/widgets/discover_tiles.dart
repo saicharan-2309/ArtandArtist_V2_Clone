@@ -133,7 +133,7 @@ class EventTicket extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 8, right: 6),
+            padding: const EdgeInsets.only(top: 4, right: 2),
             child: SaveButton(id: e.id, label: e.title),
           ),
         ],

@@ -312,31 +312,38 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     child: Pressable(
                       semanticLabel: 'Open profile for $name',
                       onTap: () => context.openParty(ref, c.withId),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Center(
+                          heightFactor: 1,
+                          child: Column(
                             children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.3,
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.3,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (isOrg &&
+                                      catalog.org(c.withId).verified) ...[
+                                    const SizedBox(width: 4),
+                                    const VerifiedBadge(),
+                                  ],
+                                ],
                               ),
-                              if (isOrg && catalog.org(c.withId).verified) ...[
-                                const SizedBox(width: 4),
-                                const VerifiedBadge(),
-                              ],
+                              Text(subtitle, style: AppText.meta),
                             ],
                           ),
-                          Text(subtitle, style: AppText.meta),
-                        ],
+                        ),
                       ),
                     ),
                   ),

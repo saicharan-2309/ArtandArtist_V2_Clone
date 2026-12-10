@@ -149,13 +149,20 @@ class IconBtn extends StatelessWidget {
       semanticLabel: label,
       scale: 0.9,
       onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: background == null
-            ? null
-            : BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, size: size, color: color ?? AppColors.text),
+      // A 48-point target (Google's minimum; Apple's is 44) around the
+      // 40-point circle the design shows.
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: background == null
+                ? null
+                : BoxDecoration(color: background, shape: BoxShape.circle),
+            child: Icon(icon, size: size, color: color ?? AppColors.text),
+          ),
+        ),
       ),
     );
     // With a mouse, an icon alone doesn't say what it does: name it on

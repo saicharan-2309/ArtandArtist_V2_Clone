@@ -140,7 +140,11 @@ class GroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppColors.danger : AppColors.text;
+    // Red text needs a lighter red on the dark page (4.5:1); the red of
+    // filled buttons, behind white text, stays as it is.
+    final color = danger
+        ? (AppColors.dark ? const Color(0xFFE2635A) : AppColors.danger)
+        : AppColors.text;
     final showChevron =
         chevron && selected == null && trailing == null && onTap != null;
     return Semantics(

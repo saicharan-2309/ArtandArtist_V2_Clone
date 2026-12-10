@@ -1,7 +1,9 @@
 import java.util.Properties
 
-// The upload key (android/key.properties, never committed). Without it,
-// release builds fall back to the debug key, fine for testing only.
+// The upload key (android/key.properties, never committed). Without it, a
+// release build stops with an error, so a store build can never be signed
+// with the debug key by mistake. CI (GitHub sets CI=true) only checks that
+// the app builds, so there the debug key is allowed.
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -51,8 +53,17 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("upload")
-                ?: signingConfigs.getByName("debug")
+            val upload = signingConfigs.findByName("upload")
+            val wantsRelease = gradle.startParameter.taskNames.any {
+                it.contains("Release", ignoreCase = true)
+            }
+            if (upload == null && wantsRelease && System.getenv("CI") != "true") {
+                throw GradleException(
+                    "No upload key: android/key.properties is missing. " +
+                        "Release builds must be signed with the upload key.",
+                )
+            }
+            signingConfig = upload ?: signingConfigs.getByName("debug")
         }
     }
 }

@@ -42,8 +42,9 @@ class _Section extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            // 48 tall so "See all" is a full-size tap target.
             child: SizedBox(
-              height: 36,
+              height: 48,
               child: Row(
                 children: [
                   Expanded(child: Text(title, style: _sectionTitle)),
@@ -59,8 +60,8 @@ class _Section extends StatelessWidget {
                           excludeSemantics: true,
                           child: const Padding(
                             padding: EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 8,
+                              horizontal: 8,
+                              vertical: 14,
                             ),
                             child: Text(
                               'See all',
@@ -74,7 +75,7 @@ class _Section extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           child,
         ],
       ),
@@ -536,6 +537,10 @@ class OpportunitiesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final opps = ref.watch(discoverDataProvider).opportunities;
     final query = ref.watch(discoverQueryProvider).trim();
+    final filtered = ref
+        .watch(discoverFacetsProvider)
+        .keys
+        .any((k) => k.startsWith('opps.'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -570,10 +575,18 @@ class OpportunitiesView extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         if (opps.isEmpty)
-          _Empty(
-            'No opportunities match',
-            query.isEmpty ? 'Try removing a filter.' : 'Nothing for "$query".',
-          )
+          // Nothing searched or filtered: there simply are none open.
+          query.isEmpty && !filtered
+              ? const _Empty(
+                  'No open roles right now',
+                  'New roles and collaborations show up here as they are posted.',
+                )
+              : _Empty(
+                  'No opportunities match',
+                  query.isEmpty
+                      ? 'Try removing a filter.'
+                      : 'Nothing for "$query".',
+                )
         else
           _Divided([for (final o in opps) OpportunityListRow(opportunity: o)]),
       ],
@@ -587,6 +600,12 @@ class ProjectsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projects = ref.watch(discoverDataProvider).projects;
+    final searching =
+        ref.watch(discoverQueryProvider).trim().isNotEmpty ||
+        ref
+            .watch(discoverFacetsProvider)
+            .keys
+            .any((k) => k.startsWith('projects.'));
     final perRow = Desktop.of(context)
         ? desktopColumns(context, minWidth: 190)
         : 2;
@@ -605,7 +624,12 @@ class ProjectsView extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         if (projects.isEmpty)
-          const _Empty('No projects match')
+          searching
+              ? const _Empty('No projects match')
+              : const _Empty(
+                  'No shared projects yet',
+                  'Projects show up here once their productions share them.',
+                )
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
