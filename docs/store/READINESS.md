@@ -18,6 +18,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Published contact information | 🔧 added https://www.artandartist.co.in/help; ✅ support@artonym.in in Settings → Help and support |
 | In-app account deletion | ✅ Settings → Account → Delete account (deactivated at once, deleted after 30 days); ✅ web page /delete-account |
 | Privacy policy in the app and on the web | ✅ in Settings and at /privacy (version 1.2) |
+| Legal pages before sign-in | 🔧 build 36: Terms, Privacy and Guidelines opened from the sign-in screen couldn't be closed (Back closed the app); they now open as normal pages (found in the 10 Dec launch audit) |
 | Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
 | Push notifications not required | ✅ asked after sign-in; the app works without them |
 | No payments, ads or tracking | ✅ |
@@ -44,7 +45,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 
 | Rule | Status |
 |---|---|
-| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 34 targets API 36 |
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 36 targets API 36 |
 | 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
 | Photo and video permissions | ✅ none requested; the system picker is used |
 | Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |

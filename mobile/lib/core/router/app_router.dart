@@ -35,6 +35,7 @@ import '../../features/profile/association_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/org_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/settings/legal.dart';
 import '../../features/settings/moderation_screen.dart';
 import '../../features/settings/settings_route.dart';
 import '../../features/shared/not_found_screen.dart';
@@ -141,7 +142,7 @@ final routerProvider = Provider<GoRouter>(
           path.isEmpty ||
           path == '/';
       if (kIsWeb && !AppShell.ready) {
-        if (!start && !tabs.contains(path)) {
+        if (!start && !tabs.contains(path) && !path.startsWith('/doc/')) {
           // A link opened straight in the browser (a shared profile, say)
           // goes through sign-in and loading first; the app then opens it.
           // It's kept for the tab too: Google and Apple sign-in load the
@@ -221,6 +222,16 @@ final routerProvider = Provider<GoRouter>(
         (s) => SettingsRoute(page: s.pathParameters['page']),
       ),
       _page('/edit-profile', (_) => const EditProfileScreen()),
+      // Terms, privacy and the other legal pages: open before sign-in too.
+      _page(
+        '/doc/:doc',
+        (s) => LegalScreen(
+          LegalDoc.values.firstWhere(
+            (d) => d.name == s.pathParameters['doc'],
+            orElse: () => LegalDoc.privacy,
+          ),
+        ),
+      ),
       _page('/saved', (_) => const SavedScreen()),
       _page('/moderation', (_) => const ModerationScreen()),
       _page('/network', (_) => const NetworkScreen()),

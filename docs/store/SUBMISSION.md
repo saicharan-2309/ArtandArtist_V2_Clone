@@ -8,7 +8,7 @@ this file first. The readiness review behind it: [READINESS.md](READINESS.md).
 
 | | iPhone | Android |
 |---|---|---|
-| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (34) |
+| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (36) |
 | Bundle / package | `in.artonym.artonym` | `in.artonym.artonym` |
 | How it's built | Codemagic workflow `ios-testflight` (Xcode 26+) | `flutter build appbundle --release --dart-define-from-file=env/prod.json` |
 | File | Uploaded to TestFlight by Codemagic | `mobile/build/app/outputs/bundle/release/app-release.aab` |
