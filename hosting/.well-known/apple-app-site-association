@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["7X986TAWLB.in.artonym.artonym"],
+        "components": [
+          { "/": "/person/*" },
+          { "/": "/org/*" },
+          { "/": "/project/*" },
+          { "/": "/opportunity/*" },
+          { "/": "/event/*" },
+          { "/": "/post/*" }
+        ]
+      }
+    ]
+  }
+}
