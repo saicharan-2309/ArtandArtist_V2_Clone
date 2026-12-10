@@ -140,12 +140,12 @@ class EventScreen extends ConsumerWidget {
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Pressable(
                       scale: 0.98,
                       onTap: () => context.openParty(ref, e.hostId),
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 40),
+                        constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.centerLeft,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -344,9 +344,9 @@ class EventScreen extends ConsumerWidget {
                 ),
               ),
               Positioned(
-                top: media.padding.top + 8,
-                left: 16,
-                right: 16,
+                top: media.padding.top + 4,
+                left: 12,
+                right: 12,
                 child: Row(
                   children: [
                     WhiteCircleBtn(

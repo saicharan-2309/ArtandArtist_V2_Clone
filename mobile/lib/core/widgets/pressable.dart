@@ -62,7 +62,8 @@ class _PressableState extends State<Pressable> {
             onTapUp: (_) => _set(false),
             onTapCancel: () => _set(false),
             child: AnimatedScale(
-              scale: _down ? widget.scale : 1,
+              // The phone's "remove animations" setting: no press shrink.
+              scale: _down && !_still(context) ? widget.scale : 1,
               duration: const Duration(milliseconds: 150),
               curve: Curves.easeOut,
               child: kIsWeb
@@ -79,3 +80,8 @@ class _PressableState extends State<Pressable> {
     );
   }
 }
+
+/// The phone asks for less motion (Android "Remove animations", iPhone
+/// "Reduce Motion").
+bool _still(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;

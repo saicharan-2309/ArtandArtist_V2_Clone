@@ -56,25 +56,31 @@ GoRoute _loaded(
 
 /// Composers rise from the bottom, like the prototype's sheets; on a
 /// desktop they open as a dialog over the page.
-GoRoute _compose(String path, Widget Function(GoRouterState s) build) =>
-    GoRoute(
-      path: path,
-      pageBuilder: (context, s) => Desktop.of(context)
-          ? _composeDialog(s, build(s))
-          : CustomTransitionPage<void>(
-              key: s.pageKey,
-              child: build(s),
-              transitionDuration: const Duration(milliseconds: 320),
-              reverseTransitionDuration: const Duration(milliseconds: 240),
-              transitionsBuilder: (_, a, _, child) => SlideTransition(
-                position: Tween(begin: const Offset(0, 1), end: Offset.zero)
-                    .animate(
-                      CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
-                    ),
-                child: child,
-              ),
-            ),
-    );
+GoRoute _compose(
+  String path,
+  Widget Function(GoRouterState s) build,
+) => GoRoute(
+  path: path,
+  pageBuilder: (context, s) => Desktop.of(context)
+      ? _composeDialog(s, build(s))
+      : CustomTransitionPage<void>(
+          key: s.pageKey,
+          child: build(s),
+          transitionDuration: const Duration(milliseconds: 320),
+          reverseTransitionDuration: const Duration(milliseconds: 240),
+          // Less motion asked for: fade in rather than slide up.
+          transitionsBuilder: (context, a, _, child) =>
+              (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+              ? FadeTransition(opacity: a, child: child)
+              : SlideTransition(
+                  position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+                      .animate(
+                        CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
+                      ),
+                  child: child,
+                ),
+        ),
+);
 
 Page<void> _composeDialog(GoRouterState s, Widget child) =>
     CustomTransitionPage<void>(

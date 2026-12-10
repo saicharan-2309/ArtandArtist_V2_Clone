@@ -48,7 +48,10 @@ abstract final class IncomingLinks {
   static Future<void> start(GoRouter router) async {
     if (kIsWeb || _links != null) return;
     final app = AppLinks();
-    _links = app.uriLinkStream.listen((uri) => _open(router, uri));
+    _links = app.uriLinkStream.listen(
+      (uri) => _open(router, uri),
+      onError: (Object e) => debugPrint('Link stream: $e'),
+    );
     // The link that opened the app: the stream may have given it to an
     // earlier listener (Clerk's) before this one.
     try {

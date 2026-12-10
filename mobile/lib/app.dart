@@ -26,11 +26,25 @@ class ArtonymApp extends ConsumerWidget {
     // paper-grey page); the window's size decides, as for the layout.
     final web = desktopLayout(MediaQuery.sizeOf(context));
     AppColors.web = web;
+    // The phone asks for less motion: on Android, pages fade instead of
+    // zooming. The iPhone keeps its own transition, which carries the
+    // swipe-back gesture.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    ThemeData calm(ThemeData t) => still
+        ? t.copyWith(
+            pageTransitionsTheme: PageTransitionsTheme(
+              builders: {
+                ...t.pageTransitionsTheme.builders,
+                TargetPlatform.android: const _FadePages(),
+              },
+            ),
+          )
+        : t;
     final app = MaterialApp.router(
       title: 'Art and Artist',
       debugShowCheckedModeBanner: false,
-      theme: web ? AppTheme.webLight : AppTheme.light,
-      darkTheme: web ? AppTheme.webDark : AppTheme.dark,
+      theme: calm(web ? AppTheme.webLight : AppTheme.light),
+      darkTheme: calm(web ? AppTheme.webDark : AppTheme.dark),
       themeMode: themeModeFor(appearance),
       scaffoldMessengerKey: AppSession.messenger,
       routerConfig: ref.watch(routerProvider),
@@ -163,4 +177,18 @@ class _BrightnessState extends State<_Brightness> {
       child: widget.child,
     );
   }
+}
+
+/// Pages that fade in: for people who turned animations off.
+class _FadePages extends PageTransitionsBuilder {
+  const _FadePages();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(opacity: animation, child: child);
 }

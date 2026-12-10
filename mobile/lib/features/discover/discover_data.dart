@@ -415,6 +415,8 @@ class DiscoverData {
   List<Opportunity> get opportunities =>
       _ordered(c.opportunities, _opportunityOrder, (o) => o.id)
           .where((o) => !hiddenRoles.contains(o.id))
+          // Past their closing date: no longer open (as on Home).
+          .where((o) => o.closesInDays == null || o.closesInDays! >= 0)
           .where(
             (o) =>
                 facets['opps.type'] == null ||

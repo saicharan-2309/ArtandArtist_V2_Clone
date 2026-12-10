@@ -116,10 +116,18 @@ class HomeTiles extends StatelessWidget {
         width: big ? 40 : 32,
         height: big ? 40 : 32,
       );
-      final text = Text(
-        label,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        maxLines: 1,
+      // One line that shrinks to fit (large system text, narrow phones)
+      // instead of being cut off ("Opportunitie").
+      final text = Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
       );
       return Expanded(
         child: Pressable(
@@ -341,8 +349,8 @@ class _WeekCardView extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: 16,
-              right: 16,
+              top: 10,
+              right: 10,
               child: SaveButton(
                 id: card.id,
                 label: card.title,

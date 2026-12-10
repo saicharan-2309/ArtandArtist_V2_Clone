@@ -63,8 +63,8 @@ abstract final class AppColors {
     photo: Color(0xFFE6E6EA), // .photo placeholder
     text: Color(0xFF06141B), // --text
     text2: Color(0xFF5F5F64), // --text-2
-    text3: Color(0xFF68686D), // --text-3
-    navInk2: Color(0x9E1B1A18), // inactive tab
+    text3: Color(0xFF646469), // --text-3 (4.9:1 on fill)
+    navInk2: Color(0xCC1B1A18), // inactive tab (80%: 4.5:1 over the glass)
     action: Color(0xFF06141B), // --action
     accent: Color(0xFF253745), // --accent
     actionTint: Color(0x1A253745), // --action-tint
@@ -91,7 +91,7 @@ abstract final class AppColors {
     text: Color(0xFFF2F2F3),
     text2: Color(0xFFA4A4AA),
     text3: Color(0xFF85858B),
-    navInk2: Color(0x9EF2F2F3),
+    navInk2: Color(0xCCF2F2F3),
     action: Color(0xFF3B3B41),
     accent: Color(0xFFF2F2F3),
     actionTint: Color(0x24FFFFFF),

@@ -18,6 +18,7 @@ import 'core/auth/clerk_token_bridge.dart';
 import 'core/config/env.dart';
 import 'core/session.dart';
 import 'core/storage/local_cache.dart';
+import 'core/widgets/offline_start.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +32,16 @@ Future<void> bootstrap() async {
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   await LocalCache.init();
   AppSession.load();
-  await ClerkSession.start();
+  // Sign-in needs the internet to start. Without it the phone would sit on
+  // the launch logo with no word of why: after a few seconds, say so. The
+  // real app replaces this screen once the connection is back.
+  final clerkStarted = ClerkSession.start();
+  final quick = await Future.any([
+    clerkStarted.then((_) => true),
+    Future<bool>.delayed(const Duration(seconds: 6), () => false),
+  ]);
+  if (!quick) runApp(const OfflineStart());
+  await clerkStarted;
   await Push.init();
 
   final tokenBridge = ClerkTokenBridge();

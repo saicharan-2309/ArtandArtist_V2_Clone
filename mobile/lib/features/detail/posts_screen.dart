@@ -188,7 +188,6 @@ class PostItem extends ConsumerWidget {
             path: Paths.post(p.id),
           ),
         ),
-        const SizedBox(width: 8),
         _Pill(
           icon: saved ? Icons.bookmark : LucideIcons.bookmark,
           semantic: saved ? 'Saved' : 'Save',
@@ -211,33 +210,41 @@ class PostItem extends ConsumerWidget {
                 Pressable(
                   scale: 0.97,
                   onTap: () => context.openParty(ref, author.id),
-                  child: Row(
-                    children: [
-                      Avatar(author.photo, size: 32, initials: author.initials),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            author.name,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                  child: ConstrainedBox(
+                    // Tall enough to tap comfortably (44, Apple's minimum).
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Row(
+                      children: [
+                        Avatar(
+                          author.photo,
+                          size: 32,
+                          initials: author.initials,
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              author.name,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          Text(
-                            [
-                              author.role,
-                              p.time,
-                            ].where((s) => s.isNotEmpty).join(' · '),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.text2,
+                            Text(
+                              [
+                                author.role,
+                                p.time,
+                              ].where((s) => s.isNotEmpty).join(' · '),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.text2,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -393,11 +400,19 @@ class _MediaState extends State<_Media> {
             onPageChanged: (i) => setState(() => _i = i),
             itemBuilder: (_, i) => MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: TapDetector(
-                onTap: () => p.isVideo
-                    ? openVideo(context, title: p.text, poster: p.media.first)
-                    : openMediaViewer(context, items: p.media, index: i),
-                child: AppPhoto(p.media[i]),
+              child: Semantics(
+                button: true,
+                label: p.isVideo
+                    ? 'Play video'
+                    : p.media.length > 1
+                    ? 'Open photo ${i + 1} of ${p.media.length}'
+                    : 'Open photo',
+                child: TapDetector(
+                  onTap: () => p.isVideo
+                      ? openVideo(context, title: p.text, poster: p.media.first)
+                      : openMediaViewer(context, items: p.media, index: i),
+                  child: AppPhoto(p.media[i]),
+                ),
               ),
             ),
           ),
@@ -509,35 +524,38 @@ class _Pill extends StatelessWidget {
       semanticLabel: semantic,
       scale: 0.92,
       onTap: onTap,
-      child: Container(
-        height: 40,
-        constraints: const BoxConstraints(minWidth: 40),
-        padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 14),
-        decoration: BoxDecoration(
-          color: AppColors.bg,
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          border: Border.all(color: AppColors.fillStrong),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18, color: iconColor ?? AppColors.text),
-            if (label != null) ...[
-              const SizedBox(width: 8),
-              Text(
-                label!,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
-        ),
+      // A 48-point target around the 40-point pill.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Center(widthFactor: 1, heightFactor: 1, child: _pill()),
       ),
     );
   }
+
+  Widget _pill() => Container(
+    height: 40,
+    constraints: const BoxConstraints(minWidth: 40),
+    padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 14),
+    decoration: BoxDecoration(
+      color: AppColors.bg,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      border: Border.all(color: AppColors.fillStrong),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 18, color: iconColor ?? AppColors.text),
+        if (label != null) ...[
+          const SizedBox(width: 8),
+          Text(
+            label!,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// The viewer wrote it, or it's from a house they act for.

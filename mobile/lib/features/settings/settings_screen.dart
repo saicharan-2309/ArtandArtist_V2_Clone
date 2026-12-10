@@ -304,9 +304,11 @@ class SettingsScreen extends ConsumerWidget {
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: TapDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => confirmSignOut(context, ref),
             child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
+              // 44 tall in all: Apple's minimum tap size.
+              padding: EdgeInsets.symmetric(vertical: 11, horizontal: 4),
               child: Text('Sign out', style: TextStyle(fontSize: 17)),
             ),
           ),

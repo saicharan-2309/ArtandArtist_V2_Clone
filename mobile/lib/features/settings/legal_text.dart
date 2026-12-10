@@ -91,7 +91,7 @@ const _docs = <LegalDoc, _Doc>{
       ),
       (
         '5. Content you share',
-        'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.',
+        'You keep ownership of what you post. You give us a worldwide, non-exclusive, royalty-free licence to host, show and share it on Art and Artist as the service needs, for as long as it is on Art and Artist. Share only work you made or have the right to share. We may remove content that breaks these terms or our guidelines.\n\nCopyright complaints: if you believe something on Art and Artist uses your work without permission, write to support@artonym.in with the subject “Copyright complaint”. Include: the work and why you own it (or act for the owner); where it appears on Art and Artist (a link, or the profile and post); how to reach you; and a statement that what you say is true. We review complaints, usually within 48 hours, and remove content that infringes. We tell the person who posted it, and they can reply with their side to the same address. We remove the accounts of people who repeatedly post others’ work.',
       ),
       (
         '6. Safety, reporting and enforcement',

@@ -133,6 +133,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           // Tapping outside the search field dismisses the keyboard.
           onTap: () => FocusScope.of(context).unfocus(),
           behavior: HitTestBehavior.translucent,
+          // Not a control: screen readers shouldn't offer the whole page
+          // as an unnamed button.
+          excludeFromSemantics: true,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
             child: CustomScrollView(

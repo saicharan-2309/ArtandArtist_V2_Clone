@@ -153,7 +153,8 @@ class _ComposeCollabState extends ConsumerState<ComposeCollabScreen> {
         about: _details.text.trim().isEmpty
             ? 'Details to follow.'
             : _details.text.trim(),
-        media: _cover ?? const Media('covers/coastline'),
+        // No stock photo: someone else's picture would look like theirs.
+        media: _cover ?? const Media(''),
         postedAgo: 'now',
         closesInDays: 14,
       ),

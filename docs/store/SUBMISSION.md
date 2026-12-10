@@ -8,10 +8,10 @@ this file first. The readiness review behind it: [READINESS.md](READINESS.md).
 
 | | iPhone | Android |
 |---|---|---|
-| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (34) |
+| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (37) |
 | Bundle / package | `in.artonym.artonym` | `in.artonym.artonym` |
 | How it's built | Codemagic workflow `ios-testflight` (Xcode 26+) | `flutter build appbundle --release --dart-define-from-file=env/prod.json` |
-| File | Uploaded to TestFlight by Codemagic | `mobile/build/app/outputs/bundle/release/app-release.aab` |
+| File | Uploaded to TestFlight by Codemagic | `mobile/build/app/outputs/bundle/release/art-and-artist-0.1.0-37.aab` (build 37; `app-release.aab` is the same file) |
 | Devices | iPhone only, iOS 15+ | Android 7.0+ (API 24), targets Android 16 (API 36) |
 
 ## Store listing (both stores)
@@ -60,7 +60,7 @@ Tracking: **No** (no data is used to track people across other companies' apps o
 | Data type | Collected | Linked to the person | Used for |
 |---|---|---|---|
 | Contact Info → Name | Yes | Yes | App Functionality |
-| Contact Info → Email Address | Yes | Yes | App Functionality |
+| Contact Info → Email Address | Yes | Yes | App Functionality; Developer's Advertising or Marketing (the opt-in "News from Art and Artist" emails) |
 | Contact Info → Phone Number | Yes (optional) | Yes | App Functionality |
 | User Content → Photos or Videos | Yes | Yes | App Functionality |
 | User Content → Emails or Text Messages (in-app messages) | Yes | Yes | App Functionality |
@@ -79,14 +79,14 @@ algorithms for message keys), so `ITSAppUsesNonExemptEncryption` is set to NO in
 ## Google Play: Data safety
 
 - Collects data: **Yes** · Shares data with third parties: **No** (service providers that process
-  data for us — Clerk, Supabase, Firebase, Sentry, Vercel — don't count as sharing).
+  data for us — Clerk, Supabase, Firebase, Resend, Sentry, Vercel — don't count as sharing).
 - Data is encrypted in transit: **Yes** · People can request deletion: **Yes** (in the app and at
   https://www.artandartist.co.in/delete-account).
 
 | Category → type | Collected | Optional | Purposes |
 |---|---|---|---|
 | Personal info → Name | Yes | Required | App functionality, Account management |
-| Personal info → Email address | Yes | Required | App functionality, Account management |
+| Personal info → Email address | Yes | Required | App functionality, Account management, Developer communications (account emails, and news only if the person opts in) |
 | Personal info → Phone number | Yes | Optional | App functionality |
 | Personal info → User IDs | Yes | Required | App functionality, Account management |
 | Photos and videos → Photos, Videos | Yes | Optional | App functionality |

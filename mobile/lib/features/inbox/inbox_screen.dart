@@ -138,7 +138,7 @@ class _TitleBlock extends StatelessWidget {
               scale: 0.9,
               onTap: () => showNewMessageSheet(context),
               child: SizedBox.square(
-                dimension: 40,
+                dimension: 48,
                 child: Icon(
                   LucideIcons.squarePen,
                   size: 22,
@@ -561,31 +561,37 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The 34-point pill sits in a 48-point-tall tap area.
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 3),
       child: Pressable(
         semanticLabel: semanticLabel ?? label,
         onTap: onTap,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: AppColors.bg,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: AppColors.btnEdge),
-          ),
-          // Hug the label rather than fill the column.
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-          ),
+        child: SizedBox(
+          height: 48,
+          child: Center(widthFactor: 1, child: _pill()),
         ),
       ),
     );
   }
+
+  Widget _pill() => Container(
+    height: 34,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    decoration: BoxDecoration(
+      color: AppColors.bg,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      border: Border.all(color: AppColors.btnEdge),
+    ),
+    // Hug the label rather than fill the column.
+    child: Center(
+      widthFactor: 1,
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {
