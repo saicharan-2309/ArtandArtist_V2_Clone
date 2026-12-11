@@ -19,6 +19,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | In-app account deletion | ✅ Settings → Account → Delete account (deactivated at once, deleted after 30 days); ✅ web page /delete-account |
 | Privacy policy in the app and on the web | ✅ in Settings and at /privacy (version 1.3, 10 Dec 2026: adds the account emails and Resend) |
 | Build 37 (10 Dec launch audit fixes) | 🔧 starting without internet shows "Can't connect" instead of only the logo, and opens by itself when the connection is back; roles past their closing date no longer show "Closes in -8 days" (they leave Discover and say "Applications closed"); a collaboration posted without a cover no longer gets a stock photo; buttons are at least 44 points (48 for icon buttons) with names for screen readers; fainter text darkened to 4.5:1; "Opportunities" no longer cut off with large text; email switches in Settings → Notifications; copyright complaints section in the Terms; a store build without the upload key now fails instead of using the debug key |
+| Build 38 (11 Dec) | 🔧 new people signing up with Google (or Apple) on Android came back to the sign-in options and no account was made: two parts of the app created the account at the same moment and both failed. Now one does, after checking with Clerk (tested on the emulator with a new Google account, twice, and an existing account) |
 | Legal pages before sign-in | 🔧 build 36: Terms, Privacy and Guidelines opened from the sign-in screen couldn't be closed (Back closed the app); they now open as normal pages (found in the 10 Dec launch audit) |
 | Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
 | Push notifications not required | ✅ asked after sign-in; the app works without them |
@@ -46,7 +47,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 
 | Rule | Status |
 |---|---|
-| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 37 targets API 36 |
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 38 targets API 36 |
 | 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
 | Photo and video permissions | ✅ none requested; the system picker is used |
 | Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |
