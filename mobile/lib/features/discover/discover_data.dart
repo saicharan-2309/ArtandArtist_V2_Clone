@@ -268,7 +268,13 @@ class DiscoverData {
         }, houseCity!)
       : const [];
 
+  /// People to discover: not those the viewer already follows (which
+  /// includes connections). Someone who follows the viewer still shows
+  /// until the viewer follows back. Searching finds everyone, and a house
+  /// looking for crew sees everyone. Follows are as loaded, so a card
+  /// doesn't vanish the moment Follow is tapped.
   List<Person> get _filteredPeople => allPeople
+      .where((p) => forHouse || query.trim().isNotEmpty || !c.follows(p.id))
       .where(
         (p) =>
             facets['people.craft'] == null || p.craft == facets['people.craft'],
