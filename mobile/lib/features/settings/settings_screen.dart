@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/auth/clerk_session.dart';
 import '../../core/config/env.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/appearance.dart';
@@ -1038,11 +1039,28 @@ void confirmSignOut(BuildContext context, WidgetRef ref) {
             final clerk = Env.clerkConfigured
                 ? ClerkAuth.of(context, listen: false)
                 : null;
-            context.go('/home');
-            ref.read(onboardedProvider.notifier).reset();
+            final router = GoRouter.of(context);
+            final onboarded = ref.read(onboardedProvider.notifier);
+            showToast(context, 'Signing out…');
+            // Forgetting this phone for notifications needs the session, so
+            // it goes first, but it never holds up signing out.
             await Push.forget();
+            try {
+              if (clerk != null) await ClerkSession.signOut(clerk);
+            } catch (_) {
+              if (context.mounted) {
+                showToast(
+                  context,
+                  "Couldn't sign out. Check your connection and try again.",
+                );
+              }
+              return;
+            }
+            // Signed out: the welcome screen shows; the next sign-in starts
+            // at Home.
             MessageKeys.signOut();
-            await clerk?.signOut();
+            onboarded.reset();
+            router.go('/home');
           },
         ),
         const SizedBox(height: 10),

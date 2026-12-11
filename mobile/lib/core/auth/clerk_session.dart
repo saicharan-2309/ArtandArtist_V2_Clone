@@ -144,7 +144,13 @@ abstract final class ClerkSession {
     if (_transferring || state.user != null) return;
     _transferring = true;
     try {
-      if (refresh) await state.refreshClient();
+      // Straight from Clerk: the SDK's refreshClient() keeps the old state
+      // unless Clerk's timestamp moved, and after Google it often doesn't,
+      // so the new account was sometimes never made.
+      if (refresh) {
+        await state.fetchApiResponse('/client', method: clerk.HttpMethod.get);
+        state.update();
+      }
       if (state.user != null) return;
       final pending =
           state.client.signIn?.isTransferable == true ||
@@ -157,5 +163,28 @@ abstract final class ClerkSession {
     } finally {
       _transferring = false;
     }
+    // Signed in now: make sure the screen moves on (an update during
+    // another Clerk call can be held back).
+    if (state.user != null) {
+      Future.delayed(const Duration(milliseconds: 600), state.update);
+    }
+  }
+
+  /// Signs this phone out, on Clerk too.
+  /// The SDK's signOut() forgets its key before asking Clerk to end the
+  /// session, so Clerk never hears it and the session stays open there.
+  /// Ending each session first fixes that; without a connection the
+  /// phone is still signed out.
+  static Future<void> signOut(ClerkAuthState state) async {
+    for (final s in [...state.client.sessions]) {
+      try {
+        await state
+            .fetchApiResponse('/client/sessions/${s.id}/remove')
+            .timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('Clerk: could not end the session: $e');
+      }
+    }
+    await state.signOut();
   }
 }

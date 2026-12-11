@@ -8,10 +8,10 @@ this file first. The readiness review behind it: [READINESS.md](READINESS.md).
 
 | | iPhone | Android |
 |---|---|---|
-| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (38) |
+| Version | 0.1.0 (build number set by Codemagic) | 0.1.0 (39) |
 | Bundle / package | `in.artonym.artonym` | `in.artonym.artonym` |
 | How it's built | Codemagic workflow `ios-testflight` (Xcode 26+) | `flutter build appbundle --release --dart-define-from-file=env/prod.json` |
-| File | Uploaded to TestFlight by Codemagic | `mobile/build/app/outputs/bundle/release/art-and-artist-0.1.0-38.aab` (build 38; `app-release.aab` is the same file) |
+| File | Uploaded to TestFlight by Codemagic | `mobile/build/app/outputs/bundle/release/art-and-artist-0.1.0-39.aab` (build 39; `app-release.aab` is the same file) |
 | Devices | iPhone only, iOS 15+ | Android 7.0+ (API 24), targets Android 16 (API 36) |
 
 ## Store listing (both stores)

@@ -558,7 +558,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
     if (_stage == _Stage.code && _signingIn) return _go(_Stage.signin);
     if (_stage == _Stage.consent) {
       if (widget.personId != null) {
-        widget.auth?.signOut();
+        if (widget.auth case final auth?) ClerkSession.signOut(auth);
         return;
       }
       return _go(_Stage.welcome);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/account.dart';
+import '../../core/auth/clerk_session.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
@@ -532,7 +533,7 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
                         );
                         await Push.forget();
                         MessageKeys.signOut();
-                        await clerk?.signOut();
+                        if (clerk != null) await ClerkSession.signOut(clerk);
                       },
               ),
             ],
