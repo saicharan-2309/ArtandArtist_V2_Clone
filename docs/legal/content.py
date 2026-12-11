@@ -10,8 +10,8 @@ lawyer (Indian data protection law, the DPDP Act 2023, applies) before
 launch.
 """
 
-VERSION = '1.3'
-UPDATED = '10 December 2026'
+VERSION = '1.4'
+UPDATED = '11 December 2026'
 
 COMPANY = {
     'name': 'Artonym Private Limited',
@@ -27,7 +27,7 @@ DOCS = {
         'title': 'Privacy Policy',
         'summary': [
             'We collect what you give us (your profile, work, messages and activity) and a little technical data, to run Art and Artist.',
-            'Messages are encrypted when they travel and when they are stored, only the people in a chat can read it in the app, and they open on every phone you sign in to. We don’t read your chats; we see a message only if you include it in a report.',
+            'Messages are encrypted when they travel and when they are stored, only the people in a chat can read it in the app, and they open on every phone you sign in to. We don’t read your chats; we see a message only if you include it in a report. Photos, videos and documents you send in a chat are kept in private storage that only the people in that chat can open.',
             'Your phone number is used to verify you and link invitations from productions. It is never shown on your profile.',
             'You choose who sees each professional detail, and you can download your data or delete your account at any time.',
             'Outside Art and Artist, anyone can see only a basic card for your profile (name, photo, craft, city and a short summary), and you can turn it off. Everything else needs signing in.',
@@ -41,11 +41,11 @@ DOCS = {
              'Profile: your craft, city, languages, bio, skills, professional details, photos, portfolio, showreel links, availability and the work you add. You decide who can see each professional detail (everyone, verified productions, or only you).\n\n'
              'Professional records: projects you start or are added to, and credits productions issue and you accept or correct.\n\n'
              'Activity: posts, likes, follows, saved items, interest in roles, reviews, event requests, reports you send, and who you block.\n\n'
-             'Messages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\n'
+             'Messages: messages are sent over encrypted connections and stored encrypted on our servers, and our access rules let only the people in a chat read it, on any phone they sign in to. Our team doesn’t read chats; we see messages only when you include them in a report. We do store who is in a chat and when messages are sent, so we can deliver them.\n\nFiles in chats: photos, videos and documents you send in a chat are stored privately on our servers. Only the people in that chat can open them, through links that expire after an hour. Photos and videos have their location and camera details removed before they are sent; documents are sent as they are, so check what a file contains before you share it.\n\n'
              'Productions: for a production house, its details and the document or listing it sends for verification.\n\n'
              'Technical: a notification address for your phone (if you allow notifications) and crash reports that don\'t include your name or contact details. On the website, your browser keeps your sign-in in its local storage; we use no cookies for advertising or tracking.'),
             ('Why we use it',
-             'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications, match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\n'
+             'To run Art and Artist: show your profile and work, connect you with people and productions, deliver messages and notifications (including when someone follows you, or someone you follow posts; you can turn these off in Settings, Notifications), match you with roles, and keep credits accurate. This is necessary to provide the service you sign up for.\n\n'
              'To keep people safe: verify productions, review reports, stop spam and abuse (for example by limiting how fast an account can act), and enforce our guidelines.\n\n'
              'To fix problems: crash reports help us find and fix bugs.\n\n'
              'To email you about your account: a welcome when you join; messages you haven\'t read; credits, interest and invitations you haven\'t seen in the app; and a confirmation if you delete your account. Emails never include what\'s in your messages. You can turn off the message and activity emails in Settings, Notifications, or with the link in any of them.\n\n'
@@ -67,7 +67,7 @@ DOCS = {
              'Signing in with Google or Apple shares your name and email with us from that provider, under their terms. We may disclose data when the law requires it, or to protect people from serious harm.'),
             ('How long we keep it',
              'We keep your data while you have an account. If you delete your account, it is deactivated straight away (no one else can see it) and deleted for good after 30 days, unless you sign in again before then to restore it.\n\n'
-             'When an account is deleted, its profile, posts, photos, settings, sign-in and the rest of its data are erased. Some records stay without your name: messages you sent remain in the other person\'s chat history (still encrypted), and accepted credits stay on the film they belong to without a link to you. Backups are overwritten within 30 days.'),
+             'When an account is deleted, its profile, posts, photos, settings, sign-in and the rest of its data are erased. Some records stay without your name: messages you sent remain in the other person\'s chat history (still encrypted), with any photos, videos or documents in them, and accepted credits stay on the film they belong to without a link to you. Backups are overwritten within 30 days.'),
             ('Security',
              'Data is encrypted when it travels and when it is stored, and access rules in our database decide who can read each record. No system is perfectly secure; if a breach affects you, we will tell you and the authorities as the law requires.'),
             ('Your rights',
@@ -173,6 +173,6 @@ DELETE_PAGE = {
         'In the app: open Profile, then Settings (the gear), Account, Delete account, and confirm. Your account is deactivated straight away and deleted for good after 30 days. Signing in again within 30 days restores it.',
         'Without the app: email {email} from the address you signed up with, with the subject "Delete my account". We confirm by email and delete the account within 30 days.',
         'What is deleted: your profile, photos, posts, follows, saved items, interest, reviews, settings, phone number, sign-in and the rest of your account data.',
-        'What stays, without your name: messages you sent remain in the other person’s chat history (encrypted), and credits you accepted stay on the film they belong to, without a link to you. Backups are overwritten within 30 days.',
+        'What stays, without your name: messages you sent remain in the other person’s chat history (encrypted), with any photos, videos or documents in them, and credits you accepted stay on the film they belong to, without a link to you. Backups are overwritten within 30 days.',
     ],
 }
