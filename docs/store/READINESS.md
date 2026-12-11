@@ -21,6 +21,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Build 37 (10 Dec launch audit fixes) | 🔧 starting without internet shows "Can't connect" instead of only the logo, and opens by itself when the connection is back; roles past their closing date no longer show "Closes in -8 days" (they leave Discover and say "Applications closed"); a collaboration posted without a cover no longer gets a stock photo; buttons are at least 44 points (48 for icon buttons) with names for screen readers; fainter text darkened to 4.5:1; "Opportunities" no longer cut off with large text; email switches in Settings → Notifications; copyright complaints section in the Terms; a store build without the upload key now fails instead of using the debug key |
 | Build 38 (11 Dec) | 🔧 new people signing up with Google (or Apple) on Android came back to the sign-in options and no account was made: two parts of the app created the account at the same moment and both failed. Now one does, after checking with Clerk (tested on the emulator with a new Google account, twice, and an existing account) |
 | Build 39 (11 Dec) | 🔧 Google/Apple sign-up for new people now works every time (build 38 still missed it sometimes: Clerk's state was read too early); signing out now really signs out — it no longer lands on Home while signed in, never waits on the notification clean-up, and ends the session on Clerk too (the Clerk SDK never did). Tested on the emulator: 4 new Google sign-ups in a row, full onboarding, sign out, existing-account sign-in, sign out again, reopen |
+| Build 40 (12 Dec) | ✨ the launch build: everything from the update branch (typing and online dots, links that open the app, photos and videos in chat, emails) plus notifications when someone follows you and when people you follow post (each can be switched off in Settings › Notifications), documents in chat (PDF, Word, Excel, PowerPoint, text and screenplay files, up to 50 MB), and Discover no longer lists people you already follow |
 | Legal pages before sign-in | 🔧 build 36: Terms, Privacy and Guidelines opened from the sign-in screen couldn't be closed (Back closed the app); they now open as normal pages (found in the 10 Dec launch audit) |
 | Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
 | Push notifications not required | ✅ asked after sign-in; the app works without them |
@@ -48,7 +49,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 
 | Rule | Status |
 |---|---|
-| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 39 targets API 36 |
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 40 targets API 36 |
 | 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
 | Photo and video permissions | ✅ none requested; the system picker is used |
 | Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |

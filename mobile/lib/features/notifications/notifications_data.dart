@@ -16,6 +16,9 @@ enum NoteTarget {
 
   /// A house's invitation to join its team (targetId: the invitation).
   houseInvite,
+
+  /// A new post by someone the person follows (targetId: the post).
+  post,
 }
 
 class AppNotification {

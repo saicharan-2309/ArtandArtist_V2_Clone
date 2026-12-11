@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ import '../../core/widgets/party.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stars.dart';
 import '../../data/catalog.dart';
+import '../../data/chat_media.dart';
 import '../../data/models.dart';
 import '../../data/house.dart';
 import '../../data/personal.dart';
@@ -120,9 +122,69 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   final _focus = FocusNode();
 
+  /// Photos and videos, or a document: which to send.
+  Future<void> _attach() async {
+    final pick = await showAppSheet<String>(
+      context,
+      title: 'Send',
+      scrolls: false,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetAction(
+            icon: LucideIcons.image,
+            label: 'Photos and videos',
+            detail: 'Up to 10 at a time',
+            onTap: () => Navigator.pop(sheet, 'media'),
+          ),
+          SheetAction(
+            icon: LucideIcons.fileText,
+            label: 'Document',
+            detail: 'PDF, Word, Excel, PowerPoint or text, up to 50 MB',
+            onTap: () => Navigator.pop(sheet, 'file'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || pick == null) return;
+    return pick == 'file' ? _attachDocuments() : _attachMedia();
+  }
+
+  /// Documents (up to 10), each sent as its own message.
+  Future<void> _attachDocuments() async {
+    if (!await online()) {
+      if (mounted) {
+        showToast(context, "You're offline. Try again when you're connected.");
+      }
+      return;
+    }
+    final List<PlatformFile> picked;
+    try {
+      picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: documentTypes.keys.toList(),
+      );
+    } on Exception {
+      if (mounted) showToast(context, "Couldn't open your files.");
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    final convos = ref.read(conversationsProvider.notifier);
+    for (final f in picked.take(10)) {
+      convos.sendDocument(
+        widget.id,
+        f.xFile,
+        name: f.name,
+        path: f.path,
+        replyTo: _replying?.id,
+      );
+    }
+    if (_replying != null) setState(() => _replying = null);
+  }
+
   /// Photos and videos from the gallery (up to 10), each sent as its own
   /// message.
-  Future<void> _attach() async {
+  Future<void> _attachMedia() async {
     if (!await online()) {
       if (mounted) {
         showToast(context, "You're offline. Try again when you're connected.");
@@ -484,7 +546,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           ? () => ref
                                 .read(conversationsProvider.notifier)
                                 .retry(m.id)
-                          : m.media!.sending && m.media!.local == null
+                          : m.media!.sending &&
+                                (m.media!.local == null || m.media!.isFile)
                           ? null
                           : () => openChatMedia(
                               context,
@@ -1010,8 +1073,8 @@ class _Composer extends StatelessWidget {
         children: [
           if (onAttach != null)
             IconBtn(
-              LucideIcons.imagePlus,
-              label: 'Send photos or videos',
+              LucideIcons.paperclip,
+              label: 'Send photos, videos or a document',
               onTap: onAttach!,
             ),
           Expanded(

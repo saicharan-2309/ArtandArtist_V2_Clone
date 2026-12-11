@@ -73,6 +73,7 @@ abstract final class Push {
       'conversation' => Paths.conversation(id),
       'project' || 'house_project' => Paths.project(id),
       'person' => Paths.person(id),
+      'post' => Paths.post(id),
       'event' => Paths.event(id),
       'role' => Paths.opportunity(id),
       'report' => Paths.moderation,

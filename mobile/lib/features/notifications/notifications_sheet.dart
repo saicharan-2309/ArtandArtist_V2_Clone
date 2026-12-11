@@ -90,6 +90,8 @@ class _BodyState extends ConsumerState<_Body> {
           outer.push(Paths.person(n.targetId!));
         case NoteTarget.houseProject:
           outer.push(HousePaths.project(n.targetId!));
+        case NoteTarget.post:
+          outer.push(Paths.post(n.targetId!));
         case NoteTarget.houseInvite:
           showHouseInviteSheet(
             outer,

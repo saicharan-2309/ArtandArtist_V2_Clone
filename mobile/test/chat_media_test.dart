@@ -121,4 +121,38 @@ void main() {
     expect(full.exif.gpsIfd.isEmpty, isTrue);
     expect(p.small.length, lessThan(p.full.length ~/ 4));
   });
+
+  test(
+    'a document keeps its name and size, and older apps see its name',
+    () async {
+      final bytes = Uint8List.fromList(utf8.encode('INT. STUDIO - NIGHT'));
+      final doc = await prepareDocument(
+        XFile.fromData(bytes),
+        name: 'Scene 12.fountain',
+      );
+      expect(doc.kind, 'file');
+      expect(doc.contentType, 'text/plain');
+      expect(doc.bytes, bytes);
+      final json = doc.toJson('chat/me/1.fountain', null);
+      expect(json['name'], 'Scene 12.fountain');
+      expect(json['size'], bytes.length);
+      final media = ChatMedia.fromJson(json)!;
+      expect(media.isFile, isTrue);
+      expect(media.placeholder, '📄 Scene 12.fountain');
+      expect(fileSize(2516582), '2.4 MB');
+    },
+  );
+
+  test('only documents that can be sent are accepted', () async {
+    final exe = XFile.fromData(Uint8List(10), name: 'setup.exe');
+    expect(
+      prepareDocument(exe, name: 'setup.exe'),
+      throwsA(isA<MediaRefused>()),
+    );
+    final empty = XFile.fromData(Uint8List(0), name: 'notes.pdf');
+    expect(
+      prepareDocument(empty, name: 'notes.pdf'),
+      throwsA(isA<MediaRefused>()),
+    );
+  });
 }

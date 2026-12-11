@@ -26,14 +26,39 @@ import 'package:video_player/video_player.dart';
 const photoText = '📷 Photo';
 const videoText = '🎥 Video';
 
+/// The same for a document: its name.
+String fileText(String name) => '📄 $name';
+
+/// Documents that can be sent, by extension, and the type each is stored
+/// as (the chat documents migration allows these). Screenplays from Final
+/// Draft (.fdx) and Fountain go as XML and plain text.
+const documentTypes = {
+  'pdf': 'application/pdf',
+  'doc': 'application/msword',
+  'docx':
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'xls': 'application/vnd.ms-excel',
+  'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'ppt': 'application/vnd.ms-powerpoint',
+  'pptx':
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'rtf': 'application/rtf',
+  'txt': 'text/plain',
+  'csv': 'text/csv',
+  'fdx': 'application/xml',
+  'fountain': 'text/plain',
+};
+
 /// Longest video, and largest file, that can be sent.
 const maxVideoSeconds = 180;
 const maxFileBytes = 50 * 1024 * 1024;
 
-/// A photo or video in a message.
+/// A photo, video or document in a message.
 class ChatMedia {
   const ChatMedia({
     required this.kind,
+    this.name,
+    this.size,
     this.path,
     this.thumb,
     this.width,
@@ -45,9 +70,28 @@ class ChatMedia {
     this.failed = false,
   });
 
-  /// 'photo' or 'video'.
+  /// 'photo', 'video' or 'file' (a document).
   final String kind;
   bool get isVideo => kind == 'video';
+  bool get isFile => kind == 'file';
+
+  /// A document's file name and size in bytes.
+  final String? name;
+  final int? size;
+
+  /// The text older versions of the app show for it without a caption.
+  String get placeholder => switch (kind) {
+    'video' => videoText,
+    'file' => fileText(name ?? 'Document'),
+    _ => photoText,
+  };
+
+  /// What it is, for messages: "photo", "video" or "document".
+  String get noun => switch (kind) {
+    'video' => 'video',
+    'file' => 'document',
+    _ => 'photo',
+  };
 
   /// Where the file and its small copy are, in the `chat` bucket.
   final String? path;
@@ -81,7 +125,7 @@ class ChatMedia {
   static ChatMedia? fromJson(Object? json) {
     if (json is! Map) return null;
     final kind = json['kind'];
-    if (kind != 'photo' && kind != 'video') return null;
+    if (kind != 'photo' && kind != 'video' && kind != 'file') return null;
     Uint8List? preview;
     if (json['preview'] case final String p when p.isNotEmpty) {
       try {
@@ -93,6 +137,8 @@ class ChatMedia {
     int? n(Object? v) => v is num ? v.round() : null;
     return ChatMedia(
       kind: kind as String,
+      name: json['name'] as String?,
+      size: n(json['size']),
       path: json['path'] as String?,
       thumb: json['thumb'] as String?,
       width: n(json['w']),
@@ -110,6 +156,8 @@ class ChatMedia {
     bool? failed,
   }) => ChatMedia(
     kind: kind,
+    name: local?.name ?? name,
+    size: local?.size ?? size,
     path: path ?? this.path,
     thumb: thumb ?? this.thumb,
     width: local?.width ?? width,
@@ -122,10 +170,13 @@ class ChatMedia {
   );
 }
 
-/// A photo or video made ready on the phone, before it's uploaded.
+/// A photo, video or document made ready on the phone, before it's
+/// uploaded.
 class PreparedMedia {
   const PreparedMedia({
     required this.kind,
+    this.name,
+    this.size,
     required this.ext,
     required this.contentType,
     this.bytes,
@@ -140,6 +191,10 @@ class PreparedMedia {
   final String kind;
   final String ext;
   final String contentType;
+
+  /// A document's file name and size.
+  final String? name;
+  final int? size;
 
   /// The file: its bytes, or (a video on a phone) where it is.
   final Uint8List? bytes;
@@ -156,6 +211,8 @@ class PreparedMedia {
   Map<String, Object?> toJson(String path, String? thumbPath) => {
     'kind': kind,
     'path': path,
+    'name': ?name,
+    'size': ?size,
     'thumb': ?thumbPath,
     'w': ?width,
     'h': ?height,
@@ -270,6 +327,55 @@ _Jpeg _encode(
     width: flat.width,
     height: flat.height,
   );
+}
+
+/// A document picked on the phone (or in a browser): sent as it is, if it's
+/// a kind that can be sent and fits. [path], where it is on the phone, lets
+/// a large file go without being read into memory first. [name]: its name
+/// as the picker gives it.
+Future<PreparedMedia> prepareDocument(
+  XFile file, {
+  String? path,
+  String? name,
+}) async {
+  name = (name ?? file.name).trim();
+  final dot = name.lastIndexOf('.');
+  final ext = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+  final type = documentTypes[ext];
+  if (type == null) {
+    throw const MediaRefused(
+      "That kind of file can't be sent. Send a PDF, Word, Excel, "
+      'PowerPoint or text file.',
+    );
+  }
+  final size = await file.length();
+  if (size == 0) throw const MediaRefused('That file is empty.');
+  if (size > maxFileBytes) {
+    throw const MediaRefused(
+      'That file is too large to send (the limit is 50 MB).',
+    );
+  }
+  // Long names are shortened, keeping the extension.
+  if (name.length > 120) name = '${name.substring(0, 110).trim()}….$ext';
+  final onPhone = !kIsWeb && path != null && File(path).existsSync();
+  return PreparedMedia(
+    kind: 'file',
+    ext: ext,
+    contentType: type,
+    file: onPhone ? path : null,
+    bytes: onPhone ? null : await file.readAsBytes(),
+    name: name,
+    size: size,
+  );
+}
+
+/// "2.4 MB", "320 KB".
+String fileSize(int? bytes) {
+  if (bytes == null) return '';
+  if (bytes >= 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  return '${(bytes / 1024).ceil()} KB';
 }
 
 /// One video at a time: the phone's compressor can't run two.

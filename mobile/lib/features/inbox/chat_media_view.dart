@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/key_tap.dart';
@@ -135,6 +136,9 @@ class ChatMediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (media.isFile) {
+      return ChatFileTile(media, onTap: onTap, maxWidth: maxWidth);
+    }
     final preparing = media.sending && media.local == null;
     final label = media.failed
         ? '${media.isVideo ? 'Video' : 'Photo'} not sent. Tap to try again.'
@@ -254,12 +258,153 @@ class ChatMediaTile extends StatelessWidget {
   }
 }
 
-/// Opens a chat photo full screen (pinch to zoom), or plays a chat video.
+/// A document in a chat bubble: its kind, name and size, and its state.
+class ChatFileTile extends StatelessWidget {
+  const ChatFileTile(
+    this.media, {
+    required this.onTap,
+    this.maxWidth = 260,
+    super.key,
+  });
+
+  final ChatMedia media;
+  final VoidCallback? onTap;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = media.name ?? 'Document';
+    final dot = name.lastIndexOf('.');
+    final ext = dot < 0 ? '' : name.substring(dot + 1).toUpperCase();
+    final state = media.failed
+        ? 'Not sent. Tap to try again.'
+        : media.sending
+        ? 'Sending…'
+        : [
+            if (ext.isNotEmpty) ext,
+            fileSize(media.size),
+          ].where((s) => s.isNotEmpty).join(' · ');
+    return Semantics(
+      button: onTap != null,
+      label: media.failed
+          ? 'Document $name not sent. Tap to try again.'
+          : media.sending
+          ? 'Sending document $name'
+          : 'Document $name. Tap to open.',
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        child: TapDetector(
+          onTap: onTap,
+          child: Container(
+            constraints: BoxConstraints(maxWidth: maxWidth, minHeight: 64),
+            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.l),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.fill,
+                    borderRadius: BorderRadius.circular(AppRadii.m),
+                  ),
+                  child: media.sending
+                      ? Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.text2,
+                          ),
+                        )
+                      : Icon(
+                          media.failed
+                              ? LucideIcons.rotateCw
+                              : LucideIcons.fileText,
+                          size: 22,
+                          color: AppColors.text,
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      if (state.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          state,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: media.failed
+                                ? AppColors.danger
+                                : AppColors.text2,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a chat document: the phone's browser downloads or shows it, by a
+/// short-lived private link that names the file.
+Future<void> openChatFile(BuildContext context, ChatMedia media) async {
+  final path = media.path;
+  final url = path == null ? null : await ChatFiles.url(path);
+  var opened = false;
+  if (url != null) {
+    final name = Uri.encodeQueryComponent(media.name ?? 'document');
+    try {
+      opened = await launchUrl(
+        Uri.parse('$url&download=$name'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+  }
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Couldn't open the document. Check your connection."),
+      ),
+    );
+  }
+}
+
+/// Opens a chat photo full screen (pinch to zoom), plays a chat video, or
+/// opens a document.
 Future<void> openChatMedia(
   BuildContext context,
   ChatMedia media, {
   required String title,
 }) async {
+  if (media.isFile) return openChatFile(context, media);
   if (media.isVideo) {
     final file = media.local?.file;
     final path = media.path;

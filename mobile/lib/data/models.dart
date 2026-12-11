@@ -555,13 +555,11 @@ class Message {
   final String text;
   final String time;
 
-  /// A photo or video it carries.
+  /// A photo, video or document it carries.
   final ChatMedia? media;
 
   /// The message as one line, for the inbox and quotes.
-  String get line => media != null && text.isEmpty
-      ? (media!.isVideo ? videoText : photoText)
-      : text;
+  String get line => media != null && text.isEmpty ? media!.placeholder : text;
 
   Message withMedia(ChatMedia m) => Message(
     id: id,

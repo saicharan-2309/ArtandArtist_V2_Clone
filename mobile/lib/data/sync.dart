@@ -248,7 +248,8 @@ class DbSync {
   /// first) and sends it, with [text] as its caption. Unlike the other
   /// saves this one waits and throws, so the chat can show it sending and
   /// offer to try again; trying again skips what's already uploaded.
-  Future<void> sendMediaMessage(
+  /// Uploads [media] and sends it; returns where its file is.
+  Future<String> sendMediaMessage(
     String conversationId,
     String? asHouse, {
     required String id,
@@ -312,6 +313,7 @@ class DbSync {
       // Sent on an earlier try whose answer was lost.
       if (e.code != '23505') rethrow;
     }
+    return path;
   }
 
   /// Takes back a message the viewer sent, for everyone.

@@ -80,11 +80,37 @@ class Conversations extends Notifier<List<Conversation>> {
     XFile file, {
     required bool video,
     String? replyTo,
+  }) => _sendFile(
+    id,
+    ChatMedia(kind: video ? 'video' : 'photo', sending: true),
+    () => video ? prepareVideo(file) : preparePhoto(file),
+    replyTo: replyTo,
+  );
+
+  /// Sends a document picked on the phone, the same way. [path]: where it
+  /// is on the phone, if it's there as a file.
+  void sendDocument(
+    String id,
+    XFile file, {
+    required String name,
+    String? path,
+    String? replyTo,
+  }) => _sendFile(
+    id,
+    ChatMedia(kind: 'file', name: name, sending: true),
+    () => prepareDocument(file, path: path, name: name),
+    replyTo: replyTo,
+  );
+
+  void _sendFile(
+    String id,
+    ChatMedia media,
+    Future<PreparedMedia> Function() prepare, {
+    String? replyTo,
   }) {
     final c = byId(id);
     if (c == null) return;
     final messageId = newMessageId();
-    var media = ChatMedia(kind: video ? 'video' : 'photo', sending: true);
     final m = Message(
       id: messageId,
       fromMe: true,
@@ -106,20 +132,23 @@ class Conversations extends Notifier<List<Conversation>> {
         media = media.copyWith(sending: true, failed: false),
       );
       try {
-        ready ??= await (video ? prepareVideo(file) : preparePhoto(file));
+        ready ??= await prepare();
         _setMedia(messageId, media = media.copyWith(local: ready));
-        await ref
+        final path = await ref
             .read(dbSyncProvider)
             .sendMediaMessage(
               id,
               c.asId,
               id: messageId,
               media: ready!,
-              text: video ? videoText : photoText,
+              text: media.placeholder,
               replyTo: replyTo,
             );
         _retries.remove(messageId);
-        _setMedia(messageId, media = media.copyWith(sending: false));
+        _setMedia(
+          messageId,
+          media = media.copyWith(path: path, sending: false),
+        );
         _sending.remove(messageId);
       } on MediaRefused catch (e) {
         // Can't be sent at all (too long, too large): take it back out.
@@ -141,18 +170,14 @@ class Conversations extends Notifier<List<Conversation>> {
           messageId,
           media = media.copyWith(sending: false, failed: true),
         );
-        AppSession.say(
-          video
-              ? "The video wasn't sent. Tap it to try again."
-              : "The photo wasn't sent. Tap it to try again.",
-        );
+        AppSession.say("The ${media.noun} wasn't sent. Tap it to try again.");
       }
     }
 
     attempt();
   }
 
-  /// Tries a photo or video that failed to send again.
+  /// Tries a photo, video or document that failed to send again.
   void retry(String messageId) => _retries[messageId]?.call();
 
   void _setMedia(String messageId, ChatMedia media) {
@@ -298,7 +323,7 @@ class Conversations extends Notifier<List<Conversation>> {
     final media = ChatMedia.fromJson(m['media']);
     var text = m['body'] as String? ?? '';
     // Without a caption, the text is only for older versions of the app.
-    if (media != null && (text == photoText || text == videoText)) text = '';
+    if (media != null && text == media.placeholder) text = '';
     // Sent from this phone: it's already on screen.
     if (fromMe && media == null && c.messages.lastOrNull?.text == text) {
       return true;

@@ -326,10 +326,7 @@ class PersonalRepository {
                   id: m['id'] as String,
                   fromMe: fromMe(m),
                   // Without a caption the text is only for older versions.
-                  text:
-                      media != null &&
-                          (texts[m['id']] == photoText ||
-                              texts[m['id']] == videoText)
+                  text: media != null && texts[m['id']] == media.placeholder
                       ? ''
                       : texts[m['id']]!,
                   media: media,
@@ -495,6 +492,7 @@ class PersonalRepository {
       'person' => NoteTarget.person,
       'house_project' => NoteTarget.houseProject,
       'house_invite' => NoteTarget.houseInvite,
+      'post' => NoteTarget.post,
       _ => NoteTarget.profile,
     },
     targetId: n['target_id'] as String?,
