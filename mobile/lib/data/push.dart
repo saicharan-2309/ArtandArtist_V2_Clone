@@ -46,17 +46,20 @@ abstract final class Push {
   }
 
   /// Stops notifications to this phone for the account signing out.
+  /// Takes at most a few seconds: signing out waits for it.
   static Future<void> forget() async {
     if (!_ready) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) {
-        await Supabase.instance.client
-            .from('push_tokens')
-            .delete()
-            .eq('token', token);
-      }
-      await FirebaseMessaging.instance.deleteToken();
+      await () async {
+        final token = await FirebaseMessaging.instance.getToken();
+        if (token != null) {
+          await Supabase.instance.client
+              .from('push_tokens')
+              .delete()
+              .eq('token', token);
+        }
+        await FirebaseMessaging.instance.deleteToken();
+      }().timeout(const Duration(seconds: 4));
     } catch (e) {
       debugPrint('Forgetting this phone failed: $e');
     }
