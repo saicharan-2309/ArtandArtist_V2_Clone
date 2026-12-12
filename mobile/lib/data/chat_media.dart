@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File, FileMode;
+import 'dart:io'
+    show File, FileMode, HttpClient, HttpClientRequest, HttpHeaders;
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -53,6 +55,49 @@ const documentTypes = {
 const maxVideoSeconds = 180;
 const maxFileBytes = 50 * 1024 * 1024;
 
+/// Where a photo, video or document being sent has got to.
+enum SendStage {
+  /// In line behind another video (the phone makes one smaller at a time).
+  waiting,
+
+  /// Being made smaller on the phone.
+  preparing,
+
+  /// Going up.
+  uploading,
+}
+
+/// Stops a photo, video or document being sent: [cancel] is pressed, and
+/// whatever is running stops and throws [SendCancelled].
+class SendCancel {
+  bool _cancelled = false;
+  bool get cancelled => _cancelled;
+  final _then = <void Function()>[];
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    for (final f in List.of(_then)) {
+      f();
+    }
+  }
+
+  /// Runs [f] when it's cancelled; the function returned unhooks it.
+  void Function() whenCancelled(void Function() f) {
+    _then.add(f);
+    return () => _then.remove(f);
+  }
+
+  void check() {
+    if (_cancelled) throw const SendCancelled();
+  }
+}
+
+/// Sending was stopped by the person.
+class SendCancelled implements Exception {
+  const SendCancelled();
+}
+
 /// A photo, video or document in a message.
 class ChatMedia {
   const ChatMedia({
@@ -68,6 +113,8 @@ class ChatMedia {
     this.local,
     this.sending = false,
     this.failed = false,
+    this.stage,
+    this.progress,
   });
 
   /// 'photo', 'video' or 'file' (a document).
@@ -109,9 +156,14 @@ class ChatMedia {
   /// The sender's own copy: shown from the phone, nothing to download.
   final PreparedMedia? local;
 
-  /// Still being made smaller or uploaded; or that failed (tap to retry).
+  /// Still being made smaller or uploaded; or that failed or was stopped
+  /// (tap to try again).
   final bool sending;
   final bool failed;
+
+  /// While sending: how far it's got (0 to 1, null when not known).
+  final SendStage? stage;
+  final double? progress;
 
   /// Width over height, kept within reason for the chat.
   double get aspect {
@@ -154,6 +206,8 @@ class ChatMedia {
     PreparedMedia? local,
     bool? sending,
     bool? failed,
+    SendStage? stage,
+    double? progress,
   }) => ChatMedia(
     kind: kind,
     name: local?.name ?? name,
@@ -167,6 +221,9 @@ class ChatMedia {
     local: local ?? this.local,
     sending: sending ?? this.sending,
     failed: failed ?? this.failed,
+    // Where it's got to only means something while it's being sent.
+    stage: (sending ?? this.sending) ? stage ?? this.stage : null,
+    progress: (sending ?? this.sending) ? progress ?? this.progress : null,
   );
 }
 
@@ -381,14 +438,47 @@ String fileSize(int? bytes) {
 /// One video at a time: the phone's compressor can't run two.
 Future<void> _videoQueue = Future.value();
 
-/// Makes a video smaller (on a phone) and takes a still from it.
-Future<PreparedMedia> prepareVideo(XFile file) {
-  final done = _videoQueue.then((_) => _video(file));
+/// Makes a video smaller (on a phone) and takes a still from it. The still
+/// comes first, through [onStill], so the chat can show the video at once;
+/// [onStarted] says its turn has come (another may be ahead of it);
+/// [onProgress] says how far making it smaller has got (0 to 1). [cancel]
+/// stops it.
+Future<PreparedMedia> prepareVideo(
+  XFile file, {
+  void Function(PreparedMedia still)? onStill,
+  void Function()? onStarted,
+  void Function(double done)? onProgress,
+  SendCancel? cancel,
+}) async {
+  if (!kIsWeb && onStill != null) {
+    try {
+      final frame = await VideoCompress.getByteThumbnail(
+        file.path,
+        quality: 80,
+      );
+      if (frame != null) onStill(await _photo(frame));
+    } catch (_) {
+      // The chat shows a plain box until it's ready.
+    }
+  }
+  final done = _videoQueue.then((_) {
+    cancel?.check();
+    onStarted?.call();
+    return _video(file, onProgress: onProgress, cancel: cancel);
+  });
   _videoQueue = done.then((_) {}, onError: (_) {});
   return done;
 }
 
-Future<PreparedMedia> _video(XFile file) async {
+/// Phone videos already this small (and no larger than 1280 pixels) are sent
+/// as they are: making them "smaller" would take time and save little.
+const _smallVideoBytes = 8 * 1024 * 1024;
+
+Future<PreparedMedia> _video(
+  XFile file, {
+  void Function(double done)? onProgress,
+  SendCancel? cancel,
+}) async {
   final name = file.name.toLowerCase();
   final ext = name.contains('.') ? name.split('.').last : 'mp4';
   if (kIsWeb) {
@@ -414,6 +504,7 @@ Future<PreparedMedia> _video(XFile file) async {
         _ => 'video/mp4',
       },
       bytes: bytes,
+      size: bytes.length,
       width: shape?.width,
       height: shape?.height,
       seconds: shape?.seconds,
@@ -422,29 +513,62 @@ Future<PreparedMedia> _video(XFile file) async {
   final info = await VideoCompress.getMediaInfo(file.path);
   final seconds = ((info.duration ?? 0) / 1000).round();
   if (seconds > maxVideoSeconds) throw const MediaRefused(_tooLong);
-  final MediaInfo? out;
-  try {
-    out = await VideoCompress.compressVideo(
-      file.path,
-      quality: VideoQuality.Res960x540Quality,
-      includeAudio: true,
-    );
-  } catch (_) {
-    throw const MediaRefused("That video couldn't be prepared.");
-  }
-  if (out == null || out.path == null) {
-    throw const MediaRefused("That video couldn't be prepared.");
-  }
-  var path = out.path!;
-  var size = out.filesize ?? await File(path).length();
-  // Already small (sent from another app, say): making it "smaller" can
-  // make it larger. Then a copy of the original goes, which is never
-  // changed itself.
+  final source = file.path.toLowerCase();
+  final mov = source.endsWith('.mov');
+  // A kind every phone and browser plays as it is.
+  final playable = source.endsWith('.mp4') || source.endsWith('.m4v') || mov;
   final original = await File(file.path).length();
-  if (original <= size && file.path.toLowerCase().endsWith('.mp4')) {
-    path = (await File(file.path).copy('$path.orig.mp4')).path;
-    size = original;
+  final longest = math.max(info.width ?? 0, info.height ?? 0);
+  // The picker's own copy is in the app's cache: copies go beside it.
+  final tmp = File(file.path).parent.path;
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+
+  // A copy of the original, which is never changed itself.
+  Future<String> copy() async => (await File(
+    file.path,
+  ).copy('$tmp/chat_$stamp.${mov ? 'mov' : 'mp4'}')).path;
+
+  String? path;
+  if (playable && original <= _smallVideoBytes && longest <= 1280) {
+    path = await copy();
+  } else {
+    final watching = VideoCompress.compressProgress$.subscribe(
+      (p) => onProgress?.call((p / 100).clamp(0, 1).toDouble()),
+    );
+    final unhook = cancel?.whenCancelled(VideoCompress.cancelCompression);
+    MediaInfo? out;
+    try {
+      out = await VideoCompress.compressVideo(
+        file.path,
+        quality: VideoQuality.Res960x540Quality,
+        includeAudio: true,
+      );
+    } catch (_) {
+      out = null;
+    } finally {
+      watching.unsubscribe();
+      unhook?.call();
+    }
+    cancel?.check();
+    path = out?.path;
+    // Making it "smaller" made it larger (it was small already, sent from
+    // another app, say): the original goes instead.
+    if (path != null && playable) {
+      final made = out?.filesize ?? await File(path).length();
+      if (original <= made) path = await copy();
+    }
+    // The phone couldn't make it smaller (some phones can't, for some
+    // videos): the original goes, if it fits.
+    if (path == null) {
+      if (!playable) {
+        throw const MediaRefused("That video couldn't be prepared.");
+      }
+      if (original > maxFileBytes) throw const MediaRefused(_tooBig);
+      path = await copy();
+    }
   }
+  final sendsOriginal = path.startsWith('$tmp/chat_$stamp');
+  final size = await File(path).length();
   if (size > maxFileBytes) throw const MediaRefused(_tooBig);
   // The compressor keeps the original's details (on an iPhone, where it
   // was filmed): take them out.
@@ -457,18 +581,95 @@ Future<PreparedMedia> _video(XFile file) async {
   } catch (_) {
     still = null;
   }
+  final asMov = sendsOriginal && mov;
   return PreparedMedia(
     kind: 'video',
-    ext: 'mp4',
-    contentType: 'video/mp4',
+    ext: asMov ? 'mov' : 'mp4',
+    contentType: asMov ? 'video/quicktime' : 'video/mp4',
     file: path,
+    size: size,
     thumb: still?.thumb,
     preview: still?.preview,
-    width: still?.width ?? out.width,
-    height: still?.height ?? out.height,
+    width: still?.width ?? info.width,
+    height: still?.height ?? info.height,
     seconds: seconds,
   );
 }
+
+/// Sends [file] to a signed upload link (one that lasts two hours, so a
+/// slow upload isn't refused when the sign-in it began with runs out),
+/// saying how far it's got through [onProgress]. [cancel] stops it, and
+/// it gives up when nothing has moved for 30 seconds.
+Future<void> uploadToLink(
+  Uri link,
+  File file, {
+  required String contentType,
+  required String apiKey,
+  String cacheControl = '31536000',
+  void Function(double done)? onProgress,
+  SendCancel? cancel,
+}) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+  HttpClientRequest? request;
+  Timer? stall;
+  void watch() {
+    stall?.cancel();
+    stall = Timer(const Duration(seconds: 30), () {
+      request?.abort(TimeoutException('The upload stopped moving.'));
+    });
+  }
+
+  final unhook = cancel?.whenCancelled(
+    () => request?.abort(const SendCancelled()),
+  );
+  try {
+    final total = await file.length();
+    watch();
+    request = await client.openUrl('PUT', link);
+    cancel?.check();
+    request.headers
+      ..set('apikey', apiKey)
+      ..set(HttpHeaders.contentTypeHeader, contentType)
+      ..set(HttpHeaders.cacheControlHeader, 'max-age=$cacheControl')
+      ..set('x-upsert', 'false');
+    request.contentLength = total;
+    var sent = 0;
+    await request.addStream(
+      file.openRead().map((chunk) {
+        sent += chunk.length;
+        watch();
+        onProgress?.call(total == 0 ? 1 : sent / total);
+        return chunk;
+      }),
+    );
+    final response = await request.close();
+    watch();
+    final body = await response.transform(utf8.decoder).join();
+    if (response.statusCode >= 300) {
+      // Uploaded on an earlier try whose answer was lost.
+      if (_alreadyThere(body)) return;
+      throw StorageException(body, statusCode: '${response.statusCode}');
+    }
+  } catch (e) {
+    if (cancel?.cancelled ?? false) throw const SendCancelled();
+    rethrow;
+  } finally {
+    stall?.cancel();
+    unhook?.call();
+    client.close(force: true);
+  }
+}
+
+/// Storage's answer when the file is there already.
+bool _alreadyThere(String message) =>
+    message.contains('"409"') ||
+    message.contains('Duplicate') ||
+    message.contains('already exists');
+
+/// Whether a storage error means the file is there already (uploaded on an
+/// earlier try).
+bool alreadyUploaded(StorageException e) =>
+    e.statusCode == '409' || _alreadyThere(e.message);
 
 /// [scrubVideo] on a file on this phone.
 @visibleForTesting

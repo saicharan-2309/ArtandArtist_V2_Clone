@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../../core/session.dart';
@@ -72,9 +74,12 @@ class Conversations extends Notifier<List<Conversation>> {
   /// What's needed to try a failed one again, by message.
   final _retries = <String, Future<void> Function()>{};
 
+  /// What stops one being sent, by message.
+  final _cancels = <String, SendCancel>{};
+
   /// Sends a photo or video picked on the phone. It shows at once, while
-  /// it's made smaller and uploaded, then as sent (or failed: tap to try
-  /// again).
+  /// it's made smaller and uploaded (with how far it's got, and a button to
+  /// stop it), then as sent; or as not sent, to try again or delete.
   void sendMedia(
     String id,
     XFile file, {
@@ -82,8 +87,20 @@ class Conversations extends Notifier<List<Conversation>> {
     String? replyTo,
   }) => _sendFile(
     id,
-    ChatMedia(kind: video ? 'video' : 'photo', sending: true),
-    () => video ? prepareVideo(file) : preparePhoto(file),
+    ChatMedia(
+      kind: video ? 'video' : 'photo',
+      sending: true,
+      stage: video ? SendStage.waiting : SendStage.preparing,
+    ),
+    (step) => video
+        ? prepareVideo(
+            file,
+            onStill: step.still,
+            onStarted: step.started,
+            onProgress: step.progress,
+            cancel: step.cancel,
+          )
+        : preparePhoto(file),
     replyTo: replyTo,
   );
 
@@ -97,15 +114,41 @@ class Conversations extends Notifier<List<Conversation>> {
     String? replyTo,
   }) => _sendFile(
     id,
-    ChatMedia(kind: 'file', name: name, sending: true),
-    () => prepareDocument(file, path: path, name: name),
+    ChatMedia(
+      kind: 'file',
+      name: name,
+      sending: true,
+      stage: SendStage.preparing,
+    ),
+    (_) => prepareDocument(file, path: path, name: name),
     replyTo: replyTo,
   );
+
+  /// Stops one being sent: it stays in the chat as not sent, to try again
+  /// or delete.
+  void cancelSend(String messageId) => _cancels[messageId]?.cancel();
+
+  /// Takes one that wasn't sent out of the chat.
+  void discardUnsent(String messageId) {
+    _cancels.remove(messageId)?.cancel();
+    _retries.remove(messageId);
+    final chat = _sending.remove(messageId)?.$1;
+    if (chat == null) return;
+    _update(
+      chat,
+      (c) => c.copyWith(
+        messages: [
+          for (final m in c.messages)
+            if (m.id != messageId) m,
+        ],
+      ),
+    );
+  }
 
   void _sendFile(
     String id,
     ChatMedia media,
-    Future<PreparedMedia> Function() prepare, {
+    Future<PreparedMedia> Function(_PrepareStep step) prepare, {
     String? replyTo,
   }) {
     final c = byId(id);
@@ -126,14 +169,74 @@ class Conversations extends Notifier<List<Conversation>> {
           c.copyWith(unread: 0, updated: 'now', messages: [...c.messages, m]),
     );
     PreparedMedia? ready;
+    // Each try is numbered: one that was stopped and then tried again must
+    // not change what the newer try shows.
+    var tries = 0;
+    // How far it's got, shown in steps (so the chat isn't redrawn for every
+    // few kilobytes).
+    var shown = -1;
+
     Future<void> attempt() async {
+      final mine = ++tries;
+      bool current() => tries == mine && _sending.containsKey(messageId);
+      final cancel = _cancels[messageId] = SendCancel();
+      void progress(SendStage stage, double done) {
+        final step = (done * 100).floor();
+        if (step == shown || cancel.cancelled || !current()) return;
+        shown = step;
+        _setMedia(
+          messageId,
+          media = media.copyWith(stage: stage, progress: done),
+        );
+      }
+
+      // Stopped: shown as not sent at once (even while it waits its turn),
+      // to try again or delete.
+      cancel.whenCancelled(() {
+        if (!current()) return;
+        _retries[messageId] = attempt;
+        _setMedia(
+          messageId,
+          media = media.copyWith(sending: false, failed: true),
+        );
+      });
+      shown = -1;
       _setMedia(
         messageId,
-        media = media.copyWith(sending: true, failed: false),
+        media = media.copyWith(
+          sending: true,
+          failed: false,
+          stage: ready != null
+              ? SendStage.uploading
+              : media.isVideo
+              ? SendStage.waiting
+              : SendStage.preparing,
+          progress: 0,
+        ),
       );
       try {
-        ready ??= await prepare();
-        _setMedia(messageId, media = media.copyWith(local: ready));
+        ready ??= await prepare(
+          _PrepareStep(
+            cancel: cancel,
+            still: (still) {
+              if (media.local == null && current()) {
+                _setMedia(messageId, media = media.copyWith(local: still));
+              }
+            },
+            started: () => progress(SendStage.preparing, 0),
+            progress: (done) => progress(SendStage.preparing, done),
+          ),
+        );
+        cancel.check();
+        _setMedia(
+          messageId,
+          media = media.copyWith(
+            local: ready,
+            stage: SendStage.uploading,
+            progress: 0,
+          ),
+        );
+        shown = 0;
         final path = await ref
             .read(dbSyncProvider)
             .sendMediaMessage(
@@ -143,15 +246,21 @@ class Conversations extends Notifier<List<Conversation>> {
               media: ready!,
               text: media.placeholder,
               replyTo: replyTo,
+              onProgress: (done) => progress(SendStage.uploading, done),
+              cancel: cancel,
             );
+        if (!current()) return;
         _retries.remove(messageId);
+        _cancels.remove(messageId);
         _setMedia(
           messageId,
           media = media.copyWith(path: path, sending: false),
         );
         _sending.remove(messageId);
       } on MediaRefused catch (e) {
+        if (!current()) return;
         // Can't be sent at all (too long, too large): take it back out.
+        _cancels.remove(messageId);
         _sending.remove(messageId);
         _retries.remove(messageId);
         _update(
@@ -165,12 +274,23 @@ class Conversations extends Notifier<List<Conversation>> {
         );
         AppSession.say(e.message);
       } catch (e) {
+        // Deleted while it was going, or tried again since.
+        if (!current()) return;
+        _cancels.remove(messageId);
         _retries[messageId] = attempt;
-        _setMedia(
-          messageId,
-          media = media.copyWith(sending: false, failed: true),
-        );
-        AppSession.say("The ${media.noun} wasn't sent. Tap it to try again.");
+        if (media.sending) {
+          _setMedia(
+            messageId,
+            media = media.copyWith(sending: false, failed: true),
+          );
+        }
+        if (e is! SendCancelled) {
+          debugPrint('Chat ${media.noun} not sent: $e');
+          AppSession.say(
+            "The ${media.noun} wasn't sent. Check your connection and tap "
+            'Retry.',
+          );
+        }
       }
     }
 
@@ -497,3 +617,25 @@ final inboxBadgeProvider = Provider<int>((ref) {
           .where((i) => !ref.watch(interestReviewProvider).containsKey(i.id))
           .length;
 });
+
+/// What a photo, video or document being made ready can report, and what
+/// stops it.
+class _PrepareStep {
+  const _PrepareStep({
+    required this.cancel,
+    required this.still,
+    required this.started,
+    required this.progress,
+  });
+
+  final SendCancel cancel;
+
+  /// A video's still, before it's made smaller.
+  final void Function(PreparedMedia still) still;
+
+  /// Its turn to be made smaller has come.
+  final void Function() started;
+
+  /// How far making it smaller has got (0 to 1).
+  final void Function(double done) progress;
+}

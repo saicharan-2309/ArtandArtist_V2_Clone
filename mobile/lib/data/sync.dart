@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' show Alignment;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/config/env.dart';
 import '../core/session.dart';
 import '../core/widgets/app_photo.dart';
 import '../features/profile/profile_data.dart' show Availability;
@@ -244,11 +245,12 @@ class DbSync {
     });
   });
 
-  /// Uploads a photo or video into the chat's folder (its small copy
-  /// first) and sends it, with [text] as its caption. Unlike the other
-  /// saves this one waits and throws, so the chat can show it sending and
-  /// offer to try again; trying again skips what's already uploaded.
-  /// Uploads [media] and sends it; returns where its file is.
+  /// Uploads a photo, video or document into the chat's folder (its small
+  /// copy first) and sends it, with [text] as its caption; returns where its
+  /// file is. Unlike the other saves this one waits and throws, so the chat
+  /// can show it sending and offer to try again; trying again skips what's
+  /// already uploaded. [onProgress] says how far the file has got (0 to 1);
+  /// [cancel] stops it.
   Future<String> sendMediaMessage(
     String conversationId,
     String? asHouse, {
@@ -256,6 +258,8 @@ class DbSync {
     required PreparedMedia media,
     required String text,
     String? replyTo,
+    void Function(double done)? onProgress,
+    SendCancel? cancel,
   }) async {
     final me = _me;
     if (me == null) throw StateError('Not signed in');
@@ -288,17 +292,43 @@ class DbSync {
         ),
       );
     }
+    cancel?.check();
+    // The file itself goes by a signed upload link: the sign-in token lasts
+    // a minute, and a video on a slow network takes longer than that to go
+    // up (storage refuses an upload whose token ran out on the way).
     final path = '$folder/$id.${media.ext}';
-    final options = FileOptions(
-      contentType: media.contentType,
-      cacheControl: forever,
-    );
-    await put(
-      path,
-      () => !kIsWeb && media.file != null
-          ? storage.upload(path, File(media.file!), fileOptions: options)
-          : storage.uploadBinary(path, media.bytes!, fileOptions: options),
-    );
+    SignedUploadURLResponse? link;
+    try {
+      link = await storage.createSignedUploadUrl(path);
+    } on StorageException catch (e) {
+      if (!alreadyUploaded(e)) rethrow;
+    }
+    if (link != null) {
+      cancel?.check();
+      if (!kIsWeb && media.file != null) {
+        await uploadToLink(
+          Uri.parse(link.signedUrl),
+          File(media.file!),
+          contentType: media.contentType,
+          apiKey: Env.supabasePublishableKey,
+          cacheControl: forever,
+          onProgress: onProgress,
+          cancel: cancel,
+        );
+      } else {
+        await put(
+          path,
+          () => storage.uploadBinaryToSignedUrl(
+            path,
+            link!.token,
+            media.bytes!,
+            FileOptions(contentType: media.contentType, cacheControl: forever),
+          ),
+        );
+      }
+    }
+    onProgress?.call(1);
+    cancel?.check();
     try {
       await _db.from('messages').insert({
         'id': id,

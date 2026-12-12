@@ -3,9 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:artonym/data/chat_media.dart';
+import 'package:artonym/features/inbox/chat_media_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart' show XFile;
+import 'package:supabase_flutter/supabase_flutter.dart' show StorageException;
 
 void main() {
   testWidgets('a photo is made into three sizes, without its location', (
@@ -154,5 +156,127 @@ void main() {
       prepareDocument(empty, name: 'notes.pdf'),
       throwsA(isA<MediaRefused>()),
     );
+  });
+
+  group('a file goes up by a signed link', () {
+    late HttpServer server;
+    late File file;
+    final got = <String, Object?>{};
+    var answer = (200, '{"Key":"chat/a.mp4"}');
+    var slow = false;
+
+    HttpOverrides? blocked;
+    setUp(() async {
+      // Widget tests stop real requests; these go to a server on this PC.
+      blocked = HttpOverrides.current;
+      HttpOverrides.global = null;
+      got.clear();
+      answer = (200, '{"Key":"chat/a.mp4"}');
+      slow = false;
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((req) async {
+        got['method'] = req.method;
+        got['apikey'] = req.headers.value('apikey');
+        got['type'] = req.headers.contentType?.mimeType;
+        got['token'] = req.uri.queryParameters['token'];
+        var n = 0;
+        try {
+          await for (final chunk in req) {
+            n += chunk.length;
+            if (slow) await Future<void>.delayed(const Duration(seconds: 1));
+          }
+        } catch (_) {
+          return;
+        }
+        got['bytes'] = n;
+        req.response.statusCode = answer.$1;
+        req.response.write(answer.$2);
+        await req.response.close();
+      });
+      file = File('${Directory.systemTemp.createTempSync('up').path}/v.mp4')
+        ..writeAsBytesSync(Uint8List(3 * 1024 * 1024));
+    });
+    tearDown(() async {
+      HttpOverrides.global = blocked;
+      await server.close(force: true);
+    });
+
+    Uri link() => Uri.parse(
+      'http://127.0.0.1:${server.port}/object/upload/sign/chat/a.mp4?token=t1',
+    );
+
+    test('all of it, saying how far it has got', () async {
+      final seen = <double>[];
+      await uploadToLink(
+        link(),
+        file,
+        contentType: 'video/mp4',
+        apiKey: 'k',
+        onProgress: seen.add,
+      );
+      expect(got['method'], 'PUT');
+      expect(got['apikey'], 'k');
+      expect(got['type'], 'video/mp4');
+      expect(got['token'], 't1');
+      expect(got['bytes'], 3 * 1024 * 1024);
+      expect(seen.length, greaterThan(3));
+      expect(seen.last, 1.0);
+      expect(seen, orderedEquals([...seen]..sort()));
+    });
+
+    test(
+      'already there (an earlier try whose answer was lost) is fine',
+      () async {
+        answer = (400, '{"statusCode":"409","error":"Duplicate"}');
+        await uploadToLink(link(), file, contentType: 'video/mp4', apiKey: 'k');
+      },
+    );
+
+    test('refused is an error (so the chat offers Retry)', () async {
+      answer = (400, '{"statusCode":"403","error":"Unauthorized"}');
+      await expectLater(
+        uploadToLink(link(), file, contentType: 'video/mp4', apiKey: 'k'),
+        throwsA(isA<StorageException>()),
+      );
+    });
+
+    test('stopped part way', () async {
+      slow = true;
+      final cancel = SendCancel();
+      Future<void>.delayed(const Duration(milliseconds: 300), cancel.cancel);
+      await expectLater(
+        uploadToLink(
+          link(),
+          file,
+          contentType: 'video/mp4',
+          apiKey: 'k',
+          cancel: cancel,
+        ),
+        throwsA(isA<SendCancelled>()),
+      );
+    });
+  });
+
+  test('how far sending has got, in words', () {
+    const v = ChatMedia(kind: 'video', sending: true);
+    expect(sendState(v.copyWith(stage: SendStage.waiting)), 'Waiting…');
+    expect(
+      sendState(v.copyWith(stage: SendStage.preparing, progress: 0.4)),
+      'Preparing 40%',
+    );
+    final up = v.copyWith(
+      local: const PreparedMedia(
+        kind: 'video',
+        ext: 'mp4',
+        contentType: 'video/mp4',
+        size: 4 * 1024 * 1024,
+      ),
+      stage: SendStage.uploading,
+      progress: 0.5,
+    );
+    expect(sendState(up), '2.0 MB of 4.0 MB');
+    // Once it's sent, or failed, it's no longer anywhere.
+    final failed = up.copyWith(sending: false, failed: true);
+    expect((failed.stage, failed.progress), (null, null));
   });
 }

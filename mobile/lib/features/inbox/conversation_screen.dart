@@ -542,18 +542,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       c.withId,
                       onMedia: m.media == null
                           ? null
-                          : m.media!.failed
-                          ? () => ref
-                                .read(conversationsProvider.notifier)
-                                .retry(m.id)
-                          : m.media!.sending &&
-                                (m.media!.local == null || m.media!.isFile)
-                          ? null
                           : () => openChatMedia(
                               context,
                               m.media!,
                               title: m.fromMe ? 'You' : name,
                             ),
+                      onCancel: () => ref
+                          .read(conversationsProvider.notifier)
+                          .cancelSend(m.id),
+                      onRetry: () =>
+                          ref.read(conversationsProvider.notifier).retry(m.id),
+                      onDelete: () => ref
+                          .read(conversationsProvider.notifier)
+                          .discardUnsent(m.id),
                       key: _keyFor(m.id),
                       highlighted: _flash == m.id,
                       // Their photo once, by the last of a run of theirs.
@@ -813,14 +814,22 @@ class _Bubble extends StatelessWidget {
     this.onReply,
     this.onLongPress,
     this.onMedia,
+    this.onCancel,
+    this.onRetry,
+    this.onDelete,
     super.key,
   });
 
   final Message m;
   final String withId;
 
-  /// Its photo or video was tapped.
+  /// Its photo, video or document was tapped.
   final VoidCallback? onMedia;
+
+  /// One being sent: stop it; one not sent: try again, or delete it.
+  final VoidCallback? onCancel;
+  final VoidCallback? onRetry;
+  final VoidCallback? onDelete;
 
   /// The last of a run from the same side: their photo goes beside it.
   final bool last;
@@ -887,7 +896,13 @@ class _Bubble extends StatelessWidget {
             SizedBox(width: 240, child: quoted),
             const SizedBox(height: 4),
           ],
-          ChatMediaTile(media, onTap: onMedia),
+          ChatMediaTile(
+            media,
+            onTap: onMedia,
+            onCancel: onCancel,
+            onRetry: onRetry,
+            onDelete: onDelete,
+          ),
           if (m.text.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(m.text, style: const TextStyle(fontSize: 17, height: 1.38)),
