@@ -92,7 +92,25 @@ abstract final class ClerkSession {
     if (kIsWeb) state.addListener(() => _finishNewAccount(state));
     _state = state;
     // Someone new back from Google or Apple: their account is made now.
-    if (finished) await _finishNewAccount(state);
+    // Clerk's package starts from its saved copy of the sign-in, from
+    // before the browser left, which doesn't show Apple's or Google's
+    // answer yet (so the first try did nothing and only a second worked).
+    // So ask Clerk where it stands, and again a little later in case it
+    // was still busy; after the last try, a sign-in that went nowhere is
+    // said.
+    if (finished) {
+      const waits = [0, 2, 5];
+      for (final wait in waits) {
+        Future.delayed(
+          Duration(seconds: wait),
+          () => _finishNewAccount(
+            state,
+            refresh: true,
+            lastTry: wait == waits.last,
+          ),
+        );
+      }
+    }
     // Signing in or out in another tab: this tab follows.
     if (kIsWeb) onWebSignInElsewhere(webReload);
   }
