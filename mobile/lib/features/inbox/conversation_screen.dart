@@ -122,7 +122,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   final _focus = FocusNode();
 
-  /// Photos and videos, or a document: which to send.
+  /// Photos or a document: which to send. (Videos aren't sent for now:
+  /// they took too long to arrive. Ones already sent still play.)
   Future<void> _attach() async {
     final pick = await showAppSheet<String>(
       context,
@@ -133,7 +134,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         children: [
           SheetAction(
             icon: LucideIcons.image,
-            label: 'Photos and videos',
+            label: 'Photos',
             detail: 'Up to 10 at a time',
             onTap: () => Navigator.pop(sheet, 'media'),
           ),
@@ -182,8 +183,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (_replying != null) setState(() => _replying = null);
   }
 
-  /// Photos and videos from the gallery (up to 10), each sent as its own
-  /// message.
+  /// Photos from the gallery (up to 10), each sent as its own message.
   Future<void> _attachMedia() async {
     if (!await online()) {
       if (mounted) {
@@ -195,7 +195,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     try {
       // Large photos are brought down on the way in; they're made smaller
       // again (and stripped of location) before they're sent.
-      picked = await ImagePicker().pickMultipleMedia(
+      picked = await ImagePicker().pickMultiImage(
         maxWidth: 2400,
         maxHeight: 2400,
         imageQuality: 90,
@@ -208,22 +208,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (picked.isEmpty || !mounted) return;
     final convos = ref.read(conversationsProvider.notifier);
     for (final f in picked) {
-      convos.sendMedia(
-        widget.id,
-        f,
-        video: _isVideo(f),
-        replyTo: _replying?.id,
-      );
+      convos.sendMedia(widget.id, f, video: false, replyTo: _replying?.id);
     }
     if (_replying != null) setState(() => _replying = null);
   }
-
-  static bool _isVideo(XFile f) =>
-      (f.mimeType?.startsWith('video/') ?? false) ||
-      RegExp(
-        r'\.(mp4|mov|m4v|3gp|webm|mkv)$',
-        caseSensitive: false,
-      ).hasMatch(f.name);
 
   void _replyTo(Message m) {
     setState(() => _replying = m);
@@ -1077,7 +1065,7 @@ class _Composer extends StatelessWidget {
   final String name;
   final VoidCallback? onSend;
 
-  /// Add photos or videos; null where they can't be sent.
+  /// Add photos or a document; null where they can't be sent.
   final VoidCallback? onAttach;
 
   @override
@@ -1089,7 +1077,7 @@ class _Composer extends StatelessWidget {
           if (onAttach != null)
             IconBtn(
               LucideIcons.paperclip,
-              label: 'Send photos, videos or a document',
+              label: 'Send photos or a document',
               onTap: onAttach!,
             ),
           Expanded(
