@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/account.dart';
+import '../../../core/auth/clerk_session.dart';
 import '../../../core/auth/clerk_token_bridge.dart';
 import '../../../core/config/env.dart';
 import '../../../core/session.dart';
@@ -58,9 +59,16 @@ class AuthGate extends ConsumerWidget {
         }
         return InAppMarker(
           inApp: false,
-          child: EntryFlow(
-            auth: auth,
-            skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+          // Back from Google or Apple: a wait, not the options, until
+          // they're in (or it's said that it didn't work).
+          child: ValueListenableBuilder<bool>(
+            valueListenable: ClerkSession.finishing,
+            builder: (context, finishing, _) => finishing
+                ? const _Waiting(label: 'Finishing signing in…')
+                : EntryFlow(
+                    auth: auth,
+                    skipIntro: ref.read(onboardedProvider.notifier).introSeen,
+                  ),
           ),
         );
       },
@@ -171,18 +179,30 @@ class _SignedIn extends ConsumerWidget {
 }
 
 class _Waiting extends StatelessWidget {
-  const _Waiting();
+  const _Waiting({this.label});
+
+  /// Said under the spinner, when there's something to say.
+  final String? label;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) => Material(
     color: AppColors.bg,
     child: Center(
-      child: SizedBox.square(
-        dimension: 28,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: AppColors.text2,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: AppColors.text2,
+            ),
+          ),
+          if (label case final label?) ...[
+            const SizedBox(height: 16),
+            Text(label, style: TextStyle(fontSize: 15, color: AppColors.text2)),
+          ],
+        ],
       ),
     ),
   );

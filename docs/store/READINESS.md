@@ -25,6 +25,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Build 41 (13 Dec) | 🐛 videos in chat send reliably (they failed on slower networks when an upload outlasted the one-minute sign-in token; files now go up by a two-hour signed upload link), and sending works like WhatsApp: progress ring, stop button, and Retry or delete when a photo, video or document isn't sent |
 | Build 42 (13 Dec) | 🐛 deleting your account now sticks (it was undone a second later); people who turn off "Show me in search" are no longer listed in Discover or near you; Experience and Open to travel filters work; website links open the right page after signing in; a failed Apple or Google sign-in says so; Follow back; sharper chat photos; Unblock from a blocked profile's menu; notification permission asked after sign-up |
 | Build 43 (13 Dec) | chats send photos and documents only: sending videos is switched off for now (they took too long to arrive); build 42's fixes included |
+| Build 44 (14 Dec) | back from Apple or Google, a "Finishing signing in…" wait shows until you're in (it used to show the sign-in options, as if nothing happened); build 43 included |
 | Legal pages before sign-in | 🔧 build 36: Terms, Privacy and Guidelines opened from the sign-in screen couldn't be closed (Back closed the app); they now open as normal pages (found in the 10 Dec launch audit) |
 | Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
 | Push notifications not required | ✅ asked after sign-in; the app works without them |
@@ -52,7 +53,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 
 | Rule | Status |
 |---|---|
-| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 43 targets API 36 |
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 44 targets API 36 |
 | 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
 | Photo and video permissions | ✅ none requested; the system picker is used |
 | Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |

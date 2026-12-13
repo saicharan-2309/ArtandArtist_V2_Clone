@@ -32,6 +32,25 @@ abstract final class ClerkSession {
 
   static bool _transferring = false;
 
+  /// Back from Google or Apple and still finishing the sign-in: the
+  /// sign-in screen shows a wait instead of its options, so it doesn't
+  /// look as if nothing happened. Ends once they're in, or when it's
+  /// said that it didn't work.
+  static final finishing = ValueNotifier<bool>(false);
+  static Timer? _finishingLimit;
+
+  static void _setFinishing(bool on) {
+    finishing.value = on;
+    _finishingLimit?.cancel();
+    // Never stuck on the wait, whatever happens.
+    if (on) {
+      _finishingLimit = Timer(
+        const Duration(seconds: 25),
+        () => finishing.value = false,
+      );
+    }
+  }
+
   static Future<void> start() async {
     if (!Env.clerkConfigured) return;
     // In a browser, Google and Apple come back by loading the site again,
@@ -42,6 +61,7 @@ abstract final class ClerkSession {
     final finished = back != null && await webSsoFinish(back);
     if (back != null) {
       debugPrint('Clerk: back from Google/Apple, finished first: $finished');
+      _setFinishing(true);
     }
     final links = kIsWeb
         ? Stream<Uri>.fromIterable([if (back != null && !finished) back])
@@ -62,6 +82,7 @@ abstract final class ClerkSession {
           // The query holds a one-time token; log only where it came back to.
           debugPrint('Clerk: returned to ${uri.replace(query: '')}');
           final token = uri.queryParameters.containsKey('rotating_token_nonce');
+          _setFinishing(true);
           // Someone new needs their account made once Google or Apple hands
           // back. Only this does it, after asking Clerk where the sign-in
           // stands, and again a little later in case Clerk was still busy.
@@ -175,7 +196,10 @@ abstract final class ClerkSession {
     bool refresh = false,
     bool lastTry = false,
   }) async {
-    if (state.user != null) return;
+    if (state.user != null) {
+      if (finishing.value) _setFinishing(false);
+      return;
+    }
     if (_transferring) {
       // Still busy with an earlier try: the last word waits for it.
       if (lastTry) {
@@ -210,10 +234,14 @@ abstract final class ClerkSession {
     } finally {
       _transferring = false;
     }
-    if (lastTry && state.user == null) _saySsoFailed(state, failure);
+    if (lastTry && state.user == null) {
+      _setFinishing(false);
+      _saySsoFailed(state, failure);
+    }
     // Signed in now: make sure the screen moves on (an update during
     // another Clerk call can be held back).
     if (state.user != null) {
+      _setFinishing(false);
       Future.delayed(const Duration(milliseconds: 600), state.update);
     }
   }
