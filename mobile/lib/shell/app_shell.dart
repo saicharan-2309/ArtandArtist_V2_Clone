@@ -25,8 +25,12 @@ class AppShell extends ConsumerStatefulWidget {
 
   final StatefulNavigationShell shell;
 
-  /// Whether the signed-in app is up (web links wait for it).
-  static bool ready = false;
+  /// Whether the signed-in app is up (links wait for it). Counted, not
+  /// set: when the shell is rebuilt (after signing in, say) the new one
+  /// starts before the old one is disposed, and a plain flag would be left
+  /// off with the app up, so links never opened.
+  static bool get ready => _shells > 0;
+  static int _shells = 0;
 
   /// Whether it has been up at all since the app started (a website link
   /// that starts the app on a phone waits for this).
@@ -45,7 +49,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    AppShell.ready = true;
+    AppShell._shells++;
     AppShell.started = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final link = AppShell.pendingLink;
@@ -57,7 +61,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   void dispose() {
-    AppShell.ready = false;
+    AppShell._shells--;
     super.dispose();
   }
 

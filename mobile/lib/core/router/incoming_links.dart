@@ -41,29 +41,36 @@ abstract final class IncomingLinks {
   }
 
   static StreamSubscription<Uri>? _links;
+
+  /// The router on screen. Signing in starts the app's state afresh with a
+  /// new router, so links go to the latest one, not the first.
+  static GoRouter? _router;
   static String? _last;
   static DateTime _lastAt = DateTime(0);
 
   /// Starts listening (phones only; the website is these links already).
+  /// Called again with each new router.
   static Future<void> start(GoRouter router) async {
+    _router = router;
     if (kIsWeb || _links != null) return;
     final app = AppLinks();
     _links = app.uriLinkStream.listen(
-      (uri) => _open(router, uri),
+      (uri) => _open(uri),
       onError: (Object e) => debugPrint('Link stream: $e'),
     );
     // The link that opened the app: the stream may have given it to an
     // earlier listener (Clerk's) before this one.
     try {
-      if (await app.getInitialLink() case final uri?) _open(router, uri);
+      if (await app.getInitialLink() case final uri?) _open(uri);
     } catch (e) {
       debugPrint('Opening link: $e');
     }
   }
 
-  static void _open(GoRouter router, Uri uri) {
+  static void _open(Uri uri) {
     final path = pathFor(uri);
-    if (path == null) return;
+    final router = _router;
+    if (path == null || router == null) return;
     // The same link from both the stream and the opening link: once.
     final now = DateTime.now();
     if (path == _last && now.difference(_lastAt).inSeconds < 3) return;

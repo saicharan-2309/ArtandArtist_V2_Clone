@@ -7,6 +7,7 @@ import '../../data/world.dart';
 import '../../data/house.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
+import '../profile/profile_fields.dart' show experienceOptions;
 
 /// The chips across the top of Discover.
 enum DiscoverView {
@@ -112,12 +113,8 @@ const craftGroups = <(String, List<String>)>[
 ];
 
 /// Experience bands in "Filter people" (`vk`).
-const experienceBands = <String, String>{
-  'any': 'Any',
-  'starting': 'Under 3 years',
-  'mid': '3 to 10 years',
-  'senior': '10+ years',
-};
+/// The same choices people give on their profile.
+const experienceBands = <String, String>{'any': 'Any', ...experienceOptions};
 
 /// Languages in "Works in" (`N9`).
 const workLanguages = [
@@ -254,8 +251,9 @@ class DiscoverData {
   }
 
   // People -------------------------------------------------------------------
-  List<Person> get allPeople =>
-      c.people.where((p) => p.id != Sample.viewerId && !p.isPrivate).toList();
+  List<Person> get allPeople => c.people
+      .where((p) => p.id != Sample.viewerId && !p.isPrivate && c.listed(p.id))
+      .toList();
 
   List<Person> get people =>
       forHouse ? [for (final (p, _) in _ranked) p] : _filteredPeople;
@@ -284,14 +282,11 @@ class DiscoverData {
       .where(
         (p) => facets['people.verified'] == null || c.verifiedCredits(p.id) > 0,
       )
-      // Only the viewer sets "open to travel" in the prototype.
-      .where((p) => facets['people.travel'] == null)
+      .where((p) => facets['people.travel'] == null || p.openToTravel)
       .where(
         (p) => switch (facets['people.exp']) {
-          'starting' => p.years < 3,
-          'mid' => p.years >= 3 && p.years <= 10,
-          'senior' => p.years > 10,
-          _ => true,
+          null || 'any' => true,
+          final band => p.experience == band,
         },
       )
       .where(

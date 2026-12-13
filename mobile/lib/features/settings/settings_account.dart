@@ -3,10 +3,12 @@ import '../../data/push.dart';
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/auth/account.dart';
 import '../../core/auth/clerk_session.dart';
 import '../../core/config/env.dart';
+import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -524,16 +526,29 @@ class _YourDataPageState extends ConsumerState<YourDataPage> {
                           }
                         }
                         if (!context.mounted) return;
-                        // Back to sign-in, as the prototype does.
-                        ref.read(onboardedProvider.notifier).reset();
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                        showToast(
-                          context,
+                        final onboarded = ref.read(onboardedProvider.notifier);
+                        final router = GoRouter.of(context);
+                        // Signed out before the app starts afresh: starting
+                        // afresh while still signed in counts as signing in
+                        // again, which restores the account.
+                        await Push.forget();
+                        if (clerk != null) {
+                          try {
+                            await ClerkSession.signOut(clerk);
+                          } catch (_) {
+                            AppSession.say(
+                              "Your account is deactivated, but signing out didn't finish. Sign out from Settings.",
+                            );
+                            return;
+                          }
+                        }
+                        MessageKeys.signOut();
+                        // Back to the welcome screen.
+                        onboarded.reset();
+                        router.go('/home');
+                        AppSession.say(
                           'Your account is deactivated and will be deleted in 30 days. Sign in before then to restore it.',
                         );
-                        await Push.forget();
-                        MessageKeys.signOut();
-                        if (clerk != null) await ClerkSession.signOut(clerk);
                       },
               ),
             ],

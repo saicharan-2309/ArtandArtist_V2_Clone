@@ -1,20 +1,22 @@
 // Signed-in walk through the main screens in one browser: screenshots of
 // each and any browser errors. Uses the profile a `web.mjs … ticket` run
 // signed in (PROFILE), so run that first.
-//   BROWSER=firefox PROFILE=walk node walk.mjs
+//   BROWSER=firefox PROFILE=walk node walk.mjs      (LIVE=1: the real site)
 import { chromium, firefox, webkit } from 'playwright-core';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const OUT = fileURLToPath(new URL('out/', import.meta.url));
 const BROWSER = process.env.BROWSER || 'edge';
-const base = BROWSER === 'edge' ? 'https://app.artonym.in' : 'https://localhost:8443';
+// LIVE=1: the real site, www.artandartist.co.in.
+const LIVE = process.env.LIVE === '1';
+const base = LIVE ? 'https://www.artandartist.co.in' : BROWSER === 'edge' ? 'https://app.artonym.in' : 'https://localhost:8443';
 const person = fs.existsSync(`${OUT}sample_person.txt`) ? fs.readFileSync(`${OUT}sample_person.txt`, 'utf8').trim() : null;
 const screens = ['/home', '/discover', '/inbox', '/profile', '/settings', '/saved', '/network', ...(person ? [`/person/${person}`] : [])];
 
 const engine = { edge: chromium, firefox, webkit }[BROWSER];
 const opts = { headless: true, viewport: { width: +(process.env.W || 1440), height: +(process.env.H || 900) }, ignoreHTTPSErrors: true };
-if (BROWSER === 'edge') Object.assign(opts, { channel: 'msedge', args: ['--host-resolver-rules=MAP app.artonym.in:443 127.0.0.1:8443'] });
+if (BROWSER === 'edge') Object.assign(opts, { channel: 'msedge', args: LIVE ? [] : ['--host-resolver-rules=MAP app.artonym.in:443 127.0.0.1:8443'] });
 const ctx = await engine.launchPersistentContext(`${OUT}profiles/${process.env.PROFILE || 'walk'}-${BROWSER}`, opts);
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 let errors = [];

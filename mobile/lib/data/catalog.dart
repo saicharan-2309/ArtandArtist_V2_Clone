@@ -251,6 +251,10 @@ class Catalog {
 
   bool follows(String personId) => world.following.contains(personId);
 
+  /// Whether [personId] may be listed (Discover, "People near you", crew
+  /// suggestions): not someone who turned off "Show me in search".
+  bool listed(String personId) => world.listed?.contains(personId) ?? true;
+
   /// Projects a person holds a verified credit on.
   int verifiedCredits(String personId) => projects
       .where((p) => p.credits.any((c) => c.personId == personId))

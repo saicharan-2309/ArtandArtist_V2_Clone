@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:clerk_flutter/clerk_flutter.dart';
@@ -7,7 +9,10 @@ import 'package:clerk_flutter/src/utils/clerk_file_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:sentry_flutter/sentry_flutter.dart';
+
 import '../config/env.dart';
+import '../session.dart';
 import '../web/platform.dart';
 
 /// Where Google and Apple sign-in return to (AndroidManifest, and Clerk's
@@ -61,9 +66,18 @@ abstract final class ClerkSession {
           // back. Only this does it, after asking Clerk where the sign-in
           // stands, and again a little later in case Clerk was still busy.
           // (With a token, Clerk's SDK first finishes the sign-in itself.)
-          for (final wait in token ? const [2, 5, 9] : const [0, 3, 7]) {
+          final waits = token ? const [2, 5, 9] : const [0, 3, 7];
+          for (final wait in waits) {
             Future.delayed(Duration(seconds: wait), () {
-              if (_state case final s?) _finishNewAccount(s, refresh: true);
+              if (_state case final s?) {
+                _finishNewAccount(
+                  s,
+                  refresh: true,
+                  // After the last try, a sign-in that went nowhere is said
+                  // (it used to leave the person on the options, silently).
+                  lastTry: wait == waits.last,
+                );
+              }
             });
           }
           // Without a token Clerk's SDK would make the account by itself at
@@ -141,9 +155,21 @@ abstract final class ClerkSession {
   static Future<void> _finishNewAccount(
     ClerkAuthState state, {
     bool refresh = false,
+    bool lastTry = false,
   }) async {
-    if (_transferring || state.user != null) return;
+    if (state.user != null) return;
+    if (_transferring) {
+      // Still busy with an earlier try: the last word waits for it.
+      if (lastTry) {
+        Future.delayed(
+          const Duration(seconds: 3),
+          () => _finishNewAccount(state, lastTry: true),
+        );
+      }
+      return;
+    }
     _transferring = true;
+    Object? failure;
     try {
       // Straight from Clerk: the SDK's refreshClient() keeps the old state
       // unless Clerk's timestamp moved, and after Google it often doesn't,
@@ -152,23 +178,66 @@ abstract final class ClerkSession {
         await state.fetchApiResponse('/client', method: clerk.HttpMethod.get);
         state.update();
       }
-      if (state.user != null) return;
       final pending =
-          state.client.signIn?.isTransferable == true ||
-          state.client.signUp?.isTransferable == true;
-      if (!pending) return;
-      debugPrint('Clerk: new account from Google/Apple, creating it');
-      await state.transfer();
+          state.user == null &&
+          (state.client.signIn?.isTransferable == true ||
+              state.client.signUp?.isTransferable == true);
+      if (pending) {
+        debugPrint('Clerk: new account from Google/Apple, creating it');
+        await state.transfer();
+      }
     } catch (e) {
+      failure = e;
       debugPrint('Clerk: could not create the account: $e');
     } finally {
       _transferring = false;
     }
+    if (lastTry && state.user == null) _saySsoFailed(state, failure);
     // Signed in now: make sure the screen moves on (an update during
     // another Clerk call can be held back).
     if (state.user != null) {
       Future.delayed(const Duration(milliseconds: 600), state.update);
     }
+  }
+
+  /// Back from Google or Apple with no account to show for it: says so,
+  /// with Clerk's reason, and reports it (no names or addresses) so the
+  /// cause can be found.
+  static void _saySsoFailed(ClerkAuthState state, Object? failure) {
+    final signIn = state.client.signIn;
+    final check = signIn?.firstFactorVerification;
+    final signUp = state.client.signUp;
+    final via = switch ((check?.strategy ??
+            signUp?.verifications.values.map((v) => v.strategy).firstOrNull)
+        ?.toString()) {
+      final s? when s.contains('apple') => 'Apple',
+      final s? when s.contains('google') => 'Google',
+      _ => 'Google or Apple',
+    };
+    final reason = check?.errorMessage;
+    debugPrint(
+      'Clerk: back from $via without signing in: sign-in ${signIn?.status}, '
+      'check ${check?.status}, sign-up ${signUp?.status}, $reason, $failure',
+    );
+    unawaited(
+      Sentry.captureMessage(
+        'Social sign-in returned without an account',
+        withScope: (scope) => scope.setContexts('sign-in', {
+          'via': via,
+          'sign_in_status': '${signIn?.status}',
+          'check_status': '${check?.status}',
+          'sign_up_status': '${signUp?.status}',
+          'missing': '${signUp?.missingFields}',
+          'reason': ?reason,
+          if (failure != null) 'failure': '${failure.runtimeType}',
+        }),
+      ),
+    );
+    AppSession.say(
+      reason == null || reason.isEmpty
+          ? "Couldn't finish signing in with $via. Try again."
+          : "Couldn't finish signing in with $via: $reason",
+    );
   }
 
   /// Signs this phone out, on Clerk too.

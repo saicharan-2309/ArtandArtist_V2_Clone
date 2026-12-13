@@ -20,6 +20,8 @@ class Person {
     this.isPrivate = false,
     this.openToWork = false,
     this.chosenPhoto,
+    this.experience,
+    this.openToTravel = false,
   });
 
   /// A photo the person picked on this device; replaces the sample one.
@@ -39,6 +41,13 @@ class Person {
 
   /// Open to work with no start date ([availableFrom] implies open too).
   final bool openToWork;
+
+  /// Their experience as they gave it on their profile (`lt2`, `2-5`,
+  /// `5-10`, `10+`; see experienceOptions), or null.
+  final String? experience;
+
+  /// Open to travel for work, from their profile.
+  final bool openToTravel;
 
   bool get isAvailable => openToWork || availableFrom != null;
 
@@ -68,6 +77,8 @@ class Person {
     gear: gear,
     isPrivate: isPrivate,
     openToWork: openToWork ?? this.openToWork,
+    experience: experience,
+    openToTravel: openToTravel,
   );
 
   static const _withPhotos = {

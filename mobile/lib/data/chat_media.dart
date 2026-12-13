@@ -17,8 +17,8 @@ import 'package:video_player/video_player.dart';
 /// Made to show quickly on a slow network. Before anything is sent the
 /// phone makes three versions of a photo: the photo itself (at most 1600
 /// pixels, which also drops its location and camera details), a small copy
-/// for the chat (480 pixels, about 30 KB) and a tiny blurred preview (about
-/// a kilobyte) that travels inside the message. The other person sees the
+/// for the chat (960 pixels, sharp in a bubble, about 100 KB) and a tiny
+/// blurred preview (about a kilobyte) that travels inside the message. The other person sees the
 /// preview at once, the small copy a moment later, and the full photo only
 /// when they open it. Videos are made smaller on the phone (960×540) and get
 /// a still from their first frame the same way.
@@ -292,7 +292,7 @@ Future<PreparedMedia> preparePhoto(XFile file) async =>
 
 Future<PreparedMedia> _photo(Uint8List raw) async {
   final full = await _jpeg(raw, longest: 1600, quality: 82);
-  final thumb = await _jpeg(raw, longest: 480, quality: 72);
+  final thumb = await _jpeg(raw, longest: 960, quality: 70);
   final tiny = await _jpeg(raw, longest: 24, quality: 50);
   return PreparedMedia(
     kind: 'photo',

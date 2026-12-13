@@ -516,6 +516,7 @@ HomeFeed _liveFeed(Ref ref) {
           if (p.id != me.id &&
               !following.contains(p.id) &&
               !p.isPrivate &&
+              c.listed(p.id) &&
               me.city.isNotEmpty &&
               p.city == me.city &&
               p.openToWork == open)

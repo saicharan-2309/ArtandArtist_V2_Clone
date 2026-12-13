@@ -30,7 +30,7 @@ void main() {
     final tiny = img.decodeJpg(p.preview!)!;
     expect((full.width, full.height), (1600, 1200));
     expect((p.width, p.height), (1600, 1200));
-    expect(thumb.width, 480);
+    expect(thumb.width, 960);
     expect(tiny.width, 24);
     // Fits inside the message, as the database requires.
     expect(base64Encode(p.preview!).length, lessThan(4000));

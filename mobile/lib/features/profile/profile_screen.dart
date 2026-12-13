@@ -296,6 +296,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final credits = ref.watch(profileCreditsProvider(p.id)).length;
     final avail = ref.watch(availabilityProvider);
     final following = ref.watch(followingProvider).contains(p.id);
+    // They follow the viewer: following them back connects the two.
+    final followsYou =
+        !following &&
+        (ref.watch(followersProvider).value ?? const []).contains(p.id);
 
     String? availText;
     if (_self) {
@@ -350,11 +354,17 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 const NetworkCounts(),
               ],
             )
+          : ref.watch(blockedProvider).contains(p.id)
+          ? null
           : Row(
               children: [
                 Expanded(
                   child: HeroButton(
-                    following ? 'Following' : 'Follow',
+                    following
+                        ? 'Following'
+                        : followsYou
+                        ? 'Follow back'
+                        : 'Follow',
                     solid: !following,
                     icon: following ? LucideIcons.check : null,
                     onTap: () =>
@@ -383,6 +393,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final credits = ref.watch(profileCreditsProvider(p.id)).length;
     final avail = ref.watch(availabilityProvider);
     final following = ref.watch(followingProvider).contains(p.id);
+    // They follow the viewer: following them back connects the two.
+    final followsYou =
+        !following &&
+        (ref.watch(followersProvider).value ?? const []).contains(p.id);
     String? availText;
     if (_self) {
       availText = avail.open
@@ -489,12 +503,18 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                         ),
                       ],
                     )
+                  : blocked
+                  ? const SizedBox.shrink()
                   : Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
                         DeskPillButton(
-                          following ? 'Following' : 'Follow',
+                          following
+                              ? 'Following'
+                              : followsYou
+                              ? 'Follow back'
+                              : 'Follow',
                           icon: following
                               ? LucideIcons.check
                               : LucideIcons.plus,

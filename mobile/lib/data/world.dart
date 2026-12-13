@@ -32,6 +32,7 @@ class World {
     this.live = false,
     this.pages = const {},
     this.complete = const {},
+    this.listed,
   });
 
   World.sample()
@@ -47,7 +48,8 @@ class World {
       closedRoles = const {},
       live = false,
       pages = const {},
-      complete = const {};
+      complete = const {},
+      listed = null;
 
   final List<Person> people;
   final List<Org> orgs;
@@ -75,6 +77,13 @@ class World {
 
   /// Kinds with nothing more to page in.
   final Set<WorldKind> complete;
+
+  /// People who may be listed (Discover, "People near you", a house's
+  /// crew suggestions): those the server's listing or search gave, which
+  /// leave out anyone who turned off "Show me in search". Others are here
+  /// only because something names them (a chat, a follower, a credit).
+  /// Null: everyone here (the sample).
+  final Set<String>? listed;
 
   /// [other] on top of this: its items replace ones with the same id.
   World merge(World other) {
@@ -105,6 +114,9 @@ class World {
           key: value > (pages[key] ?? 0) ? value : pages[key]!,
       },
       complete: {...complete, ...other.complete},
+      listed: listed == null && other.listed == null
+          ? null
+          : {...?listed, ...?other.listed},
     );
   }
 
@@ -308,7 +320,8 @@ class WorldRepository {
 
   static const _peopleColumns =
       'id, name, headline, craft, city, years_active, languages, verified, '
-      'available_from, open_to_work, gear, is_private, photo_path, created_at';
+      'available_from, open_to_work, gear, is_private, photo_path, created_at, '
+      'experience, open_to_travel';
   static const _houseColumns =
       'id, name, city, about, verification, logo_path, website';
   static const _projectColumns =
@@ -426,19 +439,9 @@ class WorldRepository {
       _byIds('project_houses', 'project_id', myHouses, column: 'house_id'),
       city.isEmpty
           ? Future.value(const <Map<String, dynamic>>[])
-          : _db
-                .from('people')
-                .select(_peopleColumns)
-                .eq('city', city)
-                // Not themselves or people they follow: "People near you"
-                // is for finding new people, so those don't use up the page.
-                .not(
-                  'id',
-                  'in',
-                  '(${[personId, for (final f in follows)
-                    if (f['person_id'] case final String id) id].join(',')})',
-                )
-                .limit(pageSize),
+          // Not themselves, people they follow ("People near you" is for
+          // finding new people) or anyone hidden from search.
+          : _listPeople(near: city),
     ]);
     final houseProjects = await _byIds('projects', _projectColumns, {
       for (final r in houseProjectIds) r['project_id'] as String,
@@ -485,6 +488,7 @@ class WorldRepository {
       privateRoles: part.privateRoles,
       closedRoles: part.closedRoles,
       live: true,
+      listed: {for (final p in nearby) p['id'] as String},
       pages: {
         WorldKind.roles: pageSize,
         WorldKind.events: pageSize,
@@ -527,12 +531,7 @@ class WorldRepository {
     final from = have.pages[kind] ?? 0;
     final to = from + pageSize - 1;
     final rows = await switch (kind) {
-      WorldKind.people =>
-        _db
-            .from('people')
-            .select(_peopleColumns)
-            .order('created_at', ascending: false)
-            .range(from, to),
+      WorldKind.people => _listPeople(skip: from),
       WorldKind.houses =>
         _db.from('houses').select(_houseColumns).order('name').range(from, to),
       WorldKind.projects =>
@@ -584,6 +583,10 @@ class WorldRepository {
         reviews: const {},
         following: const {},
         live: true,
+        listed: {
+          if (kind == WorldKind.people)
+            for (final r in rows) r['id'] as String,
+        },
         pages: {kind: from + rows.length},
         complete: {if (rows.length < pageSize) kind},
       ),
@@ -610,7 +613,22 @@ class WorldRepository {
       houses: rows(houses),
       morePeople: {for (final p in rows(people)) p['id'] as String},
       moreProjects: {for (final p in rows(projects)) p['id'] as String},
+      listed: {for (final p in rows(people)) p['id'] as String},
     );
+  }
+
+  /// A page of people to list, newest first ([near]: in that city and not
+  /// followed yet). The server leaves out the viewer, people who turned
+  /// off "Show me in search" and people who blocked the viewer.
+  Future<List<Map<String, dynamic>>> _listPeople({
+    String? near,
+    int skip = 0,
+  }) async {
+    final rows = await _db.rpc<List<dynamic>>(
+      'discover_people',
+      params: {'near': near, 'max_results': pageSize, 'skip': skip},
+    );
+    return [for (final r in rows) (r as Map).cast<String, dynamic>()];
   }
 
   /// Turns rows into a world, fetching what they refer to that [have]
@@ -627,6 +645,7 @@ class WorldRepository {
     Set<String> morePeople = const {},
     Set<String> moreHouses = const {},
     Set<String> moreProjects = const {},
+    Set<String> listed = const {},
   }) async {
     // The first load asks for open roles and the viewer's own, which
     // overlap (likewise events and projects): each row once.
@@ -777,6 +796,7 @@ class WorldRepository {
                 (r['status'] == 'filled' ? 'Filled' : 'Closed'),
       },
       live: true,
+      listed: listed,
     );
   }
 
@@ -817,6 +837,8 @@ class WorldRepository {
       gear: p['gear'] as String?,
       isPrivate: p['is_private'] as bool? ?? false,
       chosenPhoto: media(p['photo_path']),
+      experience: p['experience'] as String?,
+      openToTravel: p['open_to_travel'] as bool? ?? false,
     );
   }
 

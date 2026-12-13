@@ -23,6 +23,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Build 39 (11 Dec) | 🔧 Google/Apple sign-up for new people now works every time (build 38 still missed it sometimes: Clerk's state was read too early); signing out now really signs out — it no longer lands on Home while signed in, never waits on the notification clean-up, and ends the session on Clerk too (the Clerk SDK never did). Tested on the emulator: 4 new Google sign-ups in a row, full onboarding, sign out, existing-account sign-in, sign out again, reopen |
 | Build 40 (12 Dec) | ✨ the launch build: everything from the update branch (typing and online dots, links that open the app, photos and videos in chat, emails) plus notifications when someone follows you and when people you follow post (each can be switched off in Settings › Notifications), documents in chat (PDF, Word, Excel, PowerPoint, text and screenplay files, up to 50 MB), and Discover no longer lists people you already follow |
 | Build 41 (13 Dec) | 🐛 videos in chat send reliably (they failed on slower networks when an upload outlasted the one-minute sign-in token; files now go up by a two-hour signed upload link), and sending works like WhatsApp: progress ring, stop button, and Retry or delete when a photo, video or document isn't sent |
+| Build 42 (13 Dec) | 🐛 deleting your account now sticks (it was undone a second later); people who turn off "Show me in search" are no longer listed in Discover or near you; Experience and Open to travel filters work; website links open the right page after signing in; a failed Apple or Google sign-in says so; Follow back; sharper chat photos; Unblock from a blocked profile's menu; notification permission asked after sign-up |
 | Legal pages before sign-in | 🔧 build 36: Terms, Privacy and Guidelines opened from the sign-in screen couldn't be closed (Back closed the app); they now open as normal pages (found in the 10 Dec launch audit) |
 | Features that don't work | 🔧 the website feed's "Comment" button only opened the post (comments can't be written yet): replaced with Share |
 | Push notifications not required | ✅ asked after sign-in; the app works without them |
@@ -50,7 +51,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 
 | Rule | Status |
 |---|---|
-| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 41 targets API 36 |
+| Target Android 16 / API 36 (since 31 Aug 2026) | ✅ build 42 targets API 36 |
 | 16 KB memory pages (from 1 Feb 2027) | ✅ all 12 native libraries in the bundle are 16 KB aligned |
 | Photo and video permissions | ✅ none requested; the system picker is used |
 | Signed with the upload key | ✅ CN=Art and Artist, O=Artonym (same key as before) |

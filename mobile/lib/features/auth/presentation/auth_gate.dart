@@ -143,7 +143,6 @@ class _SignedIn extends ConsumerWidget {
             }
             ref.watch(liveUpdatesProvider(a.personId));
             ref.watch(myPresenceProvider(a.personId));
-            ref.watch(pushRegistrationProvider(a.personId));
             if (!a.onboarded) {
               return InAppMarker(
                 inApp: false,
@@ -158,6 +157,8 @@ class _SignedIn extends ConsumerWidget {
                 ),
               );
             }
+            // Asked once they're in, not over the sign-up steps.
+            ref.watch(pushRegistrationProvider(a.personId));
             return InAppMarker(child: child);
           },
         );

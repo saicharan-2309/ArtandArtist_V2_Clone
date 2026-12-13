@@ -474,6 +474,7 @@ Future<void> showPartyMoreSheet(
 }) {
   final name = ref.read(catalogProvider).ownerName(id);
   final saved = ref.read(savedProvider).contains(id);
+  final blocked = ref.read(blockedProvider).contains(id);
   return showAppSheet<void>(
     context,
     title: '',
@@ -495,15 +496,26 @@ Future<void> showPartyMoreSheet(
             showReportSheet(context, subject: name, partyId: id);
           },
         ),
-        GroupRow(
-          icon: LucideIcons.ban,
-          label: 'Block $name',
-          danger: true,
-          onTap: () {
-            Navigator.pop(sheet);
-            showBlockSheet(context, ref, id: id);
-          },
-        ),
+        if (blocked)
+          GroupRow(
+            icon: LucideIcons.ban,
+            label: 'Unblock $name',
+            onTap: () {
+              Navigator.pop(sheet);
+              ref.read(blockedProvider.notifier).unblock(id);
+              showToast(context, '$name unblocked');
+            },
+          )
+        else
+          GroupRow(
+            icon: LucideIcons.ban,
+            label: 'Block $name',
+            danger: true,
+            onTap: () {
+              Navigator.pop(sheet);
+              showBlockSheet(context, ref, id: id);
+            },
+          ),
       ],
     ),
   );

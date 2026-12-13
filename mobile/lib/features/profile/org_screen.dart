@@ -329,6 +329,8 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                             onTap: () => showEditHouseSheet(context, org.id),
                           ),
                         ]
+                      : blocked
+                      ? const []
                       : [
                           DeskPillButton(
                             following ? 'Following' : 'Follow',
@@ -496,6 +498,8 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                                           ),
                                         ),
                                       ]
+                                    : blocked
+                                    ? const []
                                     : [
                                         Expanded(
                                           child: HeroButton(
@@ -650,14 +654,15 @@ class _OrgScreenState extends ConsumerState<OrgScreen> {
                           onTap: () => showIdentitySheet(context),
                         )
                       else ...[
-                        AppButton(
-                          following ? 'Following' : 'Follow',
-                          size: ButtonSize.s,
-                          variant: following
-                              ? ButtonVariant.outline
-                              : ButtonVariant.primary,
-                          onTap: toggleFollow,
-                        ),
+                        if (!blocked)
+                          AppButton(
+                            following ? 'Following' : 'Follow',
+                            size: ButtonSize.s,
+                            variant: following
+                                ? ButtonVariant.outline
+                                : ButtonVariant.primary,
+                            onTap: toggleFollow,
+                          ),
                         IconBtn(
                           LucideIcons.ellipsis,
                           label: 'More options',
