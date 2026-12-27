@@ -463,8 +463,9 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox.square(
-      dimension: 60,
-      // The avatar overhangs the 60px box by 2px, as in the prototype.
+      // Same width as a chat's photo, so the text lines up with the rows
+      // below. The avatar overhangs the box, into the gap.
+      dimension: 56,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
