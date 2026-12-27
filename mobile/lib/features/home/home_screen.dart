@@ -273,7 +273,9 @@ class HomeScreen extends ConsumerWidget {
                   'From your network',
                   Rail(
                     itemWidth: netW,
-                    height: 370 * textGrow(context),
+                    // A little taller on the narrowest phones, where the text
+                    // wraps onto more lines.
+                    height: (netW < 260 ? 394 : 370) * textGrow(context),
                     children: [
                       for (final card in feed.network)
                         NetworkCardView(
