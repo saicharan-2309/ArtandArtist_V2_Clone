@@ -135,8 +135,18 @@ async function forget(tokens: string[]) {
   });
 }
 
+/** Compares two secrets in time that does not depend on where they differ. */
+function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (a == null || b == null) return false;
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
-  if (req.headers.get("x-push-secret") !== Deno.env.get("PUSH_SECRET")) {
+  if (!safeEqual(req.headers.get("x-push-secret"), Deno.env.get("PUSH_SECRET"))) {
     return new Response("Forbidden", { status: 403 });
   }
   const { pushes } = (await req.json()) as { pushes: Push[] };

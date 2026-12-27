@@ -309,13 +309,23 @@ async function preview(person = "sample") {
   return Promise.all(all.map(async (d) => ({ kind: d.kind, ...(await write(d)) })));
 }
 
+/** Compares two secrets in time that does not depend on where they differ. */
+function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (a == null || b == null) return false;
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 // ---- Requests ------------------------------------------------------------------
 
 async function unsubscribe(req: Request, q: URLSearchParams) {
   const person = q.get("u") ?? "";
   const kind = q.get("k") ?? "";
   const ok = ["activity", "messages", "news", "all"].includes(kind) &&
-    person.length > 0 && (q.get("t") ?? "") === (await sign(person, kind));
+    person.length > 0 && safeEqual(q.get("t") ?? "", await sign(person, kind));
   if (!ok) {
     return new Response("This link isn't valid. Change your emails in Settings → Notifications.", {
       status: 400,
@@ -340,7 +350,7 @@ async function unsubscribe(req: Request, q: URLSearchParams) {
 Deno.serve(async (req) => {
   const q = new URL(req.url).searchParams;
   if (q.has("u")) return unsubscribe(req, q);
-  if (!secret || req.headers.get("x-cron-secret") !== secret) {
+  if (!secret || !safeEqual(req.headers.get("x-cron-secret"), secret)) {
     return new Response("Forbidden", { status: 403 });
   }
   try {
