@@ -80,18 +80,19 @@ class ArtonymApp extends ConsumerWidget {
   }
 }
 
-/// On a tablet the app keeps its phone layout, in a phone-width column in
-/// the middle of the screen: the screens are designed and tested at phone
-/// widths, and stretched across a tablet they'd be hard to use. The column
-/// is told the screen is that wide, so every layout sizes itself as on a
-/// phone.
+/// A tablet held upright (under the wide layout's 840) keeps the phone
+/// layout, in a wider column in the middle of the screen: the screens are
+/// designed and tested at phone widths, and stretched across the whole
+/// tablet they'd be hard to use. The column is told the screen is that
+/// wide, so every layout sizes itself to it.
 class _PhoneWidth extends StatelessWidget {
   const _PhoneWidth({required this.child});
 
   final Widget child;
 
-  /// A large phone's width.
-  static const width = 480.0;
+  /// The column's width on a tablet held upright (Material's "medium"
+  /// size class): wider than a phone, not stretched across the screen.
+  static const width = 640.0;
 
   @override
   Widget build(BuildContext context) {

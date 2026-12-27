@@ -31,9 +31,14 @@ import '../features/notifications/notifications_sheet.dart';
 import '../features/settings/settings_screen.dart' show confirmSignOut;
 import 'create_sheet.dart' show CreateAction;
 
-/// The desktop version of the web app: browser windows at least this wide
-/// get the top bar and card pages instead of the phone layout.
-const desktopWidth = 1000.0;
+/// The wide layout (the top bar and card pages instead of the phone
+/// layout): browser windows, and tablets held sideways, at least this wide.
+/// This is where Material's "expanded" size class starts.
+const desktopWidth = 840.0;
+
+/// A tablet's short side. A phone never gets the wide layout, even when it
+/// is wide enough, since phones stay upright.
+const _tabletShortSide = 600.0;
 
 /// Everything under the top bar lines up within this width.
 const contentWidth = 1128.0;
@@ -49,7 +54,8 @@ const deskGap = 24.0;
 
 /// Whether the desktop layout is showing.
 bool desktopLayout(Size screen) =>
-    (kIsWeb || debugDesktop) && screen.width >= desktopWidth;
+    screen.width >= desktopWidth &&
+    (kIsWeb || debugDesktop || screen.shortestSide >= _tabletShortSide);
 
 /// Lets tests (which don't run in a browser) see the desktop layout.
 @visibleForTesting
@@ -503,6 +509,9 @@ class _TopBarState extends ConsumerState<_TopBar> {
         builder: (context, box) {
           final w = math.min(box.maxWidth - deskGap * 2, contentWidth);
           final roomy = w > 1080;
+          // Narrow windows and tablets: the logo alone and a shorter search,
+          // so the Create button is not pushed off the bar.
+          final tight = w < 880;
           return Center(
             child: SizedBox(
               width: w,
@@ -527,14 +536,14 @@ class _TopBarState extends ConsumerState<_TopBar> {
                   );
                   return Row(
                     children: [
-                      _Brand(onTap: () => _go('/home')),
+                      _Brand(onTap: () => _go('/home'), showName: !tight),
                       const SizedBox(width: 20),
                       // Search, wider while typing.
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
                         width: focused
-                            ? (roomy ? 380 : 280)
-                            : (roomy ? 300 : 210),
+                            ? (roomy ? 380 : (tight ? 220 : 280))
+                            : (roomy ? 300 : (tight ? 170 : 210)),
                         height: 38,
                         padding: const EdgeInsets.only(left: 12, right: 7),
                         decoration: BoxDecoration(
@@ -671,9 +680,10 @@ class _TopBarState extends ConsumerState<_TopBar> {
 }
 
 class _Brand extends StatelessWidget {
-  const _Brand({required this.onTap});
+  const _Brand({required this.onTap, this.showName = true});
 
   final VoidCallback onTap;
+  final bool showName;
 
   @override
   Widget build(BuildContext context) {
@@ -694,16 +704,18 @@ class _Brand extends StatelessWidget {
                   height: 30,
                   color: AppColors.dark ? AppColors.text : null,
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'Art and Artist',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    color: AppColors.text,
+                if (showName) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    'Art and Artist',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                      color: AppColors.text,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
