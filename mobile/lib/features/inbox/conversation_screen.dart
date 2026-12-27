@@ -34,9 +34,13 @@ import 'shared_card.dart';
 import '../../core/widgets/key_tap.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen(this.id, {super.key});
+  const ConversationScreen(this.id, {this.pane = false, super.key});
 
   final String id;
+
+  /// Shown beside the chat list on a desktop: Back closes the chat and
+  /// shows the list.
+  final bool pane;
 
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
@@ -440,7 +444,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ),
               child: Row(
                 children: [
-                  const BackBtn(),
+                  BackBtn(
+                    onBack: widget.pane ? () => context.go('/inbox') : null,
+                  ),
                   Expanded(
                     child: Pressable(
                       semanticLabel: 'Open profile for $name',

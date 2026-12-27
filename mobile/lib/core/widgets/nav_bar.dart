@@ -7,10 +7,14 @@ import 'app_button.dart';
 
 /// Back button for pushed screens (`.topbar--nav`).
 class BackBtn extends StatelessWidget {
-  const BackBtn({this.color, this.background, super.key});
+  const BackBtn({this.color, this.background, this.onBack, super.key});
 
   final Color? color;
   final Color? background;
+
+  /// Replaces the usual "go back" (for a pane that always returns to the
+  /// same place).
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) => IconBtn(
@@ -19,18 +23,20 @@ class BackBtn extends StatelessWidget {
     size: 26,
     color: color,
     background: background,
-    onTap: () {
-      // A page pushed straight onto a navigator (not through the router)
-      // closes first; then the router's own pages; else Home.
-      final nav = Navigator.of(context);
-      if (nav.canPop()) {
-        nav.pop();
-      } else if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/home');
-      }
-    },
+    onTap:
+        onBack ??
+        () {
+          // A page pushed straight onto a navigator (not through the router)
+          // closes first; then the router's own pages; else Home.
+          final nav = Navigator.of(context);
+          if (nav.canPop()) {
+            nav.pop();
+          } else if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
+        },
   );
 }
 

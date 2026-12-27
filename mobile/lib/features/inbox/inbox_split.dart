@@ -51,7 +51,11 @@ class InboxSplit extends StatelessWidget {
               rest,
               selected == null
                   ? const _PickAChat()
-                  : ConversationScreen(selected!, key: ValueKey(selected)),
+                  : ConversationScreen(
+                      selected!,
+                      pane: true,
+                      key: ValueKey(selected),
+                    ),
             ),
           ],
         );
