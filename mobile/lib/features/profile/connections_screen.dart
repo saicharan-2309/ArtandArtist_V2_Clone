@@ -93,6 +93,9 @@ class _ConnectionsScreenState extends ConsumerState<ConnectionsScreen> {
         body: Column(
           children: [
             TabBar(
+              // Sized to their text so "7 Connections" is never clipped.
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               labelColor: AppColors.text,
               unselectedLabelColor: AppColors.text2,
               indicatorColor: AppColors.text,
