@@ -171,7 +171,13 @@ class PageScaffold extends StatelessWidget {
         bottom: bottom == null,
         child: Column(
           children: [
-            NavBar(title: title, actions: actions, divider: divider),
+            // The title is big and on the left under the back arrow, as on
+            // the other pushed pages; it stays put while the body scrolls.
+            NavBar(actions: actions, divider: false),
+            if (title != null)
+              Align(alignment: Alignment.centerLeft, child: LargeTitle(title!)),
+            if (divider)
+              Divider(height: 1, thickness: 1, color: AppColors.line),
             Expanded(child: body),
             ?bottom,
           ],
