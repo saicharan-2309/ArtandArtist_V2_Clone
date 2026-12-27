@@ -342,6 +342,7 @@ class _DesktopHomeState extends ConsumerState<DesktopHome> {
                           for (final o in feed.opportunities.take(4)) ...[
                             OpportunityRow(
                               opportunity: o,
+                              wrapRole: true,
                               owner: catalog.ownerName(o.orgId ?? o.authorId!),
                               onTap: () =>
                                   context.push(Paths.opportunity(o.id)),

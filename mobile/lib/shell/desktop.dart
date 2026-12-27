@@ -1390,6 +1390,7 @@ class _Rail extends ConsumerWidget {
                         for (final o in feed.opportunities.take(3)) ...[
                           OpportunityRow(
                             opportunity: o,
+                            wrapRole: true,
                             owner: c.ownerName(o.orgId ?? o.authorId!),
                             onTap: () => router.push(Paths.opportunity(o.id)),
                           ),

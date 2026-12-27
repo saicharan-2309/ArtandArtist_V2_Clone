@@ -151,12 +151,17 @@ class OpportunityRow extends StatelessWidget {
     required this.opportunity,
     required this.owner,
     this.onTap,
+    this.wrapRole = false,
     super.key,
   });
 
   final Opportunity opportunity;
   final String owner;
   final VoidCallback? onTap;
+
+  /// In a narrow column: a smaller photo, every line may take two lines and
+  /// the row grows to fit, rather than cutting words off.
+  final bool wrapRole;
 
   @override
   Widget build(BuildContext context) {
@@ -173,8 +178,10 @@ class OpportunityRow extends StatelessWidget {
     ].join(' · ');
     const ellipsis = TextOverflow.ellipsis;
 
+    final rowHeight = 84 * textGrow(context);
     return Container(
-      height: 84 * textGrow(context),
+      height: wrapRole ? null : rowHeight,
+      constraints: wrapRole ? BoxConstraints(minHeight: rowHeight) : null,
       decoration: AppDecor.card(),
       padding: const EdgeInsets.only(right: 4),
       child: Row(
@@ -190,7 +197,7 @@ class OpportunityRow extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: SizedBox.square(
-                        dimension: 64,
+                        dimension: wrapRole ? 48 : 64,
                         child: AppPhoto(o.media),
                       ),
                     ),
@@ -202,7 +209,7 @@ class OpportunityRow extends StatelessWidget {
                         children: [
                           Text(
                             o.role,
-                            maxLines: 1,
+                            maxLines: wrapRole ? 2 : 1,
                             overflow: ellipsis,
                             style: const TextStyle(
                               fontSize: 15,
@@ -213,14 +220,14 @@ class OpportunityRow extends StatelessWidget {
                           const SizedBox(height: 1),
                           Text(
                             '${o.project} · $owner',
-                            maxLines: 1,
+                            maxLines: wrapRole ? 2 : 1,
                             overflow: ellipsis,
                             style: AppText.meta,
                           ),
                           const SizedBox(height: 3),
                           Text(
                             fact,
-                            maxLines: 1,
+                            maxLines: wrapRole ? 2 : 1,
                             overflow: ellipsis,
                             style: AppText.meta.copyWith(
                               color: AppColors.text,
