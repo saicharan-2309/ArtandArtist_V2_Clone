@@ -36,7 +36,7 @@ forms: [SUBMISSION.md](SUBMISSION.md).
 | Rule | Status |
 |---|---|
 | Built with Xcode 26 / iOS 26 SDK (since 28 Apr 2026) | ✅ Codemagic uses the latest Xcode |
-| Targets iOS 13+ | ✅ iOS 15; iPhone only (no iPad review) |
+| Targets iOS 13+ | ✅ iOS 15; iPhone and iPad (the app adapts: phone layout under 600 pt, wide layout from 840 pt). App Store Connect needs iPad screenshots (13-inch) |
 | 4.8 Sign in with Apple alongside Google | ✅ |
 | Purpose strings | 🔧 photo library text now says photos **and videos**; camera is photos only (no microphone needed) |
 | Privacy manifest (PrivacyInfo.xcprivacy) | 🔧 added user ID, messages and performance data to what it declares |
