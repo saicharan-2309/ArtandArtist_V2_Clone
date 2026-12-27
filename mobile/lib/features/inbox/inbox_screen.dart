@@ -117,10 +117,14 @@ class _TitleBlock extends StatelessWidget {
         AppSpace.gutter,
         16,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      // Same height as the Discover title: the 48 dp button overlaps the
+      // spacing above and below instead of making the row taller.
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.centerRight,
         children: [
-          const Expanded(
+          const SizedBox(
+            width: double.infinity,
             child: Text(
               'Inbox',
               style: TextStyle(
@@ -131,18 +135,26 @@ class _TitleBlock extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2),
-            child: Pressable(
-              semanticLabel: 'New message',
-              scale: 0.9,
-              onTap: () => showNewMessageSheet(context),
-              child: SizedBox.square(
-                dimension: 48,
-                child: Icon(
-                  LucideIcons.squarePen,
-                  size: 22,
-                  color: AppColors.text,
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: SizedBox(
+              width: 48,
+              child: OverflowBox(
+                maxHeight: 48,
+                child: Pressable(
+                  semanticLabel: 'New message',
+                  scale: 0.9,
+                  onTap: () => showNewMessageSheet(context),
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Icon(
+                      LucideIcons.squarePen,
+                      size: 22,
+                      color: AppColors.text,
+                    ),
+                  ),
                 ),
               ),
             ),
