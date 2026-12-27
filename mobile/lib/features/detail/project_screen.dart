@@ -1,3 +1,4 @@
+import '../profile/widgets/profile_widgets.dart' show FloatBtn;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -141,34 +142,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final ownerId = p.orgIds.isNotEmpty ? p.orgIds.first : p.ownerId!;
     final metaParts = p.format.split(' · ');
     final meta = [...metaParts, p.isReleased ? p.year : p.stage].join(' | ');
-
-    Widget glassBtn(IconData icon, String label, VoidCallback onTap) =>
-        Pressable(
-          semanticLabel: label,
-          scale: 0.9,
-          onTap: onTap,
-          // A 48-point target around the 44-point disc.
-          child: SizedBox.square(
-            dimension: 48,
-            child: Center(
-              child: ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0x6B121214),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0x2EFFFFFF)),
-                    ),
-                    child: Icon(icon, size: 18, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
 
     final ctaLabel = p.isReleased
         ? (mine == null ? 'Rate and review' : 'Edit your review')
@@ -602,25 +575,29 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             ),
           ),
           Positioned(
-            top: media.padding.top + 6,
-            left: 14,
-            right: 14,
+            top: media.padding.top + 4,
+            left: 12,
+            right: 12,
             child: Row(
               children: [
-                glassBtn(LucideIcons.chevronLeft, 'Back', () => context.pop()),
+                FloatBtn(
+                  LucideIcons.chevronLeft,
+                  label: 'Back',
+                  onTap: () => context.pop(),
+                ),
                 const Spacer(),
-                glassBtn(
+                FloatBtn(
                   saved ? Icons.bookmark : LucideIcons.bookmark,
-                  saved ? 'Saved' : 'Save',
-                  () {
+                  label: saved ? 'Saved' : 'Save',
+                  onTap: () {
                     toggleSaved(context, ref, p.id);
                   },
                 ),
                 const SizedBox(width: 4),
-                glassBtn(
+                FloatBtn(
                   LucideIcons.share,
-                  'Share',
-                  () => showShareSheet(
+                  label: 'Share',
+                  onTap: () => showShareSheet(
                     context,
                     ref,
                     label: p.title,

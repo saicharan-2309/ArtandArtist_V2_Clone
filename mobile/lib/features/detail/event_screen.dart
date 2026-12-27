@@ -27,6 +27,7 @@ import '../../data/saved.dart';
 import '../discover/discover_data.dart';
 import '../house/identity_sheet.dart';
 import '../shared/report_sheet.dart';
+import '../profile/widgets/profile_widgets.dart' show FloatBtn;
 import 'detail_widgets.dart';
 
 String eventKind(EventType t) => t.kind;
@@ -349,13 +350,13 @@ class EventScreen extends ConsumerWidget {
                 right: 12,
                 child: Row(
                   children: [
-                    WhiteCircleBtn(
+                    FloatBtn(
                       LucideIcons.chevronLeft,
                       label: 'Back',
                       onTap: () => context.pop(),
                     ),
                     const Spacer(),
-                    WhiteCircleBtn(
+                    FloatBtn(
                       LucideIcons.share,
                       label: 'Share ${e.title}',
                       onTap: () => showShareSheet(
@@ -366,7 +367,7 @@ class EventScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    WhiteCircleBtn(
+                    FloatBtn(
                       LucideIcons.ellipsis,
                       label: 'More options for ${e.title}',
                       onTap: () => _more(context, ref, e, manage, status),

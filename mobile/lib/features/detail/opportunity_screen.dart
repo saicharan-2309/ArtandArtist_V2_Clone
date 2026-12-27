@@ -26,6 +26,7 @@ import '../house/role_sheets.dart';
 import '../inbox/inbox_data.dart';
 import '../inbox/inbox_sheets.dart';
 import '../shared/report_sheet.dart';
+import '../profile/widgets/profile_widgets.dart' show FloatBtn;
 import 'detail_widgets.dart';
 import '../../core/widgets/key_tap.dart';
 
@@ -487,13 +488,13 @@ class OpportunityScreen extends ConsumerWidget {
             right: 12,
             child: Row(
               children: [
-                WhiteCircleBtn(
+                FloatBtn(
                   LucideIcons.chevronLeft,
                   label: 'Back',
                   onTap: () => context.pop(),
                 ),
                 const Spacer(),
-                WhiteCircleBtn(
+                FloatBtn(
                   LucideIcons.share,
                   label: 'Share',
                   onTap: () => showShareSheet(
@@ -503,7 +504,7 @@ class OpportunityScreen extends ConsumerWidget {
                     path: Paths.opportunity(o.id),
                   ),
                 ),
-                WhiteCircleBtn(
+                FloatBtn(
                   saved ? Icons.bookmark : LucideIcons.bookmark,
                   label: saved ? 'Saved' : 'Save',
                   onTap: () {
