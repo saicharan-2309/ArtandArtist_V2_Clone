@@ -38,7 +38,7 @@ class Group extends StatelessWidget {
       children: [
         if (title != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               title!,
               style: TextStyle(
@@ -93,7 +93,7 @@ class Group extends StatelessWidget {
         ),
         if (note != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            padding: const EdgeInsets.only(top: 8),
             child: Text(note!, style: AppText.meta),
           ),
       ],

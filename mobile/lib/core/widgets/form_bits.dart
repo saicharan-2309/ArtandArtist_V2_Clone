@@ -118,7 +118,7 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Text.rich(
         TextSpan(
           text: text,
