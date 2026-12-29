@@ -107,3 +107,67 @@ workflows:
           app-store-connect publish --path mobile/build/ios/ipa/*.ipa
     artifacts:
       - mobile/build/ios/ipa/*.ipa
+
+  # The same build for testing, as its own app in TestFlight (its own app ID
+  # and its own App Store Connect app), pointed at the non-production
+  # database. It installs next to the real app on a phone, named "ANA
+  # NonProd". Variables live in the group `ana_nonprod`: APP_ENV_JSON,
+  # GOOGLE_SERVICE_INFO_PLIST, APP_STORE_APPLE_ID, CERTIFICATE_PRIVATE_KEY.
+  ios-testflight-nonprod:
+    name: iPhone build for TestFlight (non-production)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: art_and_artist_asc
+    environment:
+      groups:
+        - ana_nonprod
+      vars:
+        BUNDLE_ID: in.artonym.artonym.nonprod
+      flutter: 3.47.7
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: App settings
+        script: |
+          if [ -z "$APP_ENV_JSON" ] || [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "Missing APP_ENV_JSON or GOOGLE_SERVICE_INFO_PLIST in the ana_nonprod group"
+            exit 1
+          fi
+          echo "$APP_ENV_JSON" > mobile/env/build.json
+          echo "$GOOGLE_SERVICE_INFO_PLIST" > mobile/ios/Runner/GoogleService-Info.plist
+      - name: Own app ID and name
+        # Only this build: the project files stay as they are.
+        script: |
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = in.artonym.artonym;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/" \
+            mobile/ios/Runner.xcodeproj/project.pbxproj
+          plutil -replace CFBundleDisplayName -string "ANA NonProd" mobile/ios/Runner/Info.plist
+          # Links from the website open the real app, not this one.
+          plutil -remove 'com\.apple\.developer\.associated-domains' mobile/ios/Runner/Runner.entitlements
+      - name: Packages
+        script: cd mobile && flutter pub get
+      - name: Signing
+        script: |
+          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
+            echo "Missing CERTIFICATE_PRIVATE_KEY in the ana_nonprod group"
+            exit 1
+          fi
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build
+        script: |
+          cd mobile
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          BUILD=$(( ${LATEST:-0} + 1 ))
+          flutter build ipa --release \
+            --dart-define-from-file=env/build.json \
+            --build-number=$BUILD \
+            --export-options-plist=/Users/builder/export_options.plist
+      - name: Upload to TestFlight
+        script: |
+          app-store-connect publish --path mobile/build/ios/ipa/*.ipa
+    artifacts:
+      - mobile/build/ios/ipa/*.ipa
