@@ -53,7 +53,7 @@ dependencies:
   # Browser-only helpers for the web version (lib/core/web/platform_web.dart)
   web: ^1.1.1
   # Clerk's requests in a browser (lib/core/web/platform_web.dart)
-  http: ^1.6.0
+  http: ^1.7.0
   image: ^4.13.1
   video_compress: ^3.1.4
   file_picker: ^13.6.1
