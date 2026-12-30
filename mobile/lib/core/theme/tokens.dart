@@ -200,6 +200,9 @@ abstract final class AppColors {
   static Color get accent => p.accent;
   static Color get actionTint => p.actionTint;
   static Color get verified => p.verified;
+
+  /// Tappable web addresses in text (the same blue as the verified tick).
+  static Color get link => p.verified;
   static Color get available => p.available;
   static Color get danger => p.danger;
   static Color get onText => p.onText;

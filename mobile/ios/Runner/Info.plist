@@ -4,8 +4,10 @@
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos and videos for your portfolio, posts and covers.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Art and Artist uses the microphone to record voice messages you send in chats.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo for your portfolio or a post.</string>
+	<string>Take a photo for your portfolio, a post or a chat.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

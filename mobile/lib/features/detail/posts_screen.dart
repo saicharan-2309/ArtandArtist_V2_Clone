@@ -1,3 +1,4 @@
+import '../../core/widgets/link_text.dart';
 import '../../data/personal.dart';
 import '../../data/sync.dart';
 import 'package:flutter/material.dart';
@@ -297,7 +298,7 @@ class PostItem extends ConsumerWidget {
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Text(
+            child: LinkedText(
               p.text,
               style: const TextStyle(fontSize: 15, height: 1.6),
             ),

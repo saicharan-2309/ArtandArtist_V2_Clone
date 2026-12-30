@@ -124,6 +124,26 @@ class Conversations extends Notifier<List<Conversation>> {
     replyTo: replyTo,
   );
 
+  /// Sends a voice clip just recorded, the same way. [path]: where it is on
+  /// the phone, if it's there as a file.
+  void sendAudio(
+    String id,
+    XFile file, {
+    required int seconds,
+    String? path,
+    String? replyTo,
+  }) => _sendFile(
+    id,
+    ChatMedia(
+      kind: 'audio',
+      seconds: seconds,
+      sending: true,
+      stage: SendStage.preparing,
+    ),
+    (_) => prepareAudio(file, path: path, seconds: seconds),
+    replyTo: replyTo,
+  );
+
   /// Stops one being sent: it stays in the chat as not sent, to try again
   /// or delete.
   void cancelSend(String messageId) => _cancels[messageId]?.cancel();

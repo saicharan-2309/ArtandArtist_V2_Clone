@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_photo.dart';
 import '../../core/widgets/app_sheet.dart';
+import '../../core/widgets/emoji_sheet.dart';
 import '../../core/widgets/group_list.dart';
 import '../../core/widgets/nav_bar.dart';
 import '../../core/widgets/party.dart';
@@ -28,6 +29,7 @@ import '../../data/presence.dart';
 import '../../data/sync.dart';
 import '../house/identity_sheet.dart';
 import 'chat_media_view.dart';
+import 'voice_composer.dart';
 import 'conversation_options.dart';
 import 'inbox_data.dart';
 import 'shared_card.dart';
@@ -126,6 +128,40 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   final _focus = FocusNode();
 
+  /// A voice clip is being recorded (the message bar is the recorder).
+  bool _recording = false;
+
+  void _voiceDone(String? reason) {
+    if (!mounted) return;
+    setState(() => _recording = false);
+    if (reason != null) showToast(context, reason);
+  }
+
+  Future<void> _startVoice() async {
+    if (!await online()) {
+      if (mounted) {
+        showToast(context, "You're offline. Try again when you're connected.");
+      }
+      return;
+    }
+    _focus.unfocus();
+    if (mounted) setState(() => _recording = true);
+  }
+
+  void _sendVoice(XFile file, String? path, int seconds) {
+    ref
+        .read(conversationsProvider.notifier)
+        .sendAudio(
+          widget.id,
+          file,
+          path: path,
+          seconds: seconds,
+          replyTo: _replying?.id,
+        );
+    if (_replying != null) _replying = null;
+    setState(() => _recording = false);
+  }
+
   /// Photos or a document: which to send. (Videos aren't sent for now:
   /// they took too long to arrive. Ones already sent still play.)
   Future<void> _attach() async {
@@ -136,6 +172,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       builder: (sheet) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          SheetAction(
+            icon: LucideIcons.camera,
+            label: 'Camera',
+            detail: 'Take a photo now',
+            onTap: () => Navigator.pop(sheet, 'camera'),
+          ),
           SheetAction(
             icon: LucideIcons.image,
             label: 'Photos',
@@ -152,7 +194,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       ),
     );
     if (!mounted || pick == null) return;
-    return pick == 'file' ? _attachDocuments() : _attachMedia();
+    return switch (pick) {
+      'file' => _attachDocuments(),
+      'camera' => _attachCamera(),
+      _ => _attachMedia(),
+    };
   }
 
   /// Documents (up to 10), each sent as its own message.
@@ -187,6 +233,35 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (_replying != null) setState(() => _replying = null);
   }
 
+  /// A photo taken now with the camera, sent as its own message.
+  Future<void> _attachCamera() async {
+    if (!await online()) {
+      if (mounted) {
+        showToast(context, "You're offline. Try again when you're connected.");
+      }
+      return;
+    }
+    final XFile? shot;
+    try {
+      shot = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        maxWidth: 2400,
+        maxHeight: 2400,
+        imageQuality: 90,
+      );
+    } on Exception {
+      if (mounted) {
+        showToast(context, "Couldn't open the camera. Allow it in Settings.");
+      }
+      return;
+    }
+    if (shot == null || !mounted) return;
+    ref
+        .read(conversationsProvider.notifier)
+        .sendMedia(widget.id, shot, video: false, replyTo: _replying?.id);
+    if (_replying != null) setState(() => _replying = null);
+  }
+
   /// Photos from the gallery (up to 10), each sent as its own message.
   Future<void> _attachMedia() async {
     if (!await online()) {
@@ -215,6 +290,22 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       convos.sendMedia(widget.id, f, video: false, replyTo: _replying?.id);
     }
     if (_replying != null) setState(() => _replying = null);
+  }
+
+  /// Puts a chosen emoji into the message at the cursor.
+  Future<void> _addEmoji() async {
+    _focus.unfocus();
+    final emoji = await pickEmoji(context);
+    if (emoji == null || !mounted) return;
+    final v = _field.value;
+    final at = v.selection.isValid ? v.selection.start : v.text.length;
+    final end = v.selection.isValid ? v.selection.end : v.text.length;
+    final text = v.text.replaceRange(at, end, emoji);
+    _field.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: at + emoji.length),
+    );
+    _focus.requestFocus();
   }
 
   void _replyTo(Message m) {
@@ -627,14 +718,23 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   quoted: _Quoted.of(r, name),
                   onClose: () => setState(() => _replying = null),
                 ),
-              _Composer(
-                field: _field,
-                focus: _focus,
-                name: name,
-                onSend: _field.text.trim().isEmpty ? null : _send,
-                // Signed in only: sample chats have nowhere to send to.
-                onAttach: ref.watch(personalProvider) == null ? null : _attach,
-              ),
+              if (_recording)
+                VoiceComposer(onSend: _sendVoice, onCancel: _voiceDone)
+              else
+                _Composer(
+                  field: _field,
+                  focus: _focus,
+                  name: name,
+                  onSend: _field.text.trim().isEmpty ? null : _send,
+                  onEmoji: _addEmoji,
+                  onVoice: ref.watch(personalProvider) == null
+                      ? null
+                      : _startVoice,
+                  // Signed in only: sample chats have nowhere to send to.
+                  onAttach: ref.watch(personalProvider) == null
+                      ? null
+                      : _attach,
+                ),
             ],
           ],
         ),
@@ -1063,6 +1163,8 @@ class _Composer extends StatelessWidget {
     required this.focus,
     required this.name,
     required this.onSend,
+    required this.onEmoji,
+    this.onVoice,
     this.onAttach,
   });
 
@@ -1070,6 +1172,10 @@ class _Composer extends StatelessWidget {
   final FocusNode focus;
   final String name;
   final VoidCallback? onSend;
+  final VoidCallback onEmoji;
+
+  /// Record a voice clip; shown in place of send while the box is empty.
+  final VoidCallback? onVoice;
 
   /// Add photos or a document; null where they can't be sent.
   final VoidCallback? onAttach;
@@ -1079,6 +1185,7 @@ class _Composer extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(onAttach == null ? 16 : 6, 8, 12, 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (onAttach != null)
             IconBtn(
@@ -1087,22 +1194,44 @@ class _Composer extends StatelessWidget {
               onTap: onAttach!,
             ),
           Expanded(
-            child: SizedBox(
-              height: 44,
+            // One line to start; grows as the message gets longer, up to five
+            // lines, then scrolls inside.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
               child: TextField(
                 controller: field,
                 focusNode: focus,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => onSend?.call(),
+                minLines: 1,
+                maxLines: 5,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                textCapitalization: TextCapitalization.sentences,
                 style: const TextStyle(fontSize: 17),
                 decoration: InputDecoration(
                   hintText: 'Message',
                   hintStyle: TextStyle(color: AppColors.text3),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                  contentPadding: const EdgeInsets.only(
+                    left: 18,
+                    right: 4,
+                    top: 11,
+                    bottom: 11,
+                  ),
                   filled: true,
                   fillColor: AppColors.bg,
                   enabledBorder: _border(AppColors.fillStrong),
                   focusedBorder: _border(AppColors.accent),
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: IconBtn(
+                      LucideIcons.smile,
+                      label: 'Emoji',
+                      onTap: onEmoji,
+                    ),
+                  ),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
                 ),
               ),
             ),
@@ -1110,15 +1239,17 @@ class _Composer extends StatelessWidget {
           const SizedBox(width: 8),
           Semantics(
             button: true,
-            enabled: onSend != null,
-            label: 'Send message',
+            enabled: onSend != null || onVoice != null,
+            label: onSend == null && onVoice != null
+                ? 'Record voice message'
+                : 'Send message',
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: TapDetector(
-                onTap: onSend,
+                onTap: onSend ?? onVoice,
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 150),
-                  opacity: onSend == null ? 0.3 : 1,
+                  opacity: onSend == null && onVoice == null ? 0.3 : 1,
                   child: Container(
                     width: 36,
                     height: 36,
@@ -1126,8 +1257,10 @@ class _Composer extends StatelessWidget {
                       color: AppColors.action,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      LucideIcons.arrowUp,
+                    child: Icon(
+                      onSend == null && onVoice != null
+                          ? LucideIcons.mic
+                          : LucideIcons.arrowUp,
                       size: 20,
                       color: Colors.white,
                     ),
@@ -1142,7 +1275,7 @@ class _Composer extends StatelessWidget {
   }
 
   static OutlineInputBorder _border(Color c) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadii.pill),
+    borderRadius: BorderRadius.circular(AppRadii.xl),
     borderSide: BorderSide(color: c),
   );
 }

@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/key_tap.dart';
 import '../../core/widgets/video_screen.dart';
 import '../../data/chat_media.dart';
+import 'chat_audio_tile.dart';
 
 /// A chat photo, or a video's still, filling its box. Shown in layers so
 /// something is there at once on any network: the tiny blurred preview the
@@ -276,6 +277,14 @@ class ChatMediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (media.isAudio) {
+      return ChatAudioTile(
+        media,
+        onCancel: onCancel,
+        onRetry: onRetry,
+        maxWidth: maxWidth,
+      );
+    }
     if (media.isFile) {
       return ChatFileTile(
         media,
@@ -561,6 +570,7 @@ Future<void> openChatMedia(
   ChatMedia media, {
   required String title,
 }) async {
+  if (media.isAudio) return;
   if (media.isFile) return openChatFile(context, media);
   if (media.isVideo) {
     final file = media.local?.file;

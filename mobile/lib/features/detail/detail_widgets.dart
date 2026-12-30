@@ -1,3 +1,4 @@
+import '../../core/widgets/link_text.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -225,7 +226,7 @@ class BodyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(fontSize: 17, height: 1.45));
+      LinkedText(text, style: const TextStyle(fontSize: 17, height: 1.45));
 }
 
 class Bullets extends StatelessWidget {

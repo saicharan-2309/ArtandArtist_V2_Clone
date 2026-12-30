@@ -1,3 +1,4 @@
+import '../../core/widgets/link_text.dart';
 import '../profile/widgets/profile_widgets.dart' show FloatBtn;
 import 'dart:ui';
 
@@ -364,7 +365,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             _OwnerPanel(p),
                           if (p.logline.isNotEmpty) ...[
                             const SizedBox(height: 16),
-                            Text(
+                            LinkedText(
                               p.logline,
                               style: TextStyle(
                                 fontSize: 15,

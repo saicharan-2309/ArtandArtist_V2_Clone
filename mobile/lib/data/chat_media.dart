@@ -26,6 +26,7 @@ import 'package:video_player/video_player.dart';
 /// What older versions of the app show for a photo or video sent without a
 /// caption (they don't know about media). Hidden by this version.
 const photoText = '📷 Photo';
+const voiceText = '🎤 Voice message';
 const videoText = '🎥 Video';
 
 /// The same for a document: its name.
@@ -121,6 +122,7 @@ class ChatMedia {
   final String kind;
   bool get isVideo => kind == 'video';
   bool get isFile => kind == 'file';
+  bool get isAudio => kind == 'audio';
 
   /// A document's file name and size in bytes.
   final String? name;
@@ -129,6 +131,7 @@ class ChatMedia {
   /// The text older versions of the app show for it without a caption.
   String get placeholder => switch (kind) {
     'video' => videoText,
+    'audio' => voiceText,
     'file' => fileText(name ?? 'Document'),
     _ => photoText,
   };
@@ -136,6 +139,7 @@ class ChatMedia {
   /// What it is, for messages: "photo", "video" or "document".
   String get noun => switch (kind) {
     'video' => 'video',
+    'audio' => 'voice message',
     'file' => 'document',
     _ => 'photo',
   };
@@ -177,7 +181,12 @@ class ChatMedia {
   static ChatMedia? fromJson(Object? json) {
     if (json is! Map) return null;
     final kind = json['kind'];
-    if (kind != 'photo' && kind != 'video' && kind != 'file') return null;
+    if (kind != 'photo' &&
+        kind != 'video' &&
+        kind != 'file' &&
+        kind != 'audio') {
+      return null;
+    }
     Uint8List? preview;
     if (json['preview'] case final String p when p.isNotEmpty) {
       try {
@@ -423,6 +432,43 @@ Future<PreparedMedia> prepareDocument(
     bytes: onPhone ? null : await file.readAsBytes(),
     name: name,
     size: size,
+  );
+}
+
+/// A voice clip just recorded: sent as it is. [path] is where it is on the
+/// phone; on the web the recording comes as bytes.
+Future<PreparedMedia> prepareAudio(
+  XFile file, {
+  String? path,
+  required int seconds,
+}) async {
+  final name = (path ?? file.path).toLowerCase();
+  final ext = name.endsWith('.webm')
+      ? 'webm'
+      : name.endsWith('.ogg')
+      ? 'ogg'
+      : 'm4a';
+  final type = switch (ext) {
+    'webm' => 'audio/webm',
+    'ogg' => 'audio/ogg',
+    _ => 'audio/mp4',
+  };
+  final size = await file.length();
+  if (size == 0 || seconds < 1) {
+    throw const MediaRefused('That recording is empty.');
+  }
+  if (size > maxFileBytes) {
+    throw const MediaRefused('That recording is too long to send.');
+  }
+  final onPhone = !kIsWeb && path != null && File(path).existsSync();
+  return PreparedMedia(
+    kind: 'audio',
+    ext: ext,
+    contentType: type,
+    file: onPhone ? path : null,
+    bytes: onPhone ? null : await file.readAsBytes(),
+    size: size,
+    seconds: seconds,
   );
 }
 

@@ -1,3 +1,4 @@
+import '../../../core/widgets/link_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -1083,7 +1084,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
               ),
             )
           else
-            Text(r.text, style: const TextStyle(fontSize: 15, height: 1.45)),
+            LinkedText(r.text, style: const TextStyle(fontSize: 15, height: 1.45)),
         ],
       ),
     );
