@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:clerk_auth/clerk_auth.dart' show ClerkError, Status, Strategy;
 import 'package:clerk_flutter/clerk_flutter.dart' show ClerkAuthState;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -247,6 +247,63 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
       if (mounted) setState(() => _emailError = _clerkMessage(e));
     } catch (_) {
       if (mounted) setState(() => _emailError = _offline);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Signing in with a password instead of an emailed code.
+  bool _usePassword = false;
+  final _password = TextEditingController();
+  String? _passwordError;
+
+  /// "Sign in": email and password, for accounts that have one.
+  Future<void> _signInPassword() async {
+    final auth = widget.auth!;
+    final email = _email.text.trim().toLowerCase();
+    setState(() {
+      _busy = true;
+      _emailError = null;
+      _passwordError = null;
+    });
+    if (!await _online()) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _passwordError = _offline;
+        });
+      }
+      return;
+    }
+    try {
+      await _limit(
+        auth.attemptSignIn(
+          strategy: Strategy.password,
+          identifier: email,
+          password: _password.text,
+        ),
+      );
+      if (auth.user == null && mounted) {
+        setState(() => _passwordError = 'Email or password is wrong.');
+      }
+    } on ClerkError catch (e) {
+      final wrong =
+          _isNotFound(e) ||
+          (e.errors?.errors?.any(
+                (x) =>
+                    x.code == 'form_password_incorrect' ||
+                    x.code == 'strategy_for_user_invalid',
+              ) ??
+              false);
+      if (mounted) {
+        setState(
+          () => _passwordError = wrong
+              ? 'Email or password is wrong.'
+              : _clerkMessage(e),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _passwordError = _offline);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -523,7 +580,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_email, _code, _name, _cityText]) {
+    for (final c in [_email, _code, _password, _name, _cityText]) {
       c.addListener(() => setState(() {}));
     }
   }
@@ -1273,18 +1330,40 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         ),
       ],
     ),
-    Text(
-      "We'll send you a 6-digit code. No password needed.",
-      style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
-    ),
+    if (_usePassword)
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const FieldLabel('Password'),
+          AppField(
+            controller: _password,
+            obscureText: true,
+            keyboardType: TextInputType.visiblePassword,
+            textCapitalization: TextCapitalization.none,
+            hint: 'Your password',
+            errorText: _passwordError,
+          ),
+        ],
+      )
+    else
+      Text(
+        "We'll send you a 6-digit code. No password needed.",
+        style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.text2),
+      ),
     AppButton(
-      'Continue',
+      _usePassword ? 'Sign in' : 'Continue',
       size: ButtonSize.l,
       expand: true,
       busy: _busy,
       onTap: () {
         if (!_emailOk) return setState(() => _emailTried = true);
         _emailTried = false;
+        if (_usePassword) {
+          if (_password.text.isEmpty) {
+            return setState(() => _passwordError = 'Enter your password.');
+          }
+          return unawaited(_signInPassword());
+        }
         if (_real) {
           _sendCode();
         } else {
@@ -1292,6 +1371,26 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
         }
       },
     ),
+    if (_real)
+      MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() {
+            _usePassword = !_usePassword;
+            _passwordError = null;
+            _emailError = null;
+          }),
+          child: Center(
+            child: Text(
+              _usePassword
+                  ? 'Get a code by email instead'
+                  : 'Sign in with a password instead',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ),
   ];
 
   Widget _emailPage() =>
@@ -1344,7 +1443,7 @@ class _EntryFlowState extends ConsumerState<EntryFlow> {
             _checkCode(_testCode);
           },
         )
-      else if (_clerkTestEmail && !Env.isProd)
+      else if (_clerkTestEmail && !Env.isProd && !kReleaseMode)
         TestCodeNote(
           what: 'email',
           code: _clerkTestCode,
